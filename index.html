@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UWY pattern selection</title>
+<meta name="claude:search" content="An interactive development pattern selection workbook for underwriting year reserving at Lloyd's. A numeric triangle switches between link ratios, cumulative and incremental values; under it a choice of methods (volume-weighted and simple averages over all, 7, 5 or 3 years, and manual factors) builds an unsmoothed selection, then fitted parametric curves are chosen quarter by quarter to smooth it into the final pattern. Exclusions need a logged data-anomaly cause. Charts, implied ultimates and a basis of selection follow, like a chain ladder LDF selection spreadsheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reserving committee tool, dense and exact
+   IDEA the reserving team's pattern selection workbook, with the audit trail built in
+   PICTURE the triangle with candidate averages beneath; below it the smoothing stage, curve over the unsmoothed factors
+   COLOUR white ground, ink, ultramarine for selections; carmine for anomalies and upward residuals
+   TYPE Spectral 600 display + Inter text, tabular figures
+   LAYOUT slim ultramarine band, then the full-width workbook table; charts, ultimates and log below */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#e1e3ea,#272a3d);--acc:light-dark(#1d2bd8,#6f7aff);--pos:light-dark(#c1121f,#ff6f76);--panel:light-dark(#f4f5f9,#151727);--cell:light-dark(#eceef3,#1d2032);--band:light-dark(#1d2bd8,#141a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:8px}
+.band{padding:clamp(24px,3.5vw,44px) max(3vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:72ch;margin:0 0 18px;color:var(--mute)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding-block:clamp(20px,2.6vw,32px)}
+.top .wrap{max-width:none}
+.tline{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline}
+.top h1{font-size:clamp(32px,4vw,44px)}
+.find{font-size:17px;max-width:80ch;margin:8px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:16px}
+.bar label{display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.55);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:#fff;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:#1d2bd8;font-weight:600}
+.top select{background:#fff;color:#14110f;border:0;border-radius:8px;min-height:44px;padding:0 12px}
+.ghost{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+.ghost:disabled{opacity:.4;cursor:default}
+.src{font-size:14px;margin:0;opacity:.85}
+</style>
+<header class="band top"><div class="wrap">
+  <div class="tline"><h1>UWY pattern selection</h1><p class="src">Sample data standing in for Reserving.dbo: years of account 2014 to 2025, quarterly development to Q4 2025, USD m.</p></div>
+  <p class="find" id="find">Fitting the development pattern…</p>
+  <div class="bar">
+    <label for="cls">Class <select id="cls"></select></label>
+    <div class="seg" role="group" aria-label="Basis"><button id="bInc" aria-pressed="true">Incurred</button><button id="bPaid" aria-pressed="false">Paid</button></div>
+    <button class="ghost" id="undo" disabled>Undo</button>
+    <button class="ghost" id="reset">Reset this class</button>
+  </div>
+</div></header>
+
+<style>
+.wb{padding:18px max(3vw,16px) 28px}
+.tools{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:12px;font-size:14px}
+.tools label{display:flex;gap:8px;align-items:center;font-weight:500}
+.tools select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:15px}
+.tools .hint{color:var(--mute);margin-left:auto}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.tw{overflow:auto;max-height:min(84vh,900px);border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+.tri th,.tri td{padding:0 7px;height:29px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);min-width:66px}
+.tri thead th{position:sticky;top:0;background:var(--bg);color:var(--mute);font-weight:500;z-index:2;border-bottom:1px solid var(--ink)}
+.tri .rh{position:sticky;left:0;background:var(--bg);text-align:left;z-index:1;min-width:262px;border-right:1px solid var(--line);font-weight:500;color:var(--ink)}
+.tri thead .rh{z-index:3;color:var(--mute)}
+.tri .rh small{color:var(--mute);font-weight:400;margin-left:6px}
+.tri td.c{cursor:pointer}
+.tri td.c:hover,.tri td.pk:hover{box-shadow:inset 0 0 0 2px var(--acc)}
+.tri td.fl{box-shadow:inset 0 0 0 2px var(--ink)}
+.tri td.ex{text-decoration:line-through;color:var(--pos);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--pos) 22%,transparent) 0 2px,transparent 2px 6px)!important}
+.tri td.cur{box-shadow:inset 0 0 0 3px var(--acc)}
+.tri tr.sec th{background:var(--panel);font-family:Spectral,Georgia,serif;font-size:16px;font-weight:600;color:var(--ink);height:34px;border-top:1px solid var(--line)}
+.tri tr.sec th:not(.rh){font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
+.tri tr.sec td{background:var(--panel);border-top:1px solid var(--line);color:var(--mute);font-weight:500}
+.tri td.pk{cursor:pointer;color:var(--mute)}
+.tri td.pk.on{background:var(--acc);color:#fff;font-weight:600}
+.tri td.na{color:var(--line)}
+.tri tr.selr th,.tri tr.selr td{font-weight:600;border-top:2px solid var(--ink);color:var(--ink)}
+.tri tr.selr td{color:var(--acc)}
+.tri tr.selr td.fb{color:var(--pos)}
+.tri tr.res td{color:var(--mute)}
+.tri .all{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:2px 8px;margin-left:8px;cursor:pointer;color:var(--mute)}
+.tri .all:hover{color:var(--acc);border-color:var(--acc)}
+.tri input{width:62px;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:3px 4px;text-align:right;background:var(--bg);font-variant-numeric:tabular-nums}
+.tri td.pk.on input{border-color:#fff}
+.tri td.sw{cursor:pointer}
+.tri td.sw:hover{box-shadow:inset 0 0 0 2px var(--acc)}
+.tri td.cv{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.wb h2,.alt h2{margin-bottom:4px}
+.wb .lede{margin-bottom:12px}
+@media(max-width:600px){.tri .rh{min-width:118px}.tri .rh small{display:none}.tri th,.tri td{min-width:60px;padding:0 5px}}
+</style>
+<section class="wb" id="workbook" aria-label="Unsmoothed selection">
+  <h2>Unsmoothed selection</h2>
+  <p class="lede">The data and nothing else. Exclude only factors with a known data anomaly, then choose a method for each quarter. No smoothing happens here.</p>
+  <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" style="margin-left:0"></span></div>
+  <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
+  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Picked</span><span>Click a factor to log an anomaly. Click a method's value to pick it; shift-click to pick a run.</span></div>
+</section>
+<style>
+.drawer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
+.drawer[hidden]{display:none}
+.drawer h3{font-size:21px;padding-right:44px}
+.x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mute)}
+.cellhd{font-variant-numeric:tabular-nums;margin:8px 0 0}
+.fld{display:block;margin-top:14px;font-size:14px;font-weight:500}
+.fld select,.fld textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;font-weight:400}
+.fld select{min-height:44px}
+.radios{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-weight:400}
+.radios label{display:flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
+.radios input{accent-color:var(--acc);width:18px;height:18px;margin:0}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.pri:disabled{opacity:.45;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.warn{border:1px solid var(--pos);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px;background:color-mix(in srgb,var(--pos) 7%,transparent)}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+<aside class="drawer" id="drawer" hidden aria-live="polite"></aside>
+<style>
+.chead{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:8px}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg2 button{background:var(--bg);border:0;padding:0 16px;min-height:44px;cursor:pointer}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.leg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute)}
+.leg[hidden],.fig[hidden]{display:none}
+.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.leg i.d{border-top-style:dashed;border-top-width:2px}
+.leg i.dot{width:8px;height:8px;border:0;border-radius:50%}
+.figbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.tri .fn{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px}
+.tri .fn.on{text-decoration-thickness:3px}
+.tri tr.sec td[style]{font-weight:400}
+</style>
+<section class="band alt" id="smooth"><div class="wrap" style="max-width:none">
+  <h2>Smoothing</h2>
+  <p class="lede">Curves are fitted to the unsmoothed selection, weighted by how much data sits behind each factor. Choose the source for each quarter and for the tail in the table, as with the averages above. Click a curve's name to set its fit range and tail.</p>
+  <div class="chead">
+    <div class="seg2" role="group" aria-label="Chart"><button data-ch="pct" aria-pressed="true">Percent developed</button><button data-ch="lr" aria-pressed="false">Link ratios</button></div>
+    <div class="leg" id="legB"><span><i style="color:var(--acc)"></i>Final</span><span><i class="d" style="color:var(--mute)"></i>Unsmoothed, with the curve tail</span><span><i class="d" style="color:var(--pos)"></i>Final, no exclusions</span></div>
+    <div class="leg" id="legA" hidden><span><i class="dot" style="background:var(--ink)"></i>Unsmoothed, ±2 s.e. (hollow where a curve is used)</span><span><i class="dot" style="background:var(--mute);opacity:.5"></i>Single year</span><span><i class="d" style="color:var(--mute)"></i>Fitted curves</span><span><i style="color:var(--acc)"></i>Final</span><span><i class="dot" style="background:var(--pos)"></i>Excluded</span></div>
+  </div>
+  <div class="figbox"><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div></div>
+  <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
+</div></section>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.kpi{background:var(--bg);padding:16px max(2.2vw,16px)}
+.kpi b{display:block;font-family:Spectral,Georgia,serif;font-size:clamp(28px,3vw,36px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{display:block;font-size:14px;color:var(--mute)}
+.kpi em{font-style:normal;color:var(--pos)}
+</style>
+<section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+<style>
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:start}
+.two h3{font-size:21px;margin-bottom:10px}
+.boxw{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{font-weight:500;color:var(--mute);font-size:13px;text-align:right;padding:9px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.tbl td{padding:6px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
+.tbl td.up{color:var(--pos)}
+.logt{width:100%;border-collapse:collapse;font-size:14px}
+.logt th{font-weight:500;color:var(--mute);text-align:left;padding:8px;border-bottom:1px solid var(--ink);font-size:13px}
+.logt td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.logt td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.logt .btn{min-height:36px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);font-size:14px;padding:12px 8px}
+.audit{columns:2 340px;column-gap:40px;margin:18px 0 0;padding-left:20px}
+.audit li{margin-bottom:10px;break-inside:avoid}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 5px}.logt thead{display:none}.logt tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.logt td{border:0;padding:2px 8px}}
+</style>
+<section class="band alt"><div class="wrap">
+  <h2>What the selection implies, and why</h2>
+  <p class="lede">Ultimates by year of account from the final pattern, the anomaly log behind every exclusion, and the basis of selection as it would go into the committee pack.</p>
+  <div class="two">
+    <div><h3>Implied ultimates, USD m</h3><div class="scroll boxw"><table class="tbl"><thead><tr><th>YoA</th><th>Age</th><th>Latest</th><th>% dev</th><th>Ultimate</th><th>To come</th><th>Last q A − E</th></tr></thead><tbody id="ut"></tbody></table></div></div>
+    <div><h3>Anomaly log</h3><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Cause</th><th>Note</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></div>
+  </div>
+  <h3 style="font-size:21px;margin-top:32px">Basis of selection</h3>
+  <ul class="audit" id="audit"></ul>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Y0=2014,NY=12,L=48,K=L-1;
+const qlab=c=>`${Y0+Math.floor(c/4)} Q${c%4+1}`;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly'];
+const CLASSES=[
+ {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],cv:.2,
+  an:[{t:'shock',uwy:2017,dev:3,amt:.3},{t:'migr',y:2021,q:1,m:1.06}],
+  log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Q3 2017. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 cat payments. Reserved separately as a named cat.'}]},
+ {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],cv:.26,
+  an:[{t:'comm',uwy:2015,dev:30},{t:'shock',uwy:2020,dev:6,amt:.22}],
+  log:[{scope:'cell',i:1,k:28,b:'inc',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'},{scope:'cell',i:1,k:28,b:'paid',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'}]},
+ {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],cv:.18,
+  an:[{t:'migr',y:2019,q:3,m:1.06}],
+  log:[{scope:'diag',c:22,b:'inc',cat:1,note:'Claims system migration Q3 2019 restated case reserves on all open years.'}]}
+];
+function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
+function sim(c){
+  const r=rng(c.seed),nrm=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
+  const U=[],inc={inc:[],paid:[]};
+  for(let i=0;i<NY;i++){
+    U.push(c.base*Math.pow(1.04,i)*Math.exp(.12*nrm()));
+    for(const b of ['inc','paid']){
+      const [th,om]=c[b],G=t=>t<=0?0:1/(1+Math.pow(th/t,om)),cv=c.cv*(b==='paid'?1.15:1),row=[];
+      for(let t=0;t<L;t++)row.push(U[i]*(G(t+1)-G(t))*Math.exp(cv*nrm()-cv*cv/2));
+      inc[b].push(row);
+    }
+  }
+  for(const a of c.an)if(a.t==='shock'){const i=a.uwy-Y0;inc.inc[i][a.dev-1]+=a.amt*U[i];inc.paid[i][a.dev+1]+=.8*a.amt*U[i]}
+  const cum={};
+  for(const b of ['inc','paid'])cum[b]=inc[b].map(row=>{let s=0;return row.map(v=>s+=v)});
+  for(const a of c.an){
+    if(a.t==='migr'){const c0=(a.y-Y0)*4+a.q-1;cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*4+t>=c0)row[t]=v*a.m}))}
+    if(a.t==='comm'){const i=a.uwy-Y0;for(let t=a.dev-1;t<L;t++){cum.inc[i][t]*=.95;cum.paid[i][t]+=.035*U[i]}}
+  }
+  for(const b of ['inc','paid'])cum[b]=cum[b].map((row,i)=>row.slice(0,(NY-i)*4));
+  return cum;
+}
+const TRI={};CLASSES.forEach(c=>TRI[c.id]=sim(c));
+
+const FAM={
+  ll:{name:'Loglogistic',x0:[8,1.8],f:(p,a)=>{const G=t=>1/(1+Math.pow(p[0]/t,p[1]));return G(a+1)/G(a)},pl:p=>`θ = ${p[0].toFixed(2)} q, ω = ${p[1].toFixed(3)}`},
+  wb:{name:'Weibull',x0:[10,1.2],f:(p,a)=>{const G=t=>-Math.expm1(-Math.pow(t/p[0],p[1]));return G(a+1)/G(a)},pl:p=>`θ = ${p[0].toFixed(2)} q, ω = ${p[1].toFixed(3)}`},
+  ip:{name:'Inverse power',x0:[2,1.5],f:(p,a)=>1+p[0]*Math.pow(a,-p[1]),pl:p=>`α = ${p[0].toFixed(4)}, β = ${p[1].toFixed(4)}`},
+  ex:{name:'Exponential decay',x0:[1,.1],f:(p,a)=>1+p[0]*Math.exp(-p[1]*a),pl:p=>`α = ${p[0].toFixed(4)}, β = ${p[1].toFixed(4)}`}
+};
+const ROWS=[{id:'vw0',name:'Volume-weighted, all years',n:99,g:'Volume-weighted',ab:'VW all'},{id:'vw7',name:'Volume-weighted, last 7',n:7,g:'Volume-weighted',ab:'VW 7'},{id:'vw5',name:'Volume-weighted, last 5',n:5,g:'Volume-weighted',ab:'VW 5'},{id:'vw3',name:'Volume-weighted, last 3',n:3,g:'Volume-weighted',ab:'VW 3'},
+  {id:'sa0',name:'Simple, all years',n:99,sim:1,g:'Simple average',ab:'S all'},{id:'sa7',name:'Simple, last 7',n:7,sim:1,g:'Simple average',ab:'S 7'},{id:'sa5',name:'Simple, last 5',n:5,sim:1,g:'Simple average',ab:'S 5'},{id:'sa3',name:'Simple, last 3',n:3,sim:1,g:'Simple average',ab:'S 3'},
+  {id:'man',name:'Manual',g:'Manual',ab:'Manual'}];
+const SHOW0=['vw0','vw7','vw5','vw3','sa0','man'];
+const rname=id=>ROWS.find(r=>r.id===id).name;
+function nm(fn,x0){
+  const n=x0.length;let S=[x0.slice()];for(let j=0;j<n;j++){const x=x0.slice();x[j]+=.4;S.push(x)}let F=S.map(fn);
+  for(let it=0;it<600;it++){
+    const o=[...F.keys()].sort((a,b)=>F[a]-F[b]);S=o.map(i=>S[i]);F=o.map(i=>F[i]);
+    if(Math.abs(F[n]-F[0])<1e-11*(1+Math.abs(F[0])))break;
+    const c=Array(n).fill(0);for(let i=0;i<n;i++)for(let j=0;j<n;j++)c[j]+=S[i][j]/n;
+    const at=t=>c.map((v,j)=>v+t*(S[n][j]-v));
+    const xr=at(-1),fr=fn(xr);
+    if(fr<F[0]){const xe=at(-2),fe=fn(xe);if(fe<fr){S[n]=xe;F[n]=fe}else{S[n]=xr;F[n]=fr}}
+    else if(fr<F[n-1]){S[n]=xr;F[n]=fr}
+    else{const xc=at(.5),fc=fn(xc);if(fc<F[n]){S[n]=xc;F[n]=fc}else{for(let i=1;i<=n;i++){S[i]=S[i].map((v,j)=>S[0][j]+.5*(v-S[0][j]));F[i]=fn(S[i])}}}
+  }
+  let b=0;for(let i=1;i<=n;i++)if(F[i]<F[b])b=i;return{x:S[b],v:F[b]};
+}
+function fitFam(id,pts,T){
+  const F=FAM[id];
+  const obj=x=>{const p=x.map(Math.exp);let s=0;for(const q of pts){const v=F.f(p,q.a);if(!(v>0)||!isFinite(v))return 1e30;const d=Math.log(v)-Math.log(q.f);s+=q.w*d*d}return s};
+  let best=null;
+  for(const m of [1,.5,2]){let r=nm(obj,F.x0.map((v,j)=>Math.log(v*(j?1:m))));r=nm(obj,r.x);if(!best||r.v<best.v)best=r}
+  const p=best.x.map(Math.exp);let chi=0;for(const q of pts)chi+=((q.f-F.f(p,q.a))/q.se)**2;
+  let tail=1;for(let a=L;a<T;a++)tail*=F.f(p,a);
+  return{p,chi:pts.length>2?chi/(pts.length-2):NaN,tail,fh:a=>F.f(p,a)};
+}
+function compute(tri,st,noEx){
+  const n=tri.map(r=>r.length);
+  const ex=(i,k)=>!noEx&&st.log.some(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*4+k+1);
+  const f=[],sC=[],cnt=[],s2=[];
+  for(let k=0;k<K;k++){
+    let a=0,b=0,m=0;for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k)){a+=tri[i][k+1];b+=tri[i][k];m++}
+    f[k]=m?a/b:NaN;sC[k]=b;cnt[k]=m;
+    if(m>2){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k))r.push(Math.abs((tri[i][k+1]/tri[i][k]-f[k])*Math.sqrt(tri[i][k])));r.sort((a,b)=>a-b);const md=r.length%2?r[r.length>>1]:(r[r.length/2-1]+r[r.length/2])/2;s2[k]=(1.4826*md*m/(m-1))**2}else s2[k]=NaN;
+  }
+  /* robust (median) sigma per quarter, smoothed across quarters, so one outlier cannot hide itself */
+  {let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=1;k<K;k++)if(s2[k]>0){const w=cnt[k],y=Math.log(s2[k]);sw+=w;sx+=w*k;sy+=w*y;sxx+=w*k*k;sxy+=w*k*y}
+   const b=(sw*sxy-sx*sy)/(sw*sxx-sx*sx),a=(sy-b*sx)/sw;for(let k=1;k<K;k++)s2[k]=Math.exp(a+b*k);if(!(s2[0]>0))s2[0]=Math.exp(a)}
+  const med=[];for(let k=0;k<K;k++){const r=[];let w=0;for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k)){r.push([tri[i][k+1]/tri[i][k],tri[i][k]]);w+=tri[i][k]}r.sort((a,b)=>a[0]-b[0]);let c=0;med[k]=NaN;for(const [v,x] of r){c+=x;if(c>=w/2){med[k]=v;break}}}
+  const vals={},sum={};
+  for(const r of ROWS.filter(r=>r.n)){const v=[],v2=[];for(let k=0;k<K;k++){let a=0,b=0,c=0,t=0,sf=0,si=0;for(let i=NY-1;i>=0&&t<r.n;i--)if(k+1<n[i]){t++;if(!ex(i,k)){a+=tri[i][k+1];b+=tri[i][k];sf+=tri[i][k+1]/tri[i][k];si+=1/tri[i][k];c++}}
+    if(r.sim){v[k]=c?sf/c:NaN;v2[k]=c?s2[k]*si/(c*c):NaN}else{v[k]=c?a/b:NaN;v2[k]=c?s2[k]/b:NaN}}vals[r.id]=v;sum[r.id]=v2}
+  vals.man=st.man.map(x=>x>0?x:NaN);
+  const emp=[],seE=[],fb=[];
+  for(let k=0;k<K;k++){let id=st.sel[k],v=vals[id][k];fb[k]=!isFinite(v);if(fb[k]){id='vw0';v=vals.vw0[k]}emp[k]=v;seE[k]=id==='man'?Math.sqrt(s2[k]/sC[k]):Math.sqrt(sum[id][k])}
+  const fits={},used=new Set(st.fsel.filter(x=>FAM[x]));
+  for(const id in FAM){if(noEx&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});fits[id]=fitFam(id,pts,c.T);fits[id].T=c.T}
+  const tid=st.fsel[K],tf=fits[tid],fin=[],src=[];
+  for(let k=0;k<K;k++){const id=st.fsel[k];if(id==='emp'&&isFinite(emp[k])){fin[k]=emp[k];src[k]='emp'}else{const u=FAM[id]?id:tid;fin[k]=fits[u].fh(k+1);src[k]=u}}
+  fin[K]=tf.tail;src[K]=tid;
+  const cdf=[],cdfU=[];cdf[L]=cdfU[L]=tf.tail;
+  for(let a=K;a>=1;a--){cdf[a]=fin[a-1]*cdf[a+1];cdfU[a]=(isFinite(emp[a-1])?emp[a-1]:tf.fh(a))*cdfU[a+1]}
+  return{n,ex,f,cnt,s2,med,vals,emp,seE,fb,fits,fin,src,cdf,cdfU,tail:tf.tail,tf};
+}
+
+const KEY='uwy-pattern-selection-v4';
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};
+const cls=()=>CLASSES.find(c=>c.id===S.cls)||CLASSES[0];
+const def=(c,b)=>({sel:Array(K).fill('vw0'),man:Array(K).fill(null),fsel:Array.from({length:L},(_,j)=>j<4?'emp':'ll'),cfg:{ll:{from:2,to:40,T:80},wb:{from:2,to:40,T:80},ip:{from:6,to:40,T:80},ex:{from:6,to:40,T:80}},log:c.log.filter(e=>e.b===b).map((e,j)=>({...e,id:'p'+j,date:'2026-11-30'}))});
+const DESC={ll:'Loglogistic growth curve, G(t) = tʷ / (tʷ + θʷ). S-shaped with a moderately heavy tail; a common default for incurred development.',wb:'Weibull growth curve, G(t) = 1 − exp(−(t/θ)ʷ). Similar S-shape with a lighter tail than the loglogistic.',ip:'Inverse power on link ratios, f − 1 = α t^−β. Heavy tail, so the tail is sensitive to truncation.',ex:'Exponential decay on link ratios, f − 1 = α e^−βt. Light tail; tends to understate late development.'};
+const st=()=>{const x=S.m[S.cls+'|'+S.b]||(S.m[S.cls+'|'+S.b]=def(cls(),S.b));if(!x.show)x.show=SHOW0.slice();return x};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const hist=[];const push=()=>{hist.push(JSON.stringify(S.m));if(hist.length>60)hist.shift();$('#undo').disabled=false};
+let D=null,D0=null,cur=null,anchor=null,famEdit=null,methEdit=false,chart='pct';
+const tri=()=>TRI[S.cls][S.b];
+const bn=()=>S.b==='inc'?'Incurred':'Paid';
+const fx=(v,d=4)=>isFinite(v)?v.toFixed(d):'–';
+const fm=v=>v.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pc=v=>(v*100).toFixed(1)+'%';
+const resid=(i,k)=>{const t=tri();return(t[i][k+1]/t[i][k]-(isFinite(D.med[k])?D.med[k]:D.emp[k]))*Math.sqrt(t[i][k]/D.s2[k])};
+const exCount=()=>{let c=0;D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++)if(D.ex(i,k))c++});return c};
+const flags=()=>{const o=[];D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++)if(!D.ex(i,k)&&Math.abs(resid(i,k))>=3)o.push({i,k})});return o};
+const runs=()=>{const s=st().sel,o=[];for(let j=0;j<K;j++){const id=D.fb[j]?'vw0':s[j],l=o[o.length-1];if(l&&l.id===id)l.b=j;else o.push({id,a:j,b:j})}return o};
+
+
+
+function render(){
+  const s=st();D=compute(tri(),s,false);D0=compute(tri(),s,true);
+  $('#cls').value=S.cls;$('#bInc').setAttribute('aria-pressed',S.b==='inc');$('#bPaid').setAttribute('aria-pressed',S.b==='paid');
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
+  document.querySelectorAll('[data-ch]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ch===chart));
+  $('#figA').hidden=$('#legA').hidden=chart!=='lr';$('#figB').hidden=$('#legB').hidden=chart!=='pct';
+  const p4=1/D.cdf[4],p12=1/D.cdf[12],imp=D.cdf[4]/D0.cdf[4]-1,nEx=exCount(),fl=flags(),nc=s.fsel.slice(0,K).filter(x=>FAM[x]).length,tn=s.fsel[K]==='wb'?'Weibull':FAM[s.fsel[K]].name.toLowerCase();
+  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of 47 factors smoothed; tail ${D.tail.toFixed(3)} from the ${tn} curve.`;
+  $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
+  let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
+  $('#kpis').innerHTML=[[pc(p4),'Developed at 12 months'],[pc(p12),'Developed at 36 months, year of account close'],[D.tail.toFixed(3),`Tail beyond q48, ${tn} to q${D.tf.T}`],[`${nc} of 47`,'Factors taken from a fitted curve'],[String(nEx),`Factors excluded, moving the 12m CDF ${imp>=0?'+':''}${(imp*100).toFixed(2)}%${Math.abs(imp)>.02?' <em>(material)</em>':''}`],[fm(tot),`USD m ${S.b==='inc'?'IBNR':'still to be paid'}, all years`]].map(([b,t])=>`<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join('');
+  drawTri();drawStab();drawDrawer();drawA();drawB();drawUlt();drawLog();drawAudit(nEx,imp,fl);
+}
+const qh=(k)=>`q${k+1}→${k+2}`;
+function drawTri(){
+  const s=st(),t=tri(),v=S.v;
+  const lrRow=first=>`<th class="rh">${first}</th>`+Array.from({length:K},(_,k)=>`<th>${qh(k)}</th>`).join('')+'<th></th>';
+  let h=`<thead><tr>${v==='lr'?lrRow('Year of account'):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>q${a+1}</th>`).join('')}</tr></thead><tbody>`;
+  D.n.forEach((ni,i)=>{
+    h+=`<tr><th class="rh">${Y0+i}</th>`;
+    for(let j=0;j<L;j++){
+      if(v==='lr'){
+        if(j+1>=ni){h+='<td></td>';continue}
+        const x=t[i][j+1]/t[i][j],r=resid(i,j),ex=D.ex(i,j),p=Math.round(Math.min(Math.abs(r)/3,1)*42);
+        h+=`<td class="c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${cur&&cur.i===i&&cur.k===j?' cur':''}" data-i="${i}" data-k="${j}" style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)" title="${r>=0?'+':''}${r.toFixed(1)}σ against the column median">${x.toFixed(4)}</td>`;
+      }else{
+        if(j>=ni){h+='<td></td>';continue}
+        h+=`<td>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
+      }
+    }
+    h+='</tr>';
+  });
+  const mt=`<button class="fn${methEdit?' on':''}" id="methBtn" aria-label="Methods: choose which to show">Methods</button>`;
+  h+=v==='lr'?`<tr class="sec"><th class="rh">${mt}</th><td colspan="${L}" style="text-align:left">Click Methods to choose which rows to show</td></tr>`:`<tr class="sec">${lrRow(mt)}</tr>`;
+  const prow=(id,label)=>{let r=`<tr><th class="rh">${label}<button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every quarter">all</button></th>`;
+    for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
+      if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?s.man[j]:''}"></td>`;
+      else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
+    return r+'<td></td></tr>'};
+  ROWS.filter(r=>s.show.includes(r.id)).forEach(r=>h+=prow(r.id,r.name));
+  h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}<td></td></tr>`;
+  const ab=Object.fromEntries(ROWS.map(r=>[r.id,r.ab]));
+  h+=`<tr class="res"><th class="rh">Source</th>${s.sel.map((id,j)=>`<td>${D.fb[j]?'VW all':ab[id]}</td>`).join('')}<td></td></tr></tbody>`;
+  $('#tri').innerHTML=h;
+}
+function drawStab(){
+  const s=st(),ab={emp:'Unsm.',ll:'LL',wb:'Wbl',ip:'IP',ex:'Exp'};
+  const cell=(id,j,x,tt)=>isFinite(x)?`<td class="pk${s.fsel[j]===id?' on':''}" data-f="${id}" data-j="${j}"${tt?` title="${tt}"`:''}>${x.toFixed(4)}</td>`:'<td class="na">–</td>';
+  let h=`<thead><tr><th class="rh">Development quarter</th>${Array.from({length:K},(_,k)=>`<th>${qh(k)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
+  h+=`<tr><th class="rh">Unsmoothed selection<button class="all" data-fall="emp" aria-label="Use unsmoothed for every quarter">all</button></th>${D.emp.map((x,j)=>cell('emp',j,x)).join('')}<td class="na"></td></tr>`;
+  h+=`<tr class="res"><th class="rh">Standard error</th>${D.seE.map(x=>`<td>${fx(x)}</td>`).join('')}<td></td></tr>`;
+  h+=`<tr class="sec"><th class="rh">Fitted curves</th><td colspan="${L}" style="text-align:left">Click a curve's name to set its fit range and tail truncation</td></tr>`;
+  for(const id in FAM){const F=D.fits[id];
+    h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small><button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every quarter">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, q48 to q${s.cfg[id].T}`)}</tr>`}
+  h+=`<tr class="selr"><th class="rh">Final pattern</th>${D.fin.map(x=>`<td>${x.toFixed(4)}</td>`).join('')}</tr>`;
+  h+=`<tr class="res"><th class="rh">Source</th>${D.src.map(x=>`<td>${ab[x]}</td>`).join('')}</tr>`;
+  h+=`<tr class="res"><th class="rh">CDF to ultimate</th>${Array.from({length:L},(_,j)=>`<td>${D.cdf[j+1].toFixed(4)}</td>`).join('')}</tr>`;
+  h+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:L},(_,j)=>`<td>${pc(1/D.cdf[j+1])}</td>`).join('')}</tr></tbody>`;
+  $('#stab').innerHTML=h;
+}
+function entryFor(i,k){return st().log.find(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*4+k+1)}
+function scopeLabel(e){return e.scope==='cell'?`${Y0+e.i}, ${qh(e.k)}`:`Diagonal ${qlab(e.c)}`}
+function drawDrawer(){
+  const p=$('#drawer');
+  if(methEdit){const s=st(),inUse=new Set(s.sel.filter((x,j)=>!D.fb[j]));let h=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show under the triangle. A method in use in the unsmoothed selection stays shown.</p>`;
+    for(const g of ['Volume-weighted','Simple average','Manual'])h+=`<div class="fld">${g}<div class="radios" style="flex-direction:column;align-items:flex-start">${ROWS.filter(r=>r.g===g).map(r=>`<label><input type="checkbox" data-show="${r.id}" ${s.show.includes(r.id)?'checked':''} ${inUse.has(r.id)?'disabled':''}>${r.name}${inUse.has(r.id)?' <span class="note" style="margin:0">in use</span>':''}</label>`).join('')}</div></div>`;
+    p.hidden=false;p.innerHTML=h;return}
+  if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option${i+lo===v?' selected':''}>${i+lo}</option>`).join('');
+    p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
+    <div class="fld">Fit to unsmoothed factors for quarters<div class="radios"><select id="fFrom" aria-label="Fit from quarter" style="width:auto">${opt(1,20,c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to quarter" style="width:auto">${opt(8,47,c.to)}</select></div></div>
+    <label class="fld" for="fT">Tail truncated at<select id="fT">${[[60,'15 years (q60)'],[80,'20 years (q80)'],[120,'30 years (q120)']].map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
+    <p class="note">Used for ${nu} of 48 columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
+    return}
+  if(!cur||S.v!=='lr'){p.hidden=true;return}
+  p.hidden=false;const {i,k}=cur,t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*4+k+1,e=entryFor(i,k);
+  const nd=D.n.filter((ni,j)=>c-j*4-1>=0&&c-j*4<ni).length;
+  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, quarter ${k+1} to ${k+2}</h3><p class="cellhd"><b>${v.toFixed(4)}</b> against a column median of ${fx(D.med[k])}, residual <b>${r>=0?'+':''}${r.toFixed(1)}σ</b>. Calendar quarter ${qlab(c)}.</p>`;
+  if(e)h+=`<p class="note">Excluded: ${esc(CATS[e.cat])}. ${esc(e.note)}</p><div class="acts"><button class="btn" data-del="${esc(e.id)}">Reinstate${e.scope==='diag'?' the diagonal':''}</button></div>`;
+  else h+=`<form id="af"><div class="fld">Scope<div class="radios"><label><input type="radio" name="sc" value="cell" checked>This factor</label><label><input type="radio" name="sc" value="diag">Diagonal ${qlab(c)}, ${nd} factors</label></div></div>
+    <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
+    <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
+    ${Math.abs(r)<2?`<p class="warn">This factor sits within 2σ of its column median. Excluding it smooths the data rather than correcting it. Leave it in and let the curve do the smoothing.</p>`:''}
+    <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>${Math.abs(r)<2?'Exclude anyway':'Log anomaly and exclude'}</button></div></form>`;
+  p.innerHTML=h;
+}
+
+const cA=$('#cA'),cB=$('#cB');
+const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
+function drawA(){
+  const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
+  const s=st(),m=mg(W),xm=Math.min(D.tf.T,80),t=tri(),X=a=>m.l+(a-1)/(xm-1)*(W-m.l-m.r);
+  let hi=-1;D.emp.forEach(v=>{if(v>1)hi=Math.max(hi,Math.ceil(Math.log10(v-1)))});hi=Math.min(hi,1);const lo=-4;
+  const Y=v=>{const e=v>1?Math.max(lo,Math.min(hi,Math.log10(v-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)};
+  const lab=e=>e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1';
+  let g='';
+  if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">Tail</text>`;
+  for(let e=lo;e<=hi;e++){const y=Y(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
+  const s8=W<520?16:8;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="middle">q${a}</text>`;
+  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k];g+=D.ex(i,k)?`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4" fill="var(--pos)"/>`:`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2" fill="var(--mute)" opacity=".4"/>`}});
+  for(const id in D.fits){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`}
+  let pf='';for(let a=1;a<xm;a++)pf+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D.fin[a-1]:D.tf.fh(a)).toFixed(1);
+  g+=`<path d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
+  D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
+  cA.innerHTML=g;
+}
+function drawB(){
+  const W=cB.clientWidth,H=cB.clientHeight;if(!W||!D)return;
+  const s=st(),m=mg(W),T=D.tf.T,xm=Math.min(T,80),X=a=>m.l+(a-1)/(xm-1)*(W-m.l-m.r),Y=p=>m.t+(1-p)*(H-m.t-m.b);
+  let g='';for(const p of [0,.25,.5,.75,1])g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(p)+4}" text-anchor="end">${p*100}%</text>`;
+  if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">Tail</text>`;
+  const s8=W<520?16:8;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="middle">q${a}</text>`;
+  const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
+  const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
+  g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3"/><path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+  for(const [a,l] of [[4,'12m'],[12,'36m'],[20,'60m']]){const p=1/D.cdf[a];g+=`<circle cx="${X(a)}" cy="${Y(p)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(a)+9}" y="${Y(p)+18}" style="fill:var(--ink)">${l} ${pc(p)}</text>`}
+  cB.innerHTML=g;
+}
+const roA=new ResizeObserver(()=>drawA());roA.observe(cA);
+const roB=new ResizeObserver(()=>drawB());roB.observe(cB);
+
+function drawUlt(){
+  let u='',tl=0,tu=0,tae=0;const t=tri();
+  D.n.forEach((ni,i)=>{const l=t[i][ni-1],ul=l*D.cdf[ni],ae=l-t[i][ni-2]*D.fin[ni-2];tl+=l;tu+=ul;tae+=ae;
+    u+=`<tr><td>${Y0+i}</td><td>${ni}</td><td>${fm(l)}</td><td>${pc(1/D.cdf[ni])}</td><td>${fm(ul)}</td><td>${fm(ul-l)}</td><td class="${ae>.05?'up':''}">${ae>=0?'+':''}${fm(ae)}</td></tr>`});
+  u+=`<tr class="tot"><td>Total</td><td></td><td>${fm(tl)}</td><td>${pc(tl/tu)}</td><td>${fm(tu)}</td><td>${fm(tu-tl)}</td><td class="${tae>.05?'up':''}">${tae>=0?'+':''}${fm(tae)}</td></tr>`;
+  $('#ut').innerHTML=u;
+}
+function drawLog(){
+  const lg=st().log;
+  $('#log').innerHTML=lg.length?lg.map(e=>`<tr><td class="n">${scopeLabel(e)}</td><td>${esc(CATS[e.cat])}</td><td>${esc(e.note)}</td><td class="n">${esc(e.date)}</td><td><button class="btn" data-del="${esc(e.id)}">Reinstate</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">No exclusions. Every factor is in the pattern.</td></tr>`;
+}
+function drawAudit(nEx,imp,fl){
+  const s=st(),lg=s.log,cats={};lg.forEach(e=>cats[CATS[e.cat]]=(cats[CATS[e.cat]]||0)+1);
+  const nMan=s.sel.filter((x,j)=>x==='man'&&!D.fb[j]).length,used=[...new Set(s.fsel.filter(x=>FAM[x]))];
+  const fr=[];for(let j=0;j<K;j++){const id=D.src[j],l=fr[fr.length-1];if(l&&l.id===id)l.b=j;else fr.push({id,a:j,b:j})}
+  const nmF=id=>id==='emp'?'unsmoothed':id==='wb'?'Weibull':FAM[id].name.toLowerCase();
+  $('#audit').innerHTML=[
+    `${cls().name}, ${bn().toLowerCase()}, quarterly development of years of account 2014 to 2025.`,
+    nEx?`${nEx} factor${nEx>1?'s':''} excluded under ${lg.length} logged cause${lg.length>1?'s':''}: ${Object.entries(cats).map(([c,n])=>`${c.toLowerCase()} (${n})`).join('; ')}. Together they move the 12-month CDF by ${(imp*100).toFixed(2)}%.`:'No factors excluded.',
+    fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median kept in the data with no known cause.`:'No unexplained factors beyond 3σ.',
+    'Unsmoothed selection: '+runs().map(r=>`${r.a===r.b?'q'+(r.a+1):'q'+(r.a+1)+'–'+(r.b+1)} ${rname(r.id).toLowerCase()}`).join('; ')+'.'+(nMan?` ${nMan} manual factor${nMan>1?'s':''}: record the reason in the committee paper.`:''),
+    'Final pattern: '+fr.map(r=>`${r.a===r.b?'q'+(r.a+1):'q'+(r.a+1)+'–'+(r.b+1)} ${nmF(r.id)}`).join('; ')+`; tail ${D.tail.toFixed(4)} from the ${nmF(s.fsel[K])} curve, quarter 48 to ${s.cfg[s.fsel[K]].T}.`,
+    ...used.map(id=>{const c=s.cfg[id],f=D.fits[id];return `${FAM[id].name}: ${FAM[id].pl(f.p)}, fitted to unsmoothed quarters ${c.from} to ${c.to} by inverse-variance weighted least squares on log link ratios; χ²/df ${fx(f.chi,2)}.`})
+  ].map(x=>`<li>${esc(x)}</li>`).join('');
+}
+
+
+$('#cls').innerHTML=CLASSES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+$('#cls').addEventListener('change',e=>{S.cls=e.target.value;cur=null;save();render()});
+$('#bInc').addEventListener('click',()=>{S.b='inc';cur=null;save();render()});
+$('#bPaid').addEventListener('click',()=>{S.b='paid';cur=null;save();render()});
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;cur=null;save();render()}));
+$('#reset').addEventListener('click',()=>{push();S.m[S.cls+'|'+S.b]=def(cls(),S.b);cur=null;save();render()});
+$('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;cur=null;save();render()});
+document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{chart=b.dataset.ch;render()}));
+let fanchor=null;
+$('#stab').addEventListener('click',e=>{
+  const fe=e.target.closest('[data-fe]');if(fe){famEdit=fe.dataset.fe;cur=null;methEdit=false;drawTri();drawStab();drawDrawer();return}
+  const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<(FAM[id]?L:K);j++)if(FAM[id]||isFinite(D.emp[j]))s.fsel[j]=id;fanchor=null;save();render();return}
+  const pk=e.target.closest('td.pk[data-f]');if(!pk)return;push();const s=st(),id=pk.dataset.f,j=+pk.dataset.j;
+  if(e.shiftKey&&fanchor&&fanchor.id===id){const x0=Math.min(fanchor.j,j),x1=Math.max(fanchor.j,j);for(let x=x0;x<=x1;x++)if(FAM[id]||(x<K&&isFinite(D.emp[x])))s.fsel[x]=id}else s.fsel[j]=id;
+  fanchor={id,j};save();render()});
+$('#tri').addEventListener('click',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.target.closest('#methBtn')){methEdit=true;famEdit=null;cur=null;drawTri();drawStab();drawDrawer();return}
+  const all=e.target.closest('[data-all]');
+  if(all){push();const s=st(),id=all.dataset.all;for(let j=0;j<K;j++)if(isFinite(D.vals[id][j]))s.sel[j]=id;anchor=null;save();render();return}
+  const pk=e.target.closest('td.pk[data-s]');
+  if(pk){push();const s=st(),id=pk.dataset.s,j=+pk.dataset.j;
+    if(id==='man'&&!(s.man[j]>0))return;
+    if(e.shiftKey&&anchor&&anchor.id===id){const[a,b]=[Math.min(anchor.j,j),Math.max(anchor.j,j)];for(let x=a;x<=b;x++)if(isFinite(D.vals[id][x]))s.sel[x]=id}else s.sel[j]=id;
+    anchor={id,j};save();render();return}
+  const c=e.target.closest('td.c');if(c){famEdit=null;methEdit=false;cur={i:+c.dataset.i,k:+c.dataset.k};drawStab();drawTri();drawDrawer()}
+});
+$('#tri').addEventListener('change',e=>{const j=e.target.dataset.mj;if(j==null)return;const v=parseFloat(e.target.value);push();const s=st();
+  if(v>0&&v<100){s.man[+j]=v;s.sel[+j]='man'}else{s.man[+j]=null;if(s.sel[+j]==='man')s.sel[+j]='vw0'}
+  save();setTimeout(()=>{const fj=document.activeElement&&document.activeElement.dataset.mj;render();if(fj!=null){const n=document.querySelector(`input[data-mj="${fj}"]`);if(n)n.focus()}},0)});
+const dr=$('#drawer');
+dr.addEventListener('click',e=>{if(e.target.id==='close'){cur=null;famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
+dr.addEventListener('change',e=>{const sh=e.target.dataset.show;if(sh){push();const s=st();if(e.target.checked){if(!s.show.includes(sh))s.show.push(sh)}else s.show=s.show.filter(x=>x!==sh);save();render();return}if(!famEdit||!['fFrom','fTo','fT'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;if(e.target.id==='fT')c.T=v;else{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(47,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
+const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();s.log=s.log.filter(x=>x.id!==b.dataset.del);save();render()};
+dr.addEventListener('click',del);$('#log').addEventListener('click',del);
+dr.addEventListener('input',()=>{const a=$('#addEx');if(a)a.disabled=!($('#cat').value!==''&&$('#nt').value.trim().length>=8)});
+dr.addEventListener('submit',e=>{e.preventDefault();if(!cur)return;const cat=$('#cat').value,nt=$('#nt').value.trim();if(cat===''||nt.length<8)return;
+  push();const sc=document.querySelector('input[name=sc]:checked').value,en={id:'u'+Date.now(),scope:sc,cat:+cat,note:nt,b:S.b,date:today()};
+  if(sc==='cell'){en.i=cur.i;en.k=cur.k}else en.c=cur.i*4+cur.k+1;st().log.push(en);save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(cur||famEdit||methEdit)){cur=null;famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
+render();
+}
+</script>
+</body>
+</html>
