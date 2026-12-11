@@ -518,20 +518,20 @@ const cA=$('#cA'),cB=$('#cB');
 const CC={ll:'light-dark(#0f7d72,#4fd1c1)',wb:'light-dark(#b45f06,#f6ad55)',ip:'light-dark(#8a3ffc,#be95ff)',ex:'light-dark(#6b4f2a,#c8a97e)'};
 const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="d" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="d" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},{id:'fin0',name:'Final, no exclusions',sw:'<i class="d" style="color:var(--pos);opacity:.6"></i>'},
   ...Object.keys(FAM).map(id=>({id,name:FAM[id].name,sw:`<i class="d" style="color:${CC[id]}"></i>`})),{id:'sm',name:'Local smoother',sw:'<i class="d" style="color:var(--ink);border-top-style:dotted"></i>'},
-  {id:'yr',name:'Actual by year of account',only:'pct',sw:'<i style="color:var(--mute)"></i>'},{id:'one',name:'Single-year factors',only:'lr',sw:'<i class="dot" style="background:var(--mute);opacity:.5"></i>'},{id:'exd',name:'Excluded factors',only:'lr',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
-const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp','noex'],yrs:null,sch:'grey'};return S.ln};
+  {id:'yr',name:'Actual by year of account',sw:'<i style="color:var(--mute)"></i>',lr:'<i class="dot" style="background:var(--mute)"></i>'},{id:'exd',name:'Excluded factors',only:'lr',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
+const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp','noex'],yrs:null,sch:'grey'};if(S.ln.on.includes('one')){S.ln.on=S.ln.on.filter(x=>x!=='one');if(!S.ln.on.includes('yr'))S.ln.on.push('yr')}return S.ln};
 const lon=id=>id==='fin'||LN().on.includes(id);
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
 const yrCol=i=>LN().sch==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
 function drawLeg(){
   $('#leg').innerHTML=LINES.filter(l=>!l.only||l.only===chart).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}"${l.id==='fin'?' disabled title="Always shown"':''}>${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('');
-  const y=$('#yrs');y.hidden=!(chart==='pct'&&lon('yr'));if(y.hidden)return;
+  const y=$('#yrs');y.hidden=!lon('yr');if(y.hidden)return;
   y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch!=='rain'}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button>`;
 }
 $('#leg').addEventListener('click',e=>{const b=e.target.closest('button[data-ln]');if(!b||b.disabled)return;const l=LN(),id=b.dataset.ln;l.on=l.on.includes(id)?l.on.filter(x=>x!==id):[...l.on,id];save();drawLeg();chart==='lr'?drawA():drawB()});
 $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]'),a=e.target.closest('[data-ya]'),c=e.target.closest('[data-sc]');
   if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
-  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c)l.sch=c.dataset.sc;else return;save();drawLeg();drawB()});
+  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c)l.sch=c.dataset.sc;else return;save();drawLeg();chart==='lr'?drawA():drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
@@ -543,7 +543,7 @@ function drawA(){
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">Tail</text>`;
   for(let e=lo;e<=hi;e++){const y=Y(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   const s8=(W<520?48:24)/P;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${a+s8>xm?'end':'middle'}">${ml(a)}</text>`;
-  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k];if(D.ex(i,k)){if(lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4" fill="var(--pos)"/>`}else if(lon('one'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2" fill="var(--mute)" opacity=".4"/>`}});
+  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k];if(D.ex(i,k)){if(lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4" fill="var(--pos)"/>`}else if(lon('yr')&&yrOn(i))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
   for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
   if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   if(lon('fin0')){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D0.fin[a-1]:D0.tf.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`}
