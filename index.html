@@ -234,13 +234,13 @@ const qlab=c=>P===3?`${Y0+Math.floor(c/4)} Q${c%4+1}`:`${MON[c%12]} ${Y0+Math.fl
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly'];
 const CLASSES=[
- {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],vol:{ulr:.25,spd:.12,cv:.3,att:.06,cal:.012,ls:.2,rep:3},
+ {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],vol:{ulr:.3,spd:.25,cv:.4,att:.1,cal:.02,ls:.3,rep:3},
   an:[{t:'shock',uwy:2017,dev:3,amt:.3},{t:'migr',y:2021,q:1,m:1.06}],
   log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Q3 2017. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 cat payments. Reserved separately as a named cat.'}]},
- {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],vol:{ulr:.3,spd:.15,cv:.35,att:.07,cal:.012,ls:.3,rep:4},
+ {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],vol:{ulr:.35,spd:.28,cv:.45,att:.11,cal:.02,ls:.4,rep:4},
   an:[{t:'comm',uwy:2015,dev:30},{t:'shock',uwy:2020,dev:6,amt:.35}],
   log:[{scope:'cell',i:1,k:28,b:'inc',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'},{scope:'cell',i:1,k:28,b:'paid',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'}]},
- {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],vol:{ulr:.2,spd:.12,cv:.3,att:.035,cal:.008,ls:.2,rep:10},
+ {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],vol:{ulr:.25,spd:.22,cv:.4,att:.06,cal:.015,ls:.3,rep:10},
   an:[{t:'migr',y:2019,q:3,m:1.12}],
   log:[{scope:'diag',c:22,b:'inc',cat:1,note:'Claims system migration Q3 2019 restated case reserves on all open years.'}]}
 ];
@@ -263,9 +263,9 @@ function sim(c){
       inc[b].push(row);
     }
     /* large losses: Poisson count by reporting quarter, Pareto severity, case reserve re-estimated, paid with a lag */
-    const Gr=t=>t<=0?0:1/(1+Math.pow(3*V.rep/t,1.6)),xm=.02*U[i],lam=V.ls/(xm/U[i]*1.6/.6)*1;
+    const Gr=t=>t<=0?0:1/(1+Math.pow(3*V.rep/t,1.6)),xm=.02*U[i],lam=V.ls/(xm/U[i]*1.3/.3);
     for(let t=0;t<LM;t++){const n=pois(lam*(Gr(t+1)-Gr(t)));for(let m=0;m<n;m++){
-      const X=Math.min(xm*Math.pow(r(),-1/1.6),.35*U[i]),k0=Math.exp(.4*nrm());
+      const X=Math.min(xm*Math.pow(r(),-1/1.3),.5*U[i]),k0=Math.exp(.4*nrm());
       const t1=t+4+Math.floor(r()*18);
       inc.inc[i][t]+=X*k0;if(t1<LM)inc.inc[i][t1]+=X-X*k0;
       const p0=t+2+Math.floor(r()*8),np=6+Math.floor(r()*24);for(let q=0;q<np;q++)if(p0+q<LM)inc.paid[i][p0+q]+=X/np}}
@@ -544,11 +544,11 @@ function drawB(){
   const t=tri();
   if(lon('yr'))D.n.forEach((ni,i)=>{if(!yrOn(i))return;const u=t[i][ni-1]*D.cdf[ni];let d='';for(let a=1;a<=ni;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(t[i][a-1]/u).toFixed(1);
     g+=`<path d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;if(ni>1&&W>=520)g+=`<text x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
+  g+=`<path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
   for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
   if(lon('fin0'))g+=`<path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
   if(lon('noex'))g+=`<path d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
   if(lon('emp'))g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
-  g+=`<path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
   if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   for(const [a,l] of [[12/P,'12m'],[36/P,'36m'],[60/P,'60m']]){const p=1/D.cdf[a];g+=`<circle cx="${X(a)}" cy="${Y(p)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(a)+9}" y="${Y(p)+18}" style="fill:var(--ink)">${l} ${pc(p)}</text>`}
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=D.src[a-1]==='mf'||(a>1&&D.src[a-2]==='mf');if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
