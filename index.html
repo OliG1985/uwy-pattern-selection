@@ -146,6 +146,18 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
 .leg i.d{border-top-style:dashed;border-top-width:2px}
 .leg i.dot{width:8px;height:8px;border:0;border-radius:50%}
+.leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
+.leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}
+.leg button[aria-pressed=false] i,.yrs button.y[aria-pressed=false] i{opacity:.3}
+.leg button:disabled{cursor:default}
+.leg button:focus-visible,.yrs button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.leg button:not(:disabled):hover,.yrs button:hover{border-color:var(--acc)}
+.leg{gap:6px}.leg i.c{width:10px;height:10px;border:0;border-radius:50%}
+.yrs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--mute)}
+.yrs[hidden]{display:none}
+.yrs .y i{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:6px}
+.yrs .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.yrs button.sc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .figbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
 .tri .fn{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px}
 .tri .fn.on{text-decoration-thickness:3px}
@@ -156,9 +168,9 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <p class="lede">Curves are fitted to the unsmoothed selection, weighted by how much data sits behind each factor. Choose the source for each quarter and for the tail in the table, as with the averages above. Click a curve's name to set its fit range and tail.</p>
   <div class="chead">
     <div class="seg2" role="group" aria-label="Chart"><button data-ch="pct" aria-pressed="true">Percent developed</button><button data-ch="lr" aria-pressed="false">Link ratios</button></div>
-    <div class="leg" id="legB"><span><i style="color:var(--acc)"></i>Final</span><span><i class="d" style="color:var(--mute)"></i>Unsmoothed, with the curve tail</span><span><i class="d" style="color:var(--pos)"></i>Final, no exclusions</span></div>
-    <div class="leg" id="legA" hidden><span><i class="dot" style="background:var(--ink)"></i>Unsmoothed, ±2 s.e. (hollow where a curve is used)</span><span><i class="dot" style="background:var(--mute);opacity:.5"></i>Single year</span><span><i class="d" style="color:var(--mute)"></i>Fitted curves</span><span><i style="color:var(--acc)"></i>Final</span><span><i class="dot" style="background:var(--pos)"></i>Excluded</span></div>
+    <div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div>
   </div>
+  <div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div>
   <div class="figbox"><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div></div>
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
@@ -351,7 +363,7 @@ function render(){
   $('#cls').value=S.cls;$('#bInc').setAttribute('aria-pressed',S.b==='inc');$('#bPaid').setAttribute('aria-pressed',S.b==='paid');
   document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
   document.querySelectorAll('[data-ch]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ch===chart));
-  $('#figA').hidden=$('#legA').hidden=chart!=='lr';$('#figB').hidden=$('#legB').hidden=chart!=='pct';
+  $('#figA').hidden=chart!=='lr';$('#figB').hidden=chart!=='pct';drawLeg();
   const p4=1/D.cdf[4],p12=1/D.cdf[12],imp=D.cdf[4]/D0.cdf[4]-1,nEx=exCount(),fl=flags(),nc=s.fsel.slice(0,K).filter(x=>FAM[x]).length,tn=s.fsel[K]==='wb'?'Weibull':FAM[s.fsel[K]].name.toLowerCase();
   $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of 47 factors smoothed; tail ${D.tail.toFixed(3)} from the ${tn} curve.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
@@ -449,6 +461,24 @@ function drawDrawer(){
 }
 
 const cA=$('#cA'),cB=$('#cB');
+/* chart lines: Final always on; the rest toggled from the legend, saved with the page state */
+const CC={ll:'light-dark(#0f7d72,#4fd1c1)',wb:'light-dark(#b45f06,#f6ad55)',ip:'light-dark(#8a3ffc,#be95ff)',ex:'light-dark(#6b4f2a,#c8a97e)'};
+const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="d" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="d" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},{id:'fin0',name:'Final, no exclusions',sw:'<i class="d" style="color:var(--pos);opacity:.6"></i>'},
+  ...Object.keys(FAM).map(id=>({id,name:FAM[id].name,sw:`<i class="d" style="color:${CC[id]}"></i>`})),
+  {id:'yr',name:'Actual by year of account',only:'pct',sw:'<i style="color:var(--mute)"></i>'},{id:'one',name:'Single-year factors',only:'lr',sw:'<i class="dot" style="background:var(--mute);opacity:.5"></i>'},{id:'exd',name:'Excluded factors',only:'lr',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
+const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp','noex'],yrs:null,sch:'grey'};return S.ln};
+const lon=id=>id==='fin'||LN().on.includes(id);
+const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
+const yrCol=i=>LN().sch==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
+function drawLeg(){
+  $('#leg').innerHTML=LINES.filter(l=>!l.only||l.only===chart).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}"${l.id==='fin'?' disabled title="Always shown"':''}>${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('');
+  const y=$('#yrs');y.hidden=!(chart==='pct'&&lon('yr'));if(y.hidden)return;
+  y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch!=='rain'}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button>`;
+}
+$('#leg').addEventListener('click',e=>{const b=e.target.closest('button[data-ln]');if(!b||b.disabled)return;const l=LN(),id=b.dataset.ln;l.on=l.on.includes(id)?l.on.filter(x=>x!==id):[...l.on,id];save();drawLeg();chart==='lr'?drawA():drawB()});
+$('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]'),a=e.target.closest('[data-ya]'),c=e.target.closest('[data-sc]');
+  if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
+  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c)l.sch=c.dataset.sc;else return;save();drawLeg();drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
@@ -460,11 +490,13 @@ function drawA(){
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">Tail</text>`;
   for(let e=lo;e<=hi;e++){const y=Y(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   const s8=W<520?16:8;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="middle">q${a}</text>`;
-  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k];g+=D.ex(i,k)?`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4" fill="var(--pos)"/>`:`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2" fill="var(--mute)" opacity=".4"/>`}});
-  for(const id in D.fits){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--mute)" stroke-width="1.3" stroke-dasharray="5 4" opacity=".85"/>`}
+  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k];if(D.ex(i,k)){if(lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4" fill="var(--pos)"/>`}else if(lon('one'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2" fill="var(--mute)" opacity=".4"/>`}});
+  for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
+  if(lon('fin0')){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D0.fin[a-1]:D0.tf.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`}
+  if(lon('noex'))D0.emp.forEach((v,k)=>{if(isFinite(v))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="6" fill="none" stroke="var(--pos)" stroke-width="1.3"/>`});
   let pf='';for(let a=1;a<xm;a++)pf+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D.fin[a-1]:D.tf.fh(a)).toFixed(1);
   g+=`<path d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
-  D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
+  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
   cA.innerHTML=g;
 }
 function drawB(){
@@ -475,7 +507,14 @@ function drawB(){
   const s8=W<520?16:8;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="middle">q${a}</text>`;
   const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
-  g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3"/><path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+  const t=tri();
+  if(lon('yr'))D.n.forEach((ni,i)=>{if(!yrOn(i))return;const u=t[i][ni-1]*D.cdf[ni];let d='';for(let a=1;a<=ni;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(t[i][a-1]/u).toFixed(1);
+    g+=`<path d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;if(ni>1&&W>=520)g+=`<text x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
+  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
+  if(lon('fin0'))g+=`<path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
+  if(lon('noex'))g+=`<path d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+  if(lon('emp'))g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+  g+=`<path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
   for(const [a,l] of [[4,'12m'],[12,'36m'],[20,'60m']]){const p=1/D.cdf[a];g+=`<circle cx="${X(a)}" cy="${Y(p)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(a)+9}" y="${Y(p)+18}" style="fill:var(--ink)">${l} ${pc(p)}</text>`}
   cB.innerHTML=g;
 }
