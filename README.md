@@ -4,7 +4,7 @@ A demo of what a good development pattern selection tool for underwriting year (
 
 **Live page:** https://olig1985.github.io/uwy-pattern-selection/
 
-All data is made-up sample data: three classes, years of account 2014 to 2025, quarterly development to Q4 2025.
+All data is made-up sample data: three classes, years of account 2014 to 2025, monthly development to December 2025 (switchable to quarterly).
 
 ## How it works
 
