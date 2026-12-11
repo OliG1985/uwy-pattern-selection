@@ -213,27 +213,41 @@ const qlab=c=>`${Y0+Math.floor(c/4)} Q${c%4+1}`;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly'];
 const CLASSES=[
- {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],cv:.2,
+ {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],vol:{ulr:.25,spd:.12,cv:.3,att:.06,cal:.012,ls:.2,rep:3},
   an:[{t:'shock',uwy:2017,dev:3,amt:.3},{t:'migr',y:2021,q:1,m:1.06}],
   log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Q3 2017. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 cat payments. Reserved separately as a named cat.'}]},
- {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],cv:.26,
-  an:[{t:'comm',uwy:2015,dev:30},{t:'shock',uwy:2020,dev:6,amt:.22}],
+ {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],vol:{ulr:.3,spd:.15,cv:.35,att:.07,cal:.012,ls:.3,rep:4},
+  an:[{t:'comm',uwy:2015,dev:30},{t:'shock',uwy:2020,dev:6,amt:.35}],
   log:[{scope:'cell',i:1,k:28,b:'inc',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'},{scope:'cell',i:1,k:28,b:'paid',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'}]},
- {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],cv:.18,
-  an:[{t:'migr',y:2019,q:3,m:1.06}],
+ {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],vol:{ulr:.2,spd:.12,cv:.3,att:.035,cal:.008,ls:.2,rep:10},
+  an:[{t:'migr',y:2019,q:3,m:1.12}],
   log:[{scope:'diag',c:22,b:'inc',cat:1,note:'Claims system migration Q3 2019 restated case reserves on all open years.'}]}
 ];
 function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
 function sim(c){
-  const r=rng(c.seed),nrm=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r());
-  const U=[],inc={inc:[],paid:[]};
+  const r=rng(c.seed),nrm=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),pois=l=>{let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<50){k++;p*=l/k;s+=p}return k};
+  const V=c.vol,U=[],inc={inc:[],paid:[]},NC=NY*4+L;
+  const cal={inc:Array.from({length:NC},()=>V.cal*nrm()),paid:Array.from({length:NC},()=>.4*V.cal*nrm())};
   for(let i=0;i<NY;i++){
-    U.push(c.base*Math.pow(1.04,i)*Math.exp(.12*nrm()));
+    U.push(c.base*Math.pow(1.04,i)*Math.exp(V.ulr*nrm()));
+    const sp=Math.exp(V.spd*nrm()),A=U[i]*(1-V.ls);
     for(const b of ['inc','paid']){
-      const [th,om]=c[b],G=t=>t<=0?0:1/(1+Math.pow(th/t,om)),cv=c.cv*(b==='paid'?1.15:1),row=[];
-      for(let t=0;t<L;t++)row.push(U[i]*(G(t+1)-G(t))*Math.exp(cv*nrm()-cv*cv/2));
+      const [th,om]=c[b],G=t=>t<=0?0:1/(1+Math.pow(th*sp/t,om)),row=[];
+      for(let t=0;t<L;t++){const dG=G(t+1)-G(t),os=1-G(t);
+        let x=A*dG*Math.exp(V.cv*nrm()-V.cv*V.cv/2);
+        if(b==='inc')x+=A*os*(V.att*nrm()+cal.inc[i*4+t]);else x*=1+cal.paid[i*4+t];
+        if(t<2)x=Math.max(x,.4*A*dG);
+        if(b==='paid')x=Math.max(x,0);
+        row.push(x)}
       inc[b].push(row);
     }
+    /* large losses: Poisson count by reporting quarter, Pareto severity, case reserve re-estimated, paid with a lag */
+    const Gr=t=>t<=0?0:1/(1+Math.pow(V.rep/t,1.6)),xm=.02*U[i],lam=V.ls/(xm/U[i]*1.6/.6)*1;
+    for(let t=0;t<L;t++){const n=pois(lam*(Gr(t+1)-Gr(t)));for(let m=0;m<n;m++){
+      const X=Math.min(xm*Math.pow(r(),-1/1.6),.35*U[i]),k0=Math.exp(.4*nrm());
+      const t1=t+2+Math.floor(r()*6);
+      inc.inc[i][t]+=X*k0;if(t1<L)inc.inc[i][t1]+=X-X*k0;
+      const p0=t+1+Math.floor(r()*3),np=3+Math.floor(r()*8);for(let q=0;q<np;q++)if(p0+q<L)inc.paid[i][p0+q]+=X/np}}
   }
   for(const a of c.an)if(a.t==='shock'){const i=a.uwy-Y0;inc.inc[i][a.dev-1]+=a.amt*U[i];inc.paid[i][a.dev+1]+=.8*a.amt*U[i]}
   const cum={};
