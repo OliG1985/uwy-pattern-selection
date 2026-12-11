@@ -82,6 +82,12 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri td.fl{box-shadow:inset 0 0 0 2px var(--ink)}
 .tri td.ex{text-decoration:line-through;color:var(--pos);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--pos) 22%,transparent) 0 2px,transparent 2px 6px)!important}
 .tri td.cur{box-shadow:inset 0 0 0 3px var(--acc)}
+.tri td.c,.tri td.pk{user-select:none;-webkit-user-select:none}
+.tri td.pk.drag{background:color-mix(in srgb,var(--acc) 55%,transparent);color:#fff}
+.tri .hb{all:unset;cursor:pointer;display:inline-block;padding:4px 2px;border-radius:3px}
+.tri .hb:hover{color:var(--acc);text-decoration:underline dotted}
+.tri .hb:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.tri .hb.on{color:var(--acc);font-weight:600}
 .tri tr.sec th{background:var(--panel);font-family:Spectral,Georgia,serif;font-size:16px;font-weight:600;color:var(--ink);height:34px;border-top:1px solid var(--line)}
 .tri tr.sec th:not(.rh){font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
 .tri tr.sec td{background:var(--panel);border-top:1px solid var(--line);color:var(--mute);font-weight:500}
@@ -108,7 +114,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <p class="lede">The data and nothing else. Exclude only factors with a known data anomaly, then choose a method for each quarter. No smoothing happens here.</p>
   <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" style="margin-left:0"></span></div>
   <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
-  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Picked</span><span>Click a factor to log an anomaly. Click a method's value to pick it; shift-click to pick a run.</span></div>
+  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Picked</span><span>Click or drag across factors to mark them, or click a year or development quarter heading to mark the whole row or column; then log the anomaly. Click a method's value to pick it; drag along a row or shift-click to pick a run.</span></div>
 </section>
 <style>
 .drawer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
@@ -313,7 +319,7 @@ const DESC={ll:'Loglogistic growth curve, G(t) = tʷ / (tʷ + θʷ). S-shaped wi
 const st=()=>{const x=S.m[S.cls+'|'+S.b]||(S.m[S.cls+'|'+S.b]=def(cls(),S.b));if(!x.show)x.show=SHOW0.slice();return x};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const hist=[];const push=()=>{hist.push(JSON.stringify(S.m));if(hist.length>60)hist.shift();$('#undo').disabled=false};
-let D=null,D0=null,cur=null,anchor=null,famEdit=null,methEdit=false,chart='pct';
+const mk=new Set();let D=null,D0=null,anchor=null,famEdit=null,methEdit=false,chart='pct';
 const tri=()=>TRI[S.cls][S.b];
 const bn=()=>S.b==='inc'?'Incurred':'Paid';
 const fx=(v,d=4)=>isFinite(v)?v.toFixed(d):'–';
@@ -342,15 +348,16 @@ function render(){
 const qh=(k)=>`q${k+1}→${k+2}`;
 function drawTri(){
   const s=st(),t=tri(),v=S.v;
-  const lrRow=first=>`<th class="rh">${first}</th>`+Array.from({length:K},(_,k)=>`<th>${qh(k)}</th>`).join('')+'<th></th>';
-  let h=`<thead><tr>${v==='lr'?lrRow('Year of account'):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>q${a+1}</th>`).join('')}</tr></thead><tbody>`;
+  const fullC=k=>D.n.every((ni,i)=>k+1>=ni||mk.has(i+','+k)),fullR=i=>{for(let k=0;k+1<D.n[i];k++)if(!mk.has(i+','+k))return false;return D.n[i]>1};
+  const lrRow=(first,hb)=>`<th class="rh">${first}</th>`+Array.from({length:K},(_,k)=>`<th>${hb?`<button class="hb${fullC(k)?' on':''}" data-col="${k}" aria-label="Mark every factor for ${qh(k)}">${qh(k)}</button>`:qh(k)}</th>`).join('')+'<th></th>';
+  let h=`<thead><tr>${v==='lr'?lrRow('Year of account',true):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>q${a+1}</th>`).join('')}</tr></thead><tbody>`;
   D.n.forEach((ni,i)=>{
-    h+=`<tr><th class="rh">${Y0+i}</th>`;
+    h+=`<tr><th class="rh">${v==='lr'&&ni>1?`<button class="hb${fullR(i)?' on':''}" data-yr="${i}" aria-label="Mark every factor for ${Y0+i}">${Y0+i}</button>`:Y0+i}</th>`;
     for(let j=0;j<L;j++){
       if(v==='lr'){
         if(j+1>=ni){h+='<td></td>';continue}
         const x=t[i][j+1]/t[i][j],r=resid(i,j),ex=D.ex(i,j),p=Math.round(Math.min(Math.abs(r)/3,1)*42);
-        h+=`<td class="c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${cur&&cur.i===i&&cur.k===j?' cur':''}" data-i="${i}" data-k="${j}" style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)" title="${r>=0?'+':''}${r.toFixed(1)}σ against the column median">${x.toFixed(4)}</td>`;
+        h+=`<td class="c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+j)?' cur':''}" data-i="${i}" data-k="${j}" style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)" title="${r>=0?'+':''}${r.toFixed(1)}σ against the column median">${x.toFixed(4)}</td>`;
       }else{
         if(j>=ni){h+='<td></td>';continue}
         h+=`<td>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
@@ -388,6 +395,22 @@ function drawStab(){
 }
 function entryFor(i,k){return st().log.find(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*4+k+1)}
 function scopeLabel(e){return e.scope==='cell'?`${Y0+e.i}, ${qh(e.k)}`:`Diagonal ${qlab(e.c)}`}
+const marked=()=>[...mk].map(x=>x.split(',').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+function spanLabel(cells){const ys=[...new Set(cells.map(c=>c[0]))].sort((a,b)=>a-b),ks=[...new Set(cells.map(c=>c[1]))].sort((a,b)=>a-b),yr=ys.length>1?`${Y0+ys[0]}–${Y0+ys[ys.length-1]}`:`${Y0+ys[0]}`,kr=ks.length>1?`${qh(ks[0])} to ${qh(ks[ks.length-1])}`:qh(ks[0]);
+  return ys.length===1?`${yr}, ${kr}`:ks.length===1?`${kr}, ${yr}`:`${yr}, ${kr}`}
+function drawBatch(p){
+  const cells=marked(),inc=cells.filter(([i,k])=>!D.ex(i,k)),exd=cells.filter(([i,k])=>D.ex(i,k)),w2=inc.filter(([i,k])=>Math.abs(resid(i,k))<2).length,b3=inc.filter(([i,k])=>Math.abs(resid(i,k))>=3).length;
+  const ents=[...new Set(exd.map(([i,k])=>entryFor(i,k)))],dg=ents.filter(e=>e.scope==='diag');
+  let h=`<button class="x" id="close" aria-label="Close and clear the marks">×</button><h3>${cells.length} factors marked</h3><p class="cellhd">${esc(spanLabel(cells))}. <b>${inc.length}</b> in the data${exd.length?`, <b>${exd.length}</b> already excluded`:''}.${b3?` ${b3} of them beyond 3σ.`:''}</p>`;
+  if(exd.length)h+=`<p class="note">${exd.length} marked factor${exd.length>1?'s are':' is'} already excluded under ${new Set(ents.map(e=>e.grp||e.id)).size} logged cause${new Set(ents.map(e=>e.grp||e.id)).size>1?'s':''}.${dg.length?` Reinstating also brings back the rest of diagonal${dg.length>1?'s':''} ${dg.map(e=>qlab(e.c)).join(', ')}.`:''}</p><div class="acts"><button class="btn" id="rall">Reinstate ${exd.length>1?'these '+exd.length:'it'}</button></div>`;
+  if(inc.length)h+=`<form id="af"><p class="note" style="margin-top:0">One cause and note will be logged against all ${inc.length} factor${inc.length>1?'s':''} still in the data.</p>
+    <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
+    <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
+    ${w2?`<p class="warn">${w2===inc.length?(inc.length>1?'All of these factors sit':'This factor sits'):`${w2} of the ${inc.length} factors sit`} within 2σ of their column median. Excluding ${w2===inc.length?'them':'those'} smooths the data rather than correcting it. Mark only the factors the anomaly actually touched, and let the curve do the smoothing.</p>`:''}
+    <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>${w2===inc.length?'Exclude anyway':'Log anomaly and exclude'} ${inc.length}</button></div></form>`;
+  h+=`<p class="note">Click, drag or use the headings to change the marks. Esc clears them.</p>`;
+  p.hidden=false;p.innerHTML=h;
+}
 function drawDrawer(){
   const p=$('#drawer');
   if(methEdit){const s=st(),inUse=new Set(s.sel.filter((x,j)=>!D.fb[j]));let h=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show under the triangle. A method in use in the unsmoothed selection stays shown.</p>`;
@@ -399,8 +422,9 @@ function drawDrawer(){
     <label class="fld" for="fT">Tail truncated at<select id="fT">${[[60,'15 years (q60)'],[80,'20 years (q80)'],[120,'30 years (q120)']].map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
     <p class="note">Used for ${nu} of 48 columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
-  if(!cur||S.v!=='lr'){p.hidden=true;return}
-  p.hidden=false;const {i,k}=cur,t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*4+k+1,e=entryFor(i,k);
+  if(!mk.size||S.v!=='lr'){p.hidden=true;return}
+  if(mk.size>1){drawBatch(p);return}
+  p.hidden=false;const [i,k]=[...mk][0].split(',').map(Number),t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*4+k+1,e=entryFor(i,k);
   const nd=D.n.filter((ni,j)=>c-j*4-1>=0&&c-j*4<ni).length;
   let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, quarter ${k+1} to ${k+2}</h3><p class="cellhd"><b>${v.toFixed(4)}</b> against a column median of ${fx(D.med[k])}, residual <b>${r>=0?'+':''}${r.toFixed(1)}σ</b>. Calendar quarter ${qlab(c)}.</p>`;
   if(e)h+=`<p class="note">Excluded: ${esc(CATS[e.cat])}. ${esc(e.note)}</p><div class="acts"><button class="btn" data-del="${esc(e.id)}">Reinstate${e.scope==='diag'?' the diagonal':''}</button></div>`;
@@ -455,10 +479,11 @@ function drawUlt(){
 }
 function drawLog(){
   const lg=st().log;
-  $('#log').innerHTML=lg.length?lg.map(e=>`<tr><td class="n">${scopeLabel(e)}</td><td>${esc(CATS[e.cat])}</td><td>${esc(e.note)}</td><td class="n">${esc(e.date)}</td><td><button class="btn" data-del="${esc(e.id)}">Reinstate</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">No exclusions. Every factor is in the pattern.</td></tr>`;
+  const rows=[],gs={};lg.forEach(e=>{if(e.grp){if(!gs[e.grp]){gs[e.grp]={...e,id:e.grp,cells:[]};rows.push(gs[e.grp])}gs[e.grp].cells.push([e.i,e.k])}else rows.push(e)});
+  $('#log').innerHTML=rows.length?rows.map(e=>`<tr><td class="n">${e.cells?`${esc(spanLabel(e.cells))} (${e.cells.length} factors)`:scopeLabel(e)}</td><td>${esc(CATS[e.cat])}</td><td>${esc(e.note)}</td><td class="n">${esc(e.date)}</td><td><button class="btn" data-del="${esc(e.id)}">Reinstate</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">No exclusions. Every factor is in the pattern.</td></tr>`;
 }
 function drawAudit(nEx,imp,fl){
-  const s=st(),lg=s.log,cats={};lg.forEach(e=>cats[CATS[e.cat]]=(cats[CATS[e.cat]]||0)+1);
+  const s=st(),cats={},lg=s.log.filter((e,j,a)=>!e.grp||a.findIndex(x=>x.grp===e.grp)===j);lg.forEach(e=>cats[CATS[e.cat]]=(cats[CATS[e.cat]]||0)+1);
   const nMan=s.sel.filter((x,j)=>x==='man'&&!D.fb[j]).length,used=[...new Set(s.fsel.filter(x=>FAM[x]))];
   const fr=[];for(let j=0;j<K;j++){const id=D.src[j],l=fr[fr.length-1];if(l&&l.id===id)l.b=j;else fr.push({id,a:j,b:j})}
   const nmF=id=>id==='emp'?'unsmoothed':id==='wb'?'Weibull':FAM[id].name.toLowerCase();
@@ -474,45 +499,66 @@ function drawAudit(nEx,imp,fl){
 
 
 $('#cls').innerHTML=CLASSES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
-$('#cls').addEventListener('change',e=>{S.cls=e.target.value;cur=null;save();render()});
-$('#bInc').addEventListener('click',()=>{S.b='inc';cur=null;save();render()});
-$('#bPaid').addEventListener('click',()=>{S.b='paid';cur=null;save();render()});
-document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;cur=null;save();render()}));
-$('#reset').addEventListener('click',()=>{push();S.m[S.cls+'|'+S.b]=def(cls(),S.b);cur=null;save();render()});
-$('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;cur=null;save();render()});
+$('#cls').addEventListener('change',e=>{S.cls=e.target.value;mk.clear();save();render()});
+$('#bInc').addEventListener('click',()=>{S.b='inc';mk.clear();save();render()});
+$('#bPaid').addEventListener('click',()=>{S.b='paid';mk.clear();save();render()});
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;mk.clear();save();render()}));
+$('#reset').addEventListener('click',()=>{push();S.m[S.cls+'|'+S.b]=def(cls(),S.b);mk.clear();save();render()});
+$('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;mk.clear();save();render()});
 document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{chart=b.dataset.ch;render()}));
 let fanchor=null;
 $('#stab').addEventListener('click',e=>{
-  const fe=e.target.closest('[data-fe]');if(fe){famEdit=fe.dataset.fe;cur=null;methEdit=false;drawTri();drawStab();drawDrawer();return}
+  const fe=e.target.closest('[data-fe]');if(fe){famEdit=fe.dataset.fe;mk.clear();methEdit=false;drawTri();drawStab();drawDrawer();return}
   const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<(FAM[id]?L:K);j++)if(FAM[id]||isFinite(D.emp[j]))s.fsel[j]=id;fanchor=null;save();render();return}
   const pk=e.target.closest('td.pk[data-f]');if(!pk)return;push();const s=st(),id=pk.dataset.f,j=+pk.dataset.j;
   if(e.shiftKey&&fanchor&&fanchor.id===id){const x0=Math.min(fanchor.j,j),x1=Math.max(fanchor.j,j);for(let x=x0;x<=x1;x++)if(FAM[id]||(x<K&&isFinite(D.emp[x])))s.fsel[x]=id}else s.fsel[j]=id;
   fanchor={id,j};save();render()});
 $('#tri').addEventListener('click',e=>{
   if(e.target.tagName==='INPUT')return;
-  if(e.target.closest('#methBtn')){methEdit=true;famEdit=null;cur=null;drawTri();drawStab();drawDrawer();return}
+  if(e.target.closest('#methBtn')){methEdit=true;famEdit=null;mk.clear();drawTri();drawStab();drawDrawer();return}
   const all=e.target.closest('[data-all]');
   if(all){push();const s=st(),id=all.dataset.all;for(let j=0;j<K;j++)if(isFinite(D.vals[id][j]))s.sel[j]=id;anchor=null;save();render();return}
-  const pk=e.target.closest('td.pk[data-s]');
-  if(pk){push();const s=st(),id=pk.dataset.s,j=+pk.dataset.j;
-    if(id==='man'&&!(s.man[j]>0))return;
-    if(e.shiftKey&&anchor&&anchor.id===id){const[a,b]=[Math.min(anchor.j,j),Math.max(anchor.j,j)];for(let x=a;x<=b;x++)if(isFinite(D.vals[id][x]))s.sel[x]=id}else s.sel[j]=id;
-    anchor={id,j};save();render();return}
-  const c=e.target.closest('td.c');if(c){famEdit=null;methEdit=false;cur={i:+c.dataset.i,k:+c.dataset.k};drawStab();drawTri();drawDrawer()}
+  const hy=e.target.closest('[data-yr]'),hc=e.target.closest('[data-col]');
+  if(hy||hc){const cs=[];if(hy){const i=+hy.dataset.yr;for(let k=0;k+1<D.n[i];k++)cs.push(i+','+k)}else{const k=+hc.dataset.col;D.n.forEach((ni,i)=>{if(k+1<ni)cs.push(i+','+k)})}
+    const all=cs.every(x=>mk.has(x));cs.forEach(x=>all?mk.delete(x):mk.add(x));famEdit=null;methEdit=false;drawStab();drawTri();drawDrawer();return}
 });
 $('#tri').addEventListener('change',e=>{const j=e.target.dataset.mj;if(j==null)return;const v=parseFloat(e.target.value);push();const s=st();
   if(v>0&&v<100){s.man[+j]=v;s.sel[+j]='man'}else{s.man[+j]=null;if(s.sel[+j]==='man')s.sel[+j]='vw0'}
   save();setTimeout(()=>{const fj=document.activeElement&&document.activeElement.dataset.mj;render();if(fj!=null){const n=document.querySelector(`input[data-mj="${fj}"]`);if(n)n.focus()}},0)});
+/* pointer: drag to mark factors, drag along a method row to pick a run */
+let drag=null;
+const cellAt=(x,y,sel)=>{const el=document.elementFromPoint(x,y);return el&&el.closest(sel)};
+const pickRun=(id,a,b,shift)=>{const s=st(),j=b;if(id==='man'&&a===b&&!(s.man[a]>0))return;push();
+  if(a===b&&shift&&anchor&&anchor.id===id)a=anchor.j;
+  const[x0,x1]=[Math.min(a,b),Math.max(a,b)];for(let x=x0;x<=x1;x++)if(isFinite(D.vals[id][x]))s.sel[x]=id;anchor={id,j};save();render()};
+const tw=$('#tri');
+tw.addEventListener('pointerdown',e=>{if(e.button>0||e.target.tagName==='INPUT')return;
+  const c=e.target.closest('td.c');
+  if(c){const key=c.dataset.i+','+c.dataset.k,add=!mk.has(key);drag={t:'m',add,key,seen:new Set([key]),touch:e.pointerType==='touch'};famEdit=null;methEdit=false;if(drag.touch)return;add?mk.add(key):mk.delete(key);c.classList.toggle('cur',add);e.preventDefault();return}
+  const pk=e.target.closest('td.pk[data-s]');
+  if(pk){drag={t:'p',id:pk.dataset.s,a:+pk.dataset.j,b:+pk.dataset.j,shift:e.shiftKey,touch:e.pointerType==='touch'};if(e.pointerType!=='touch')e.preventDefault()}});
+document.addEventListener('pointermove',e=>{if(!drag||drag.touch)return;
+  if(drag.t==='m'){const c=cellAt(e.clientX,e.clientY,'#tri td.c');if(!c)return;const key=c.dataset.i+','+c.dataset.k;if(drag.seen.has(key))return;drag.seen.add(key);drag.add?mk.add(key):mk.delete(key);c.classList.toggle('cur',drag.add);return}
+  const c=cellAt(e.clientX,e.clientY,`#tri td.pk[data-s="${drag.id}"]`);if(!c)return;const j=+c.dataset.j;if(j===drag.b)return;drag.b=j;
+  const[a,b]=[Math.min(drag.a,j),Math.max(drag.a,j)];tw.querySelectorAll(`td.pk[data-s="${drag.id}"]`).forEach(td=>td.classList.toggle('drag',+td.dataset.j>=a&&+td.dataset.j<=b))});
+const endDrag=e=>{if(!drag)return;const d=drag;drag=null;
+  if(d.t==='m'){if(d.touch){if(e.type==='pointercancel')return;d.add?mk.add(d.key):mk.delete(d.key)}drawStab();drawTri();drawDrawer();return}
+  if(e.type==='pointercancel'){tw.querySelectorAll('td.pk.drag').forEach(td=>td.classList.remove('drag'));return}
+  pickRun(d.id,d.a,d.b,d.shift)};
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 const dr=$('#drawer');
-dr.addEventListener('click',e=>{if(e.target.id==='close'){cur=null;famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
+dr.addEventListener('click',e=>{if(e.target.id==='close'){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
 dr.addEventListener('change',e=>{const sh=e.target.dataset.show;if(sh){push();const s=st();if(e.target.checked){if(!s.show.includes(sh))s.show.push(sh)}else s.show=s.show.filter(x=>x!==sh);save();render();return}if(!famEdit||!['fFrom','fTo','fT'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;if(e.target.id==='fT')c.T=v;else{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(47,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
-const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();s.log=s.log.filter(x=>x.id!==b.dataset.del);save();render()};
+dr.addEventListener('click',e=>{if(e.target.id!=='rall')return;const ids=new Set(marked().filter(([i,k])=>D.ex(i,k)).map(([i,k])=>entryFor(i,k).id));push();const s=st();s.log=s.log.filter(x=>!ids.has(x.id));save();render()});
+const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();const g=b.dataset.del;s.log=s.log.filter(x=>x.id!==g&&x.grp!==g);save();render()};
 dr.addEventListener('click',del);$('#log').addEventListener('click',del);
 dr.addEventListener('input',()=>{const a=$('#addEx');if(a)a.disabled=!($('#cat').value!==''&&$('#nt').value.trim().length>=8)});
-dr.addEventListener('submit',e=>{e.preventDefault();if(!cur)return;const cat=$('#cat').value,nt=$('#nt').value.trim();if(cat===''||nt.length<8)return;
-  push();const sc=document.querySelector('input[name=sc]:checked').value,en={id:'u'+Date.now(),scope:sc,cat:+cat,note:nt,b:S.b,date:today()};
-  if(sc==='cell'){en.i=cur.i;en.k=cur.k}else en.c=cur.i*4+cur.k+1;st().log.push(en);save();render()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(cur||famEdit||methEdit)){cur=null;famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
+dr.addEventListener('submit',e=>{e.preventDefault();if(!mk.size)return;const cat=$('#cat').value,nt=$('#nt').value.trim();if(cat===''||nt.length<8)return;
+  push();const now=Date.now();
+  if(mk.size>1){const g='g'+now;marked().filter(([i,k])=>!D.ex(i,k)).forEach(([i,k],n)=>st().log.push({id:g+'-'+n,grp:g,scope:'cell',i,k,cat:+cat,note:nt,b:S.b,date:today()}));mk.clear();save();render();return}
+  const [ci,ck]=marked()[0],sc=document.querySelector('input[name=sc]:checked').value,en={id:'u'+now,scope:sc,cat:+cat,note:nt,b:S.b,date:today()};
+  if(sc==='cell'){en.i=ci;en.k=ck}else en.c=ci*4+ck+1;st().log.push(en);save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(mk.size||famEdit||methEdit)){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
 render();
 }
 </script>
