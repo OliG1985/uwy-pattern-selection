@@ -56,7 +56,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
   <p class="find" id="find">Fitting the development pattern…</p>
   <div class="bar">
     <label for="cls">Class <select id="cls"></select></label>
-    <div class="seg" role="group" aria-label="Basis"><button id="bInc" aria-pressed="true">Incurred</button><button id="bPaid" aria-pressed="false">Paid</button></div>
+    <div class="seg" role="group" aria-label="Basis"><button id="bInc" aria-pressed="true">Incurred</button><button id="bPaid" aria-pressed="false">Paid</button><button id="bWp" aria-pressed="false">Written</button><button id="bSp" aria-pressed="false">Signed</button></div>
     <div class="seg" role="group" aria-label="Development period"><button id="fM" aria-pressed="true">Monthly</button><button id="fQ" aria-pressed="false">Quarterly</button></div>
     <button class="ghost" id="undo" disabled>Undo</button>
     <button class="ghost" id="reset">Reset this class</button>
@@ -208,7 +208,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <h2>What the selection implies, and why</h2>
   <p class="lede">Ultimates by year of account from the final pattern, the anomaly log behind every exclusion, and the basis of selection as it would go into the committee pack.</p>
   <div class="two">
-    <div><h3>Implied ultimates, USD m</h3><div class="scroll boxw"><table class="tbl"><thead><tr><th>YoA</th><th>Age</th><th>Latest</th><th>% dev</th><th>Ultimate</th><th>To come</th><th>Last q A − E</th></tr></thead><tbody id="ut"></tbody></table></div></div>
+    <div><h3>Implied ultimates, USD m</h3><div class="scroll boxw"><table class="tbl"><thead><tr><th>YoA</th><th>Age, months</th><th>Latest</th><th>% dev</th><th>Ultimate</th><th>To come</th><th>Last period A − E</th></tr></thead><tbody id="ut"></tbody></table></div></div>
     <div><h3>Anomaly log</h3><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Cause</th><th>Note</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></div>
   </div>
   <h3 style="font-size:21px;margin-top:32px">Basis of selection</h3>
@@ -226,17 +226,17 @@ const setFreq=f=>{P=f==='q'?3:1;PY=12/P;L=LM/P;K=L-1};
 const ml=a=>`${a*P}m`;
 const qlab=c=>P===3?`${Y0+Math.floor(c/4)} Q${c%4+1}`:`${MON[c%12]} ${Y0+Math.floor(c/12)}`;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly'];
+const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly','Reinstatement or adjustment premium','Binder EPI true-up'];
 const CLASSES=[
- {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],vol:{ulr:.15,spd:.2,cv:.5,rq:.035,ls:.25,rep:3,bq:.35,pz:.25,fx:.3},
+ {id:'pdf',name:'Property D&F',seed:11,base:120,pr:{base:200,bw:.5,rr:.3,adj:0,jan:.15},inc:[6,2.1],paid:[10,1.8],vol:{ulr:.15,spd:.2,cv:.5,rq:.035,ls:.25,rep:3,bq:.35,pz:.25,fx:.3},
   ev:[{y:2017,m:9,sev:.35},{y:2020,m:3,sev:.05},{y:2021,m:2,sev:.08},{y:2021,m:9,sev:.1},{y:2022,m:9,sev:.2},{y:2024,m:10,sev:.15},{y:2025,m:1,sev:.12}],
   an:[{t:'migr',y:2021,q:1,m:1.06}],
-  log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Sep 2017. Reserved separately as a named cat.'},{scope:'cell',i:2,k:5,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Sep 2017 on the 2016 account. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 first cat payments. Reserved separately as a named cat.'},{scope:'cell',i:2,k:7,b:'paid',cat:0,note:'HIM 2017 first cat payments on the 2016 account. Reserved separately as a named cat.'}]},
- {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],vol:{ulr:.18,spd:.22,cv:.55,rq:.04,ls:.35,rep:4,bq:.2,pz:.3,fx:.35},
+  log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Sep 2017. Reserved separately as a named cat.'},{scope:'cell',i:2,k:5,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Sep 2017 on the 2016 account. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 first cat payments. Reserved separately as a named cat.'},{scope:'cell',i:2,k:7,b:'paid',cat:0,note:'HIM 2017 first cat payments on the 2016 account. Reserved separately as a named cat.'},{scope:'cell',i:3,k:2,b:'wp',cat:6,note:'Reinstatement premiums on HIM 2017 losses, written Dec 2017.'},{scope:'cell',i:2,k:6,b:'wp',cat:6,note:'Reinstatement premiums on HIM 2017 losses on the 2016 account, written Dec 2017.'},{scope:'cell',i:3,k:3,b:'sp',cat:6,note:'Reinstatement premiums on HIM 2017 losses, signed Mar 2018.'},{scope:'cell',i:2,k:7,b:'sp',cat:6,note:'Reinstatement premiums on HIM 2017 losses on the 2016 account, signed Mar 2018.'}]},
+ {id:'mh',name:'Marine hull',seed:23,base:60,pr:{base:100,bw:.2,rr:.2,adj:0,jan:.2,bl:[2022,7,12]},inc:[8,1.8],paid:[13,1.6],vol:{ulr:.18,spd:.22,cv:.55,rq:.04,ls:.35,rep:4,bq:.2,pz:.3,fx:.35},
   ev:[{y:2020,m:3,sev:.04},{y:2022,m:3,sev:.25},{y:2024,m:3,sev:.15}],
   an:[{t:'comm',uwy:2015,dev:30},{t:'shock',uwy:2020,dev:6,amt:.35}],
   log:[{scope:'cell',i:1,k:28,b:'inc',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'},{scope:'cell',i:1,k:28,b:'paid',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'}]},
- {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],vol:{ulr:.12,spd:.18,cv:.5,rq:.03,ls:.25,rep:10,bq:.35,pz:.35,fx:.25,si:.002},
+ {id:'cas',name:'Casualty treaty',seed:37,base:90,pr:{base:150,bw:0,rr:.1,adj:.08,jan:.45},inc:[15,1.55],paid:[26,1.5],vol:{ulr:.12,spd:.18,cv:.5,rq:.03,ls:.25,rep:10,bq:.35,pz:.35,fx:.25,si:.002},
   ev:[{y:2020,m:3,sev:.06}],
   an:[{t:'migr',y:2019,q:3,m:1.12}],
   log:[{scope:'diag',c:22,b:'inc',cat:1,note:'Claims system migration Q3 2019 restated case reserves on all open years.'}]}
@@ -293,8 +293,24 @@ function sim(c){
     if(a.t==='comm'){const i=a.uwy-Y0;for(let t=3*(a.dev-1)+2;t<LM;t++){cum.inc[i][t]*=.95;cum.paid[i][t]+=.035*U[i]}}
   }
   for(const b of ['inc','paid'])cum[b].forEach((row,i)=>{for(let t=0;t<LM;t++)row[t]=Math.max(row[t],.001*U[i])});
+  /* premium: written as risks are bound (binders on EPI at inception), signed with settlement lags, instalments and quarterly bordereaux */
+  {const q=rng(c.seed*7+3),qn=()=>Math.sqrt(-2*Math.log(q()+1e-12))*Math.cos(2*Math.PI*q()),qi=(a,b)=>a+Math.floor(q()*(b-a+1)),R0=c.pr;
+   const wt=Array.from({length:12},(_,m)=>m===0?R0.jan:(1-R0.jan)/11*(1+.3*qn()));const ws=wt.reduce((a,b)=>a+b,0);
+   const W=[],Sg=[],ext=LM+48;
+   for(let i=0;i<NY;i++){const w=Array(ext).fill(0),sg=Array(ext).fill(0),Pi=R0.base*VOL[i]*Math.exp(.06*qn());
+     const qe2=t=>{while((i*12+t)%3!==2)t++;return t};
+     for(let m=0;m<12;m++){const x=Pi*wt[m]/ws*Math.max(.2,1+.15*qn()),om=x*(1-R0.bw),bd=x*R0.bw;
+       w[m]+=om;const l0=m+qi(0,2);sg[l0]+=.4*om;for(let k=1;k<=3;k++)sg[l0+3*k]+=.2*om;
+       w[m]+=bd;const tu=bd*(-.04+.08*qn());w[qe2(m+qi(15,27))]+=tu;
+       for(let a=0;a<12;a++)sg[qe2(m+a+qi(1,3))]+=(bd+tu)/12;
+       if(R0.adj){for(const at of [15,27]){const v=x*R0.adj*qn();w[m+at]+=v;sg[m+at+qi(2,5)]+=v}}
+       for(let k=0;k<3;k++){const t=m+qi(1,30),v=-x*.02*q();w[t]+=v;sg[t+qi(1,4)]+=v}}
+     for(const e of c.ev){const cm=(e.y-Y0)*12+e.m-1,t=cm-i*12,E=e.sev*U[i]*inf(t);if(E<=0)continue;const v=R0.rr*E;w[t+3]+=v;sg[t+6]+=v}
+     if(R0.bl){const[y,m0,n]=R0.bl,c0=(y-Y0)*12+m0-1;let held=0;for(let t=0;t<ext;t++){const cm=i*12+t;if(cm>=c0&&cm<c0+n-1){held+=sg[t];sg[t]=0}else if(cm===c0+n-1){sg[t]+=held;held=0}}}
+     W.push(w.slice(0,LM));Sg.push(sg.slice(0,LM))}
+   cum.wp=W.map(row=>{let s=0;return row.map(v=>Math.max(s+=v,.001))});cum.sp=Sg.map(row=>{let s=0;return row.map(v=>Math.max(s+=v,.001))})}
   const out={m:{},q:{}};
-  for(const b of ['inc','paid']){out.m[b]=cum[b].map((row,i)=>row.slice(0,(NY-i)*12));out.q[b]=out.m[b].map(row=>row.filter((v,t)=>t%3===2))}
+  for(const b of ['inc','paid','wp','sp']){out.m[b]=cum[b].map((row,i)=>row.slice(0,(NY-i)*12));out.q[b]=out.m[b].map(row=>row.filter((v,t)=>t%3===2))}
   return out;
 }
 const TRI={};CLASSES.forEach(c=>TRI[c.id]=sim(c));
@@ -372,7 +388,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};if(S.f!=='q')S.f='m';setFreq(S.f);
 const cls=()=>CLASSES.find(c=>c.id===S.cls)||CLASSES[0];
 const cv3=m=>Math.round(m/P);
-const def=(c,b)=>({sel:Array(K).fill('vw0'),man:Array(K).fill(null),fsel:Array.from({length:L},(_,j)=>j<PY?'emp':'ll'),cfg:{ll:{from:cv3(6),to:cv3(120),T:cv3(240)},wb:{from:cv3(6),to:cv3(120),T:cv3(240)},ip:{from:cv3(18),to:cv3(120),T:cv3(240)},ex:{from:cv3(18),to:cv3(120),T:cv3(240)}},
+const def=(c,b)=>({sel:Array(K).fill('vw0'),man:Array(K).fill(null),fsel:Array.from({length:L},(_,j)=>j<(b==='wp'||b==='sp'?2:1)*PY?'emp':'ll'),cfg:Object.fromEntries(['ll','wb','ip','ex'].map(id=>[id,{from:cv3(id==='ll'||id==='wb'?6:18),to:cv3(120),T:b==='wp'||b==='sp'?L:cv3(240)}])),
   log:c.log.filter(e=>e.b===b).map((e,j)=>({...e,...(P===1?(e.scope==='cell'?{k:3*e.k+4}:{c:3*e.c+2}):{}),id:'p'+j,date:'2026-11-30'}))});
 const DESC={ll:'Loglogistic growth curve, G(t) = tʷ / (tʷ + θʷ). S-shaped with a moderately heavy tail; a common default for incurred development.',wb:'Weibull growth curve, G(t) = 1 − exp(−(t/θ)ʷ). Similar S-shape with a lighter tail than the loglogistic.',ip:'Inverse power on link ratios, f − 1 = α t^−β. Heavy tail, so the tail is sensitive to truncation.',ex:'Exponential decay on link ratios, f − 1 = α e^−βt. Light tail; tends to understate late development.'};
 const AB={emp:'Unsm.',ll:'LL',wb:'Wbl',ip:'IP',ex:'Exp',sm:'Smth',mf:'Man.'};
@@ -383,7 +399,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const hist=[];const push=()=>{hist.push(JSON.stringify(S.m));if(hist.length>60)hist.shift();$('#undo').disabled=false};
 const mk=new Set();let D=null,D0=null,anchor=null,famEdit=null,mfFocus=null,methEdit=false,chart='pct';
 const tri=()=>TRI[S.cls][S.f][S.b];
-const bn=()=>S.b==='inc'?'Incurred':'Paid';
+const bn=()=>({inc:'Incurred',paid:'Paid',wp:'Written premium',sp:'Signed premium'})[S.b];
 const fx=(v,d=4)=>isFinite(v)?v.toFixed(d):'–';
 const fm=v=>v.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:1});
 const pc=v=>(v*100).toFixed(1)+'%';
@@ -396,12 +412,12 @@ const runs=()=>{const s=st().sel,o=[];for(let j=0;j<K;j++){const id=D.fb[j]?'vw0
 
 function render(keepDr){
   const s=st();D=compute(tri(),s,false);D0=compute(tri(),s,true);
-  $('#cls').value=S.cls;$('#bInc').setAttribute('aria-pressed',S.b==='inc');$('#bPaid').setAttribute('aria-pressed',S.b==='paid');$('#fM').setAttribute('aria-pressed',S.f!=='q');$('#fQ').setAttribute('aria-pressed',S.f==='q');
+  $('#cls').value=S.cls;$('#bInc').setAttribute('aria-pressed',S.b==='inc');$('#bPaid').setAttribute('aria-pressed',S.b==='paid');$('#bWp').setAttribute('aria-pressed',S.b==='wp');$('#bSp').setAttribute('aria-pressed',S.b==='sp');$('#fM').setAttribute('aria-pressed',S.f!=='q');$('#fQ').setAttribute('aria-pressed',S.f==='q');
   document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
   document.querySelectorAll('[data-ch]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ch===chart));
   $('#figA').hidden=chart!=='lr';$('#figB').hidden=chart!=='pct';drawLeg();
   const p4=1/D.cdf[12/P],p12=1/D.cdf[36/P],imp=D.cdf[12/P]/D0.cdf[12/P]-1,nEx=exCount(),fl=flags(),nc=s.fsel.slice(0,K).filter((x,j)=>FAM[x]||D.src[j]==='sm').length,nm=nFm(s),tn=s.fsel[K]==='wb'?'Weibull':FAM[s.fsel[K]].name.toLowerCase();
-  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; tail ${D.tail.toFixed(3)} from the ${tn} curve.`;
+  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(3)} from the ${tn} curve`}.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
   let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
   drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawUlt();drawLog();drawAudit(nEx,imp,fl);
@@ -447,7 +463,7 @@ function drawStab(){
   h+=`<tr class="res"><th class="rh">Standard error</th>${D.seE.map(x=>`<td>${fx(x)}</td>`).join('')}<td></td></tr>`;
   h+=`<tr class="sec"><th class="rh">Fitted curves</th><td colspan="${L}" style="text-align:left">Click a curve's name to set its fit range and tail truncation</td></tr>`;
   for(const id in FAM){const F=D.fits[id];
-    h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small><button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every period">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, q48 to q${s.cfg[id].T}`)}</tr>`}
+    h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small><button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every period">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, 144 to ${s.cfg[id].T*P} months`)}</tr>`}
   h+=`<tr class="sec"><th class="rh">Other smoothing</th><td colspan="${L}" style="text-align:left">Local smoother on the unsmoothed factors, or manual points: type them here or drag the final line on the chart</td></tr>`;
   h+=`<tr><th class="rh"><button class="fn${famEdit==='sm'?' on':''}" data-fe="sm">Local smoother</button><small>window ${s.smw*P} months</small><button class="all" data-fall="sm" aria-label="Use the local smoother for every period">all</button></th>${D.sm.map((x,j)=>cell('sm',j,x)).join('')}<td class="na" title="The smoother does not extrapolate: the tail comes from a curve"></td></tr>`;
   h+=`<tr><th class="rh"><button class="fn${famEdit==='mf'?' on':''}" data-fe="mf">Manual</button><small>${nFm(s)} set${nNoR(s)?`, ${nNoR(s)} without a reason`:''}</small></th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?s.fman[j]:''}"${s.fman[j]>0&&!s.fnote[j]?' class="nr" title="No reason given"':''}></td>`).join('')}<td class="na"></td></tr>`;
@@ -490,7 +506,7 @@ function drawDrawer(){
   if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option value="${i+lo}"${i+lo===v?' selected':''}>${(i+lo)*P}</option>`).join('');
     p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
     <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,cv3(60),c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(cv3(24),K,c.to)}</select><span>months</span></div></div>
-    <label class="fld" for="fT">Tail truncated at<select id="fT">${[[180,'15 years (180 months)'],[240,'20 years (240 months)'],[360,'30 years (360 months)']].map(([m,t])=>[m/P,t]).map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
+    <label class="fld" for="fT">Tail truncated at<select id="fT">${[[144,'No tail (ultimate at 144 months)'],[180,'15 years (180 months)'],[240,'20 years (240 months)'],[360,'30 years (360 months)']].map(([m,t])=>[m/P,t]).map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
     <p class="note">Used for ${nu} of ${L} columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
   if(!mk.size||S.v!=='lr'){p.hidden=true;return}
@@ -577,7 +593,7 @@ const roB=new ResizeObserver(()=>drawB());roB.observe(cB);
 function drawUlt(){
   let u='',tl=0,tu=0,tae=0;const t=tri();
   D.n.forEach((ni,i)=>{const l=t[i][ni-1],ul=l*D.cdf[ni],ae=l-t[i][ni-2]*D.fin[ni-2];tl+=l;tu+=ul;tae+=ae;
-    u+=`<tr><td>${Y0+i}</td><td>${ni}</td><td>${fm(l)}</td><td>${pc(1/D.cdf[ni])}</td><td>${fm(ul)}</td><td>${fm(ul-l)}</td><td class="${ae>.05?'up':''}">${ae>=0?'+':''}${fm(ae)}</td></tr>`});
+    u+=`<tr><td>${Y0+i}</td><td>${ni*P}</td><td>${fm(l)}</td><td>${pc(1/D.cdf[ni])}</td><td>${fm(ul)}</td><td>${fm(ul-l)}</td><td class="${ae>.05?'up':''}">${ae>=0?'+':''}${fm(ae)}</td></tr>`});
   u+=`<tr class="tot"><td>Total</td><td></td><td>${fm(tl)}</td><td>${pc(tl/tu)}</td><td>${fm(tu)}</td><td>${fm(tu-tl)}</td><td class="${tae>.05?'up':''}">${tae>=0?'+':''}${fm(tae)}</td></tr>`;
   $('#ut').innerHTML=u;
 }
@@ -596,7 +612,7 @@ function drawAudit(nEx,imp,fl){
     nEx?`${nEx} factor${nEx>1?'s':''} excluded under ${lg.length} logged cause${lg.length>1?'s':''}: ${Object.entries(cats).map(([c,n])=>`${c.toLowerCase()} (${n})`).join('; ')}. Together they move the 12-month CDF by ${(imp*100).toFixed(2)}%.`:'No factors excluded.',
     fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median kept in the data with no known cause.`:'No unexplained factors beyond 3σ.',
     'Unsmoothed selection: '+runs().map(r=>`${r.a===r.b?qh(r.a):qh(r.a).split('→')[0]+'→'+qh(r.b).split('→')[1]} ${rname(r.id).toLowerCase()}`).join('; ')+'.'+(nMan?` ${nMan} manual factor${nMan>1?'s':''}: record the reason in the committee paper.`:''),
-    'Final pattern: '+fr.map(r=>`${r.a===r.b?qh(r.a):qh(r.a).split('→')[0]+'→'+qh(r.b).split('→')[1]} ${nmF(r.id)}`).join('; ')+`; tail ${D.tail.toFixed(4)} from the ${nmF(s.fsel[K])} curve, 144 to ${s.cfg[s.fsel[K]].T*P} months.`,
+    'Final pattern: '+fr.map(r=>`${r.a===r.b?qh(r.a):qh(r.a).split('→')[0]+'→'+qh(r.b).split('→')[1]} ${nmF(r.id)}`).join('; ')+`; ${s.cfg[s.fsel[K]].T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(4)} from the ${nmF(s.fsel[K])} curve, 144 to ${s.cfg[s.fsel[K]].T*P} months`}.`,
     ...(nFm(s)?[`${nFm(s)} manual smoothed factor${nFm(s)>1?'s':''}: `+Array.from({length:K},(_,j)=>j).filter(j=>D.src[j]==='mf').map(j=>`${qh(j)} ${s.fman[j].toFixed(4)}${s.fnote[j]?` (${s.fnote[j]})`:''}`).join('; ')+'.'+(nNoR(s)?` ${nNoR(s)} with no stated reason.`:'')]:[]),
     ...used.map(id=>{const c=s.cfg[id],f=D.fits[id];return `${FAM[id].name}: ${FAM[id].pl(f.p)}, fitted to unsmoothed factors from ${c.from*P} to ${c.to*P} months by inverse-variance weighted least squares on log link ratios; χ²/df ${fx(f.chi,2)}.`})
   ].map(x=>`<li>${esc(x)}</li>`).join('');
@@ -607,6 +623,8 @@ $('#cls').innerHTML=CLASSES.map(c=>`<option value="${c.id}">${c.name}</option>`)
 $('#cls').addEventListener('change',e=>{S.cls=e.target.value;mk.clear();save();render()});
 $('#bInc').addEventListener('click',()=>{S.b='inc';mk.clear();save();render()});
 $('#bPaid').addEventListener('click',()=>{S.b='paid';mk.clear();save();render()});
+$('#bWp').addEventListener('click',()=>{S.b='wp';mk.clear();save();render()});
+$('#bSp').addEventListener('click',()=>{S.b='sp';mk.clear();save();render()});
 document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;mk.clear();save();render()}));
 $('#fM').addEventListener('click',()=>{S.f='m';setFreq('m');mk.clear();famEdit=null;save();render()});
 $('#fQ').addEventListener('click',()=>{S.f='q';setFreq('q');mk.clear();famEdit=null;save();render()});
