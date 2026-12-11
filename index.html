@@ -180,13 +180,11 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
 <style>
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
 .kpi{background:var(--bg);padding:16px max(2.2vw,16px)}
 .kpi b{display:block;font-family:Spectral,Georgia,serif;font-size:clamp(28px,3vw,36px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi span{display:block;font-size:14px;color:var(--mute)}
 .kpi em{font-style:normal;color:var(--pos)}
 </style>
-<section class="kpis" id="kpis" aria-label="Key figures"></section>
 
 <style>
 .alt{background:var(--panel);border-block:1px solid var(--line)}
@@ -410,7 +408,6 @@ function render(keepDr){
   $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; tail ${D.tail.toFixed(3)} from the ${tn} curve.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
   let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
-  $('#kpis').innerHTML=[[pc(p4),'Developed at 12 months'],[pc(p12),'Developed at 36 months, year of account close'],[D.tail.toFixed(3),`Tail beyond 144 months, ${tn} to ${D.tf.T*P} months`],[`${nc} of ${K}`,`Factors from a curve or the smoother${nm?`; ${nm} manual${nNoR(s)?`, ${nNoR(s)} with no reason`:''}`:''}`],[String(nEx),`Factors excluded, moving the 12m CDF ${imp>=0?'+':''}${(imp*100).toFixed(2)}%${Math.abs(imp)>.02?' <em>(material)</em>':''}`],[fm(tot),`USD m ${S.b==='inc'?'IBNR':'still to be paid'}, all years`]].map(([b,t])=>`<div class="kpi"><b>${b}</b><span>${t}</span></div>`).join('');
   drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawUlt();drawLog();drawAudit(nEx,imp,fl);
 }
 const qh=k=>`${(k+1)*P}→${(k+2)*P}m`;
