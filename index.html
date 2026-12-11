@@ -399,15 +399,14 @@ const marked=()=>[...mk].map(x=>x.split(',').map(Number)).sort((a,b)=>a[0]-b[0]|
 function spanLabel(cells){const ys=[...new Set(cells.map(c=>c[0]))].sort((a,b)=>a-b),ks=[...new Set(cells.map(c=>c[1]))].sort((a,b)=>a-b),yr=ys.length>1?`${Y0+ys[0]}–${Y0+ys[ys.length-1]}`:`${Y0+ys[0]}`,kr=ks.length>1?`${qh(ks[0])} to ${qh(ks[ks.length-1])}`:qh(ks[0]);
   return ys.length===1?`${yr}, ${kr}`:ks.length===1?`${kr}, ${yr}`:`${yr}, ${kr}`}
 function drawBatch(p){
-  const cells=marked(),inc=cells.filter(([i,k])=>!D.ex(i,k)),exd=cells.filter(([i,k])=>D.ex(i,k)),w2=inc.filter(([i,k])=>Math.abs(resid(i,k))<2).length,b3=inc.filter(([i,k])=>Math.abs(resid(i,k))>=3).length;
+  const cells=marked(),inc=cells.filter(([i,k])=>!D.ex(i,k)),exd=cells.filter(([i,k])=>D.ex(i,k)),b3=inc.filter(([i,k])=>Math.abs(resid(i,k))>=3).length;
   const ents=[...new Set(exd.map(([i,k])=>entryFor(i,k)))],dg=ents.filter(e=>e.scope==='diag');
   let h=`<button class="x" id="close" aria-label="Close and clear the marks">×</button><h3>${cells.length} factors marked</h3><p class="cellhd">${esc(spanLabel(cells))}. <b>${inc.length}</b> in the data${exd.length?`, <b>${exd.length}</b> already excluded`:''}.${b3?` ${b3} of them beyond 3σ.`:''}</p>`;
   if(exd.length)h+=`<p class="note">${exd.length} marked factor${exd.length>1?'s are':' is'} already excluded under ${new Set(ents.map(e=>e.grp||e.id)).size} logged cause${new Set(ents.map(e=>e.grp||e.id)).size>1?'s':''}.${dg.length?` Reinstating also brings back the rest of diagonal${dg.length>1?'s':''} ${dg.map(e=>qlab(e.c)).join(', ')}.`:''}</p><div class="acts"><button class="btn" id="rall">Reinstate ${exd.length>1?'these '+exd.length:'it'}</button></div>`;
   if(inc.length)h+=`<form id="af"><p class="note" style="margin-top:0">One cause and note will be logged against all ${inc.length} factor${inc.length>1?'s':''} still in the data.</p>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
     <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
-    ${w2?`<p class="warn">${w2===inc.length?(inc.length>1?'All of these factors sit':'This factor sits'):`${w2} of the ${inc.length} factors sit`} within 2σ of their column median. Excluding ${w2===inc.length?'them':'those'} smooths the data rather than correcting it. Mark only the factors the anomaly actually touched, and let the curve do the smoothing.</p>`:''}
-    <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>${w2===inc.length?'Exclude anyway':'Log anomaly and exclude'} ${inc.length}</button></div></form>`;
+    <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>Log anomaly and exclude ${inc.length}</button></div></form>`;
   h+=`<p class="note">Click, drag or use the headings to change the marks. Esc clears them.</p>`;
   p.hidden=false;p.innerHTML=h;
 }
@@ -431,8 +430,7 @@ function drawDrawer(){
   else h+=`<form id="af"><div class="fld">Scope<div class="radios"><label><input type="radio" name="sc" value="cell" checked>This factor</label><label><input type="radio" name="sc" value="diag">Diagonal ${qlab(c)}, ${nd} factors</label></div></div>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
     <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
-    ${Math.abs(r)<2?`<p class="warn">This factor sits within 2σ of its column median. Excluding it smooths the data rather than correcting it. Leave it in and let the curve do the smoothing.</p>`:''}
-    <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>${Math.abs(r)<2?'Exclude anyway':'Log anomaly and exclude'}</button></div></form>`;
+    <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>Log anomaly and exclude</button></div></form>`;
   p.innerHTML=h;
 }
 
