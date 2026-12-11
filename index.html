@@ -234,49 +234,71 @@ const qlab=c=>P===3?`${Y0+Math.floor(c/4)} Q${c%4+1}`:`${MON[c%12]} ${Y0+Math.fl
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly'];
 const CLASSES=[
- {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],vol:{ulr:.3,spd:.25,cv:.4,att:.1,cal:.02,ls:.3,rep:3},
-  an:[{t:'shock',uwy:2017,dev:3,amt:.3},{t:'migr',y:2021,q:1,m:1.06}],
-  log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Q3 2017. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 cat payments. Reserved separately as a named cat.'}]},
- {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],vol:{ulr:.35,spd:.28,cv:.45,att:.11,cal:.02,ls:.4,rep:4},
+ {id:'pdf',name:'Property D&F',seed:11,base:120,inc:[6,2.1],paid:[10,1.8],vol:{ulr:.15,spd:.2,cv:.5,rq:.035,ls:.25,rep:3,bq:.35,pz:.25,fx:.3},
+  ev:[{y:2017,m:9,sev:.35},{y:2020,m:3,sev:.05},{y:2021,m:2,sev:.08},{y:2021,m:9,sev:.1},{y:2022,m:9,sev:.2},{y:2024,m:10,sev:.15},{y:2025,m:1,sev:.12}],
+  an:[{t:'migr',y:2021,q:1,m:1.06}],
+  log:[{scope:'cell',i:3,k:1,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Sep 2017. Reserved separately as a named cat.'},{scope:'cell',i:2,k:5,b:'inc',cat:0,note:'2017 hurricanes (HIM) booked Sep 2017 on the 2016 account. Reserved separately as a named cat.'},{scope:'cell',i:3,k:3,b:'paid',cat:0,note:'HIM 2017 first cat payments. Reserved separately as a named cat.'},{scope:'cell',i:2,k:7,b:'paid',cat:0,note:'HIM 2017 first cat payments on the 2016 account. Reserved separately as a named cat.'}]},
+ {id:'mh',name:'Marine hull',seed:23,base:60,inc:[8,1.8],paid:[13,1.6],vol:{ulr:.18,spd:.22,cv:.55,rq:.04,ls:.35,rep:4,bq:.2,pz:.3,fx:.35},
+  ev:[{y:2020,m:3,sev:.04},{y:2022,m:3,sev:.25},{y:2024,m:3,sev:.15}],
   an:[{t:'comm',uwy:2015,dev:30},{t:'shock',uwy:2020,dev:6,amt:.35}],
   log:[{scope:'cell',i:1,k:28,b:'inc',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'},{scope:'cell',i:1,k:28,b:'paid',cat:3,note:'2015 quota share reinsurance commuted Q2 2022.'}]},
- {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],vol:{ulr:.25,spd:.22,cv:.4,att:.06,cal:.015,ls:.3,rep:10},
+ {id:'cas',name:'Casualty treaty',seed:37,base:90,inc:[15,1.55],paid:[26,1.5],vol:{ulr:.12,spd:.18,cv:.5,rq:.03,ls:.25,rep:10,bq:.35,pz:.35,fx:.25,si:.002},
+  ev:[{y:2020,m:3,sev:.06}],
   an:[{t:'migr',y:2019,q:3,m:1.12}],
   log:[{scope:'diag',c:22,b:'inc',cat:1,note:'Claims system migration Q3 2019 restated case reserves on all open years.'}]}
 ];
+/* premium volume by year of account: soft market to 2018, hardening 2019 to 2023, flat after */
+const VOL=[1,.94,.9,.86,.85,.9,1.02,1.18,1.32,1.42,1.46,1.44];
 function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
 function sim(c){
-  const r=rng(c.seed),nrm=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),pois=l=>{let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<50){k++;p*=l/k;s+=p}return k};
-  const V=c.vol,U=[],inc={inc:[],paid:[]},NC=NY*12+LM;
-  const cal={inc:Array.from({length:NC},()=>V.cal/1.7*nrm()),paid:Array.from({length:NC},()=>.4*V.cal/1.7*nrm())},cv=V.cv*1.7,att=V.att/1.7;
+  const r=rng(c.seed),nrm=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),pois=l=>{let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<50){k++;p*=l/k;s+=p}return k},ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const V=c.vol,U=[],inc={inc:[],paid:[]},NC=NY*12,qe=cm=>cm%3===2,ye=cm=>cm%12===11;
+  /* in-force exposure for a year of account m months after 1 January: written evenly over 12 months, 12-month policies */
+  const inf=m=>m<0||m>23?0:(m<12?(m+.5)/12:(23.5-m)/12);
+  const fxl=[];{let l=0;for(let t=0;t<NC;t++){l=.92*l+.022*nrm();fxl.push(Math.exp(l)-1)}}
   for(let i=0;i<NY;i++){
-    U.push(c.base*Math.pow(1.04,i)*Math.exp(V.ulr*nrm()));
-    const sp=Math.exp(V.spd*nrm()),A=U[i]*(1-V.ls);
+    U.push(c.base*VOL[i]*Math.exp(V.ulr*nrm()));
+    const sp=Math.exp(V.spd*nrm()),A=U[i]*(1-V.ls),sc=1/Math.sqrt(VOL[i]);
     for(const b of ['inc','paid']){
-      const [th,om]=c[b],G=t=>t<=0?0:1/(1+Math.pow(3*th*sp/t,om)),row=[];
-      for(let t=0;t<LM;t++){const dG=G(t+1)-G(t),os=1-G(t);
-        let x=A*dG*Math.exp(cv*nrm()-cv*cv/2);
-        if(b==='inc')x+=A*os*(att*nrm()+cal.inc[i*12+t]);else x*=1+cal.paid[i*12+t];
-        if(t<6)x=Math.max(x,.4*A*dG);
-        if(b==='paid')x=Math.max(x,0);
+      /* expected attritional development: occurrence spread by earning over 24 months, then a reporting or payment lag */
+      const [th,om]=c[b],G=t=>t<=0?0:1/(1+Math.pow(.6*3*th*sp/t,om));let wsum=0;for(let o=0;o<24;o++)wsum+=inf(o);
+      const fq=b==='inc'?.1:.05,Gq=t=>t<=0?0:1/(1+Math.pow(2/t,1.5));
+      /* a small share of quick-reporting, quick-paying small claims */
+      const Ge=t=>{let s=0;for(let o=0;o<24&&o<t;o++)s+=inf(o)/wsum*((1-fq)*G(t-o)+fq*Gq(t-o));return s};
+      const row=[];let buf=0,def=0;
+      for(let t=0;t<LM;t++){const cm=i*12+t,g0=Ge(t),g1=Ge(t+1),dG=g1-g0;
+        let x=A*dG*Math.exp(V.cv*sc*nrm()-V.cv*V.cv*sc*sc/2);
+        /* binder bordereaux arrive at quarter-ends; open-market paid is batched, so some months show nothing */
+        buf+=V.bq*x;x*=1-V.bq;if(qe(cm)){x+=buf;buf=0}
+        if(b==='paid'){def+=x;x=0;if(r()>V.pz||qe(cm)){x=def;def=0}}
+        if(b==='inc'&&qe(cm))x+=A*V.rq*sc*(ye(cm)?2.2:1)*Math.sqrt(g1*(1-g1))*nrm();
+        if(b==='inc'&&V.si&&cm>=60)x+=A*(1-g1)*V.si;
         row.push(x)}
       inc[b].push(row);
     }
-    /* large losses: Poisson count by reporting quarter, Pareto severity, case reserve re-estimated, paid with a lag */
-    const Gr=t=>t<=0?0:1/(1+Math.pow(3*V.rep/t,1.6)),xm=.02*U[i],lam=V.ls/(xm/U[i]*1.3/.3);
+    /* large losses: reported with a first estimate, re-reserved at a quarter-end review, paid in one to three lumps */
+    const Gr=t=>t<=0?0:1/(1+Math.pow(3*V.rep/t,2.4)),xm=.02*U[i],lam=V.ls/(xm/U[i]*1.3/.3);
     for(let t=0;t<LM;t++){const n=pois(lam*(Gr(t+1)-Gr(t)));for(let m=0;m<n;m++){
-      const X=Math.min(xm*Math.pow(r(),-1/1.3),.5*U[i]),k0=Math.exp(.4*nrm());
-      const t1=t+4+Math.floor(r()*18);
-      inc.inc[i][t]+=X*k0;if(t1<LM)inc.inc[i][t1]+=X-X*k0;
-      const p0=t+2+Math.floor(r()*8),np=6+Math.floor(r()*24);for(let q=0;q<np;q++)if(p0+q<LM)inc.paid[i][p0+q]+=X/np}}
+      const X=Math.min(xm*Math.pow(r(),-1/1.3),.5*U[i]),k0=Math.exp(.35*nrm()),k1=Math.exp(.15*nrm());
+      let t1=t+ri(3,15);while(t1<LM&&!qe(i*12+t1))t1++;const ts=t1+ri(3,24),np=ri(1,3);
+      inc.inc[i][t]+=X*k0;if(t1<LM)inc.inc[i][t1]+=X*(k1-k0);if(ts<LM)inc.inc[i][ts]+=X*(1-k1);
+      for(let q=0;q<np;q++){const tp=q===np-1?ts:t+ri(2,ts-t);if(tp<LM)inc.paid[i][tp]+=X/np}}}
   }
+  /* market events by calendar month: every year of account on risk takes a share by in-force exposure */
+  for(const e of c.ev){const cm=(e.y-Y0)*12+e.m-1;for(let i=0;i<NY;i++){const t=cm-i*12,E=e.sev*U[i]*inf(t);if(E<=0)continue;
+    const add=(b,tt,v)=>{if(tt<LM)inc[b][i][tt]+=v};
+    add('inc',t,.7*E);add('inc',t+3,.45*E);add('inc',t+12,-.15*E);
+    add('paid',t+6,.35*E);let left=.65*E;for(let q=0;q<4;q++){const v=q<3?left*(.3+.3*r()):left;left-=v;add('paid',t+9+3*ri(0,8),v)}}}
   for(const a of c.an)if(a.t==='shock'){const i=a.uwy-Y0;inc.inc[i][3*(a.dev-1)+2]+=a.amt*U[i];inc.paid[i][3*(a.dev+1)+2]+=.8*a.amt*U[i]}
   const cum={};
   for(const b of ['inc','paid'])cum[b]=inc[b].map(row=>{let s=0;return row.map(v=>s+=v)});
+  /* currency: the non-USD share of case reserves is revalued at each month-end rate */
+  cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*12+t<NC)row[t]=v+V.fx*Math.max(0,v-cum.paid[i][t])*fxl[i*12+t]}));
   for(const a of c.an){
     if(a.t==='migr'){const c0=(a.y-Y0)*12+(a.q-1)*3+2;cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*12+t>=c0)row[t]=v*a.m}))}
     if(a.t==='comm'){const i=a.uwy-Y0;for(let t=3*(a.dev-1)+2;t<LM;t++){cum.inc[i][t]*=.95;cum.paid[i][t]+=.035*U[i]}}
   }
+  for(const b of ['inc','paid'])cum[b].forEach((row,i)=>{for(let t=0;t<LM;t++)row[t]=Math.max(row[t],.001*U[i])});
   const out={m:{},q:{}};
   for(const b of ['inc','paid']){out.m[b]=cum[b].map((row,i)=>row.slice(0,(NY-i)*12));out.q[b]=out.m[b].map(row=>row.filter((v,t)=>t%3===2))}
   return out;
