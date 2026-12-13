@@ -113,7 +113,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri td.cv{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .wb h2,.alt h2{margin-bottom:4px}
 .wb .lede{margin-bottom:12px}
-@media(max-width:600px){.tri .rh{min-width:118px}.tri .rh small{display:none}.tri th,.tri td{min-width:60px;padding:0 5px}}
+@media(max-width:600px){.tri .rh{min-width:118px;max-width:46vw;white-space:normal}.tri .rh small{display:none}.tri th,.tri td{min-width:60px;padding:0 5px}}
 </style>
 <section class="wb" id="workbook" aria-label="Unsmoothed selection">
   <h2>Unsmoothed selection</h2>
@@ -198,7 +198,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .tbl td.up{color:var(--pos)}
-.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri tr.addr th,#tri tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
+.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;white-space:normal}#tri .rl{white-space:normal}#tri tr.addr th,#tri tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
 .lmore{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}.lmore[hidden]{display:none}.lmore fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.lmore legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:2px}.lmore label{display:flex;align-items:center;gap:6px;cursor:pointer}.lmore input{accent-color:var(--acc)}
 #leg button.more{border-style:solid;color:var(--acc);font-weight:600}
 #stab td.fin{box-shadow:inset 0 -3px 0 var(--sc)}
@@ -528,7 +528,7 @@ function drawTri(){
       if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?s.man[j]:''}"></td>`;
       else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
     return r+'<td></td></tr>'};
-  const addRow=`<tr class="addr"><th class="rh"><span class="note" style="margin:0 6px 0 0;font-size:13px">Add a row:</span><button class="ns add" data-avadd="vw">+ Volume-weighted</button><button class="ns add" data-avadd="sa">+ Simple average</button></th><td colspan="${L}"></td></tr>`;
+  const addRow=`<tr class="addr"><th class="rh"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span><button class="ns add" data-avadd="vw">+ Volume-weighted</button><button class="ns add" data-avadd="sa">+ Simple average</button></span></th><td colspan="${L}"></td></tr>`;
   ordRows(s.show).forEach(r=>h+=prow(r.id,r.n&&r.n<99?`${r.sim?'Simple':'Volume-weighted'}, last <span class="nstep"><button class="ns" data-avn="${r.id}" data-d="-1" aria-label="Fewer years" ${r.n<=2||s.show.includes(r.id.slice(0,2)+(r.n-1))?'disabled':''}>−</button><b>${r.n}</b><button class="ns" data-avn="${r.id}" data-d="1" aria-label="More years" ${r.n>=NY-1||s.show.includes(r.id.slice(0,2)+(r.n+1))?'disabled':''}>+</button></span><button class="ns x2" data-avx="${r.id}" aria-label="Remove this row" ${s.sel.includes(r.id)?'disabled title="In use"':''}>×</button>`:r.name));
   h+=addRow;
   h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}<td></td></tr>`;
