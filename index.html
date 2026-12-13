@@ -457,7 +457,8 @@ const upr=()=>{const d=upDef(),o=trc().up||[];return d.map((v,i)=>o[i]>0?o[i]:v)
 const ults=Dx=>{const t=tri(),pr=isPrem(),tc=trc(),up=pr?null:upr();
   return Dx.n.map((ni,i)=>{const l=t[i][ni-1],cdf=Dx.cdf[ni],cl=l*cdf;if(pr)return{l,cdf,cl,u:cl,w:1};const ep=tc.lr[i]/100*up[i],bf=l+(1-1/cdf)*ep,w=clw(ni*P,tc);return{l,cdf,cl,bf,ep,w,u:w*cl+(1-w)*bf}})};
 const bucket=us=>{const b=[0,0,0];us.forEach((x,i)=>b[i===NY-1?0:i===NY-2?1:2]+=x.u);return[...b,b[0]+b[1]+b[2]]};
-const BK=()=>[`N (${Y0+NY-1})`,`N−1 (${Y0+NY-2})`,`Prior (${Y0}–${Y0+NY-3})`,'Total'];
+const YN=()=>`${Y0+NY-1}`,YN1=()=>`${Y0+NY-2}`,YP=()=>`${Y0+NY-3} and prior`;
+const BK=()=>[YN(),YN1(),YP(),'Total'];
 const sg=v=>(v>=0?'+':'−')+fm(Math.abs(v));
 function impHtml(s2,verb){const a=bucket(ults(D)),b=bucket(ults(compute(tri(),s2,false,true)));
   return `<h4>Impact on ${isPrem()?'ultimate premium':'the ultimate'} if ${verb}, USD m</h4><table class="imp"><thead><tr><th>Years of account</th><th>Ultimate now</th><th>Change</th><th>%</th></tr></thead><tbody>${BK().map((n,j)=>{const d=b[j]-a[j];return `<tr${j===3?' class="tot"':''}><td>${n}</td><td>${fm(a[j])}</td><td class="${d>.05?'up':''}">${sg(d)}</td><td>${a[j]?(d>=0?'+':'−')+Math.abs(d/a[j]*100).toFixed(2)+'%':'–'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin:0">${isPrem()?'Chain ladder on the premium pattern.':'BF on the prior exercise’s loss ratios moving to chain ladder by the standard transition. Flows through the whole selection, curves and tail included.'}</p>`}
@@ -664,7 +665,7 @@ function drawB(){
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
-const TG=[['N',()=>[NY-1],`N (${Y0+NY-1})`],['N1',()=>[NY-2],`N−1 (${Y0+NY-2})`],['P',()=>Array.from({length:NY-2},(_,i)=>i),`Prior (${Y0}–${Y0+NY-3})`],['T',()=>Array.from({length:NY},(_,i)=>i),'Total'],...Array.from({length:NY-2},(_,i)=>['y'+i,()=>[i],`${Y0+i}`])];
+const TG=[['N',()=>[NY-1],YN()],['N1',()=>[NY-2],YN1()],['P',()=>Array.from({length:NY-2},(_,i)=>i),YP()],['T',()=>Array.from({length:NY},(_,i)=>i),'Total'],...Array.from({length:NY-2},(_,i)=>['y'+i,()=>[i],`${Y0+i}`])];
 const TGI=Object.fromEntries(TG.map(g=>[g[0],g]));
 const TNS=()=>{if(!S.tn||!Array.isArray(S.tn.g))S.tn={g:['N','N1','P','T']};if(!S.tn.v2){S.tn.pv='pv2';S.tn.all=false;S.tn.v2=1}if(!PVI[S.tn.pv])S.tn.pv='pv2';return S.tn};
 const cqLab=q=>`${Y0+Math.floor(q/4)} Q${q%4+1}`;
@@ -739,9 +740,9 @@ function warnings(){
     if(nr)out.push({id:'man|'+b,b,t:'Manual points without a reason',opt:1,d:`${nr} manual smoothed factor${nr>1?'s':''} with no stated reason.`});
     if(d.tail>1.05)out.push({id:'tail|'+b,b,t:'Large tail',opt:1,d:`Tail ${d.tail.toFixed(4)} adds more than 5% beyond 144 months.`});
     const b0=S.b;S.b=b;let R;try{R=tornado(d,'pv0')}finally{S.b=b0}
-    const grp=[['N',[NY-1]],['N−1',[NY-2]],['Prior',Array.from({length:NY-2},(_,i)=>i)],['Total',Array.from({length:NY},(_,i)=>i)]].map(([n,ix])=>{const u0=ix.reduce((z,i)=>z+R[i].U0,0),u1=ix.reduce((z,i)=>z+R[i].U1,0);return{n,u0,u1,c:u1/u0-1}});
+    const grp=[[YN(),[NY-1]],[YN1(),[NY-2]],[YP(),Array.from({length:NY-2},(_,i)=>i)],['Total',Array.from({length:NY},(_,i)=>i)]].map(([n,ix])=>{const u0=ix.reduce((z,i)=>z+R[i].U0,0),u1=ix.reduce((z,i)=>z+R[i].U1,0);return{n,u0,u1,c:u1/u0-1}});
     const big=grp.filter(x=>x.n==='Total'?Math.abs(x.c)>.05:Math.abs(x.c)>.1);
-    if(big.length)out.push({id:'chg|'+b,b,t:'Large change from previous ultimate',opt:1,d:`Against the Q3 2025 exercise: ${big.map(x=>`${x.n} ${fm(x.u0)} → ${fm(x.u1)} (${x.c>=0?'+':'−'}${Math.abs(x.c*100).toFixed(1)}%)`).join('; ')}. Thresholds 5% in total, 10% for N, N−1 or Prior.`})}
+    if(big.length)out.push({id:'chg|'+b,b,t:'Large change from previous ultimate',opt:1,d:`Against the Q3 2025 exercise: ${big.map(x=>`${x.n} ${fm(x.u0)} → ${fm(x.u1)} (${x.c>=0?'+':'−'}${Math.abs(x.c*100).toFixed(1)}%)`).join('; ')}. Thresholds 5% in total, 10% for ${YN()}, ${YN1()} or ${YP()}.`})}
   return out.filter(w=>!w.opt).concat(out.filter(w=>w.opt))}
 let WL=[];
 function drawReview(){
