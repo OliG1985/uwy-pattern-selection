@@ -62,6 +62,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
     <div class="seg" role="group" aria-label="Basis"><button id="bInc" aria-pressed="true">Incurred</button><button id="bPaid" aria-pressed="false">Paid</button><button id="bWp" aria-pressed="false">Written</button><button id="bSp" aria-pressed="false">Signed</button></div>
     <div class="seg" role="group" aria-label="Development period"><button id="fM" aria-pressed="true">Monthly</button><button id="fQ" aria-pressed="false">Quarterly</button></div>
     <button class="ghost" id="undo" disabled>Undo</button>
+    <button class="ghost" id="trBtn" type="button">Standard transitions</button>
     <button class="ghost" id="reset">Reset this class</button>
   </div>
 </div></header>
@@ -121,6 +122,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" style="margin-left:0"></span></div>
   <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
   <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Selected</span><span>Click or drag across factors to mark them, or click a year or development period heading to mark the whole row or column; then log the anomaly. Click a method's value to select it; drag along a row or shift-click to select a run.</span></div>
+  <details class="exlog" id="exlog"><summary>Logged exclusions <span id="exn"></span></summary><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Cause</th><th>Note</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></details>
 </section>
 <style>
 .drawer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
@@ -198,6 +200,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .tbl td.up{color:var(--pos)}
+.exlog{margin-top:14px}.exlog summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}.exlog summary span{color:var(--mute);font-weight:400}
 .nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;white-space:normal}#tri .rl{white-space:normal}#tri tr.addr th,#tri tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
 .lmore{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}.lmore[hidden]{display:none}.lmore fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.lmore legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:2px}.lmore label{display:flex;align-items:center;gap:6px;cursor:pointer}.lmore input{accent-color:var(--acc)}
 #leg button.more{border-style:solid;color:var(--acc);font-weight:600}
@@ -231,16 +234,6 @@ body.locked #tri,body.locked #stab{opacity:.8}
 @media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 5px}.logt thead{display:none}.logt tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.logt td{border:0;padding:2px 8px}}
 </style>
-<section class="band alt"><div class="wrap">
-  <h2>What the selection implies, and why</h2>
-  <p class="lede">Ultimates by year of account from the final pattern and the standard BF to chain ladder transitions, the anomaly log behind every exclusion, and the basis of selection as it would go into the committee pack.</p>
-  <div class="two">
-    <div style="grid-column:1/-1"><div class="uh"><h3>Implied ultimates, USD m</h3><button class="fn" id="trBtn" type="button">Standard transitions</button></div><p class="note" id="unote" style="margin-top:0"></p><div class="scroll boxw"><table class="tbl"><thead id="uth"></thead><tbody id="ut"></tbody></table></div></div>
-    <div style="grid-column:1/-1"><h3>Anomaly log</h3><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Cause</th><th>Note</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></div>
-  </div>
-  <h3 style="font-size:21px;margin-top:32px">Basis of selection</h3>
-  <ul class="audit" id="audit"></ul>
-</div></section>
 <section class="band alt" id="interp"><div class="wrap">
   <h2>Monthly pattern for submission</h2>
   <p class="lede" id="ilede">Patterns are always submitted monthly.</p>
@@ -499,7 +492,7 @@ function render(keepDr){
   $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(3)} from the ${tn}${PVI[s.fsel[K]]?'':' curve'}`}.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
   let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
-  drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawUlt();drawLog();drawAudit(nEx,imp,fl);drawInterp();drawReview();
+  drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawLog();$('#trBtn').hidden=isPrem();drawInterp();drawReview();
 }
 const qh=k=>`${(k+1)*P}→${(k+2)*P}m`;
 function drawTri(){
@@ -832,40 +825,11 @@ document.addEventListener('click',e=>{if(e.target.id!=='reopen')return;const rv=
 const roA=new ResizeObserver(()=>drawA());roA.observe(cA);
 const roB=new ResizeObserver(()=>drawB());roB.observe(cB);
 
-function drawUlt(){
-  const pr=isPrem(),us=ults(D),t=tri(),tc=trc();let u='',tl=0,tu=0,tae=0,tcl=0,tbf=0;
-  $('#trBtn').hidden=pr;
-  $('#unote').textContent=pr?'Chain ladder on the final premium pattern.':`Chain ladder blended with BF on the prior exercise’s loss ratios and the ${PV[0].name.replace(' selection','')} ultimate signed premiums: BF to ${tc.bf} months, chain ladder from ${tc.cl} months.`;
-  $('#uth').innerHTML=`<tr><th>YoA</th><th>Age, months</th><th>Latest</th><th>% dev</th>${pr?'':'<th>Prior LR</th><th>BF</th><th>Chain ladder</th><th>CL weight</th>'}<th>Ultimate</th><th>To come</th><th>Last period A − E</th></tr>`;
-  D.n.forEach((ni,i)=>{const x=us[i],ae=x.l-t[i][ni-2]*D.fin[ni-2];tl+=x.l;tu+=x.u;tae+=ae;tcl+=x.cl;tbf+=x.bf||0;
-    u+=`<tr><td>${Y0+i}</td><td>${ni*P}</td><td>${fm(x.l)}</td><td>${pc(1/x.cdf)}</td>${pr?'':`<td>${tc.lr[i]}%</td><td>${fm(x.bf)}</td><td>${fm(x.cl)}</td><td>${Math.round(x.w*100)}%</td>`}<td>${fm(x.u)}</td><td>${fm(x.u-x.l)}</td><td class="${ae>.05?'up':''}">${ae>=0?'+':''}${fm(ae)}</td></tr>`});
-  u+=`<tr class="tot"><td>Total</td><td></td><td>${fm(tl)}</td><td>${pc(tl/tu)}</td>${pr?'':`<td></td><td>${fm(tbf)}</td><td>${fm(tcl)}</td><td></td>`}<td>${fm(tu)}</td><td>${fm(tu-tl)}</td><td class="${tae>.05?'up':''}">${tae>=0?'+':''}${fm(tae)}</td></tr>`;
-  $('#ut').innerHTML=u;
-}
 function drawLog(){
-  const lg=st().log;
+  const lg=st().log;$('#exn').textContent=`(${new Set(lg.map(e=>e.grp||e.id)).size})`;
   const rows=[],gs={};lg.forEach(e=>{if(e.grp){if(!gs[e.grp]){gs[e.grp]={...e,id:e.grp,cells:[]};rows.push(gs[e.grp])}gs[e.grp].cells.push([e.i,e.k])}else rows.push(e)});
   $('#log').innerHTML=rows.length?rows.map(e=>`<tr><td class="n">${e.cells?`${esc(spanLabel(e.cells))} (${e.cells.length} factors)`:scopeLabel(e)}</td><td>${esc(CATS[e.cat])}</td><td>${esc(e.note)}</td><td class="n">${esc(e.date)}</td><td><button class="btn" data-del="${esc(e.id)}">Reinstate</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">No exclusions. Every factor is in the pattern.</td></tr>`;
 }
-function drawAudit(nEx,imp,fl){
-  const s=st(),cats={},lg=s.log.filter((e,j,a)=>!e.grp||a.findIndex(x=>x.grp===e.grp)===j);lg.forEach(e=>cats[CATS[e.cat]]=(cats[CATS[e.cat]]||0)+1);
-  const nMan=s.sel.filter((x,j)=>x==='man'&&!D.fb[j]).length,used=[...new Set(s.fsel.filter(x=>FAM[x]))];
-  const fr=[];for(let j=0;j<K;j++){const id=D.src[j],l=fr[fr.length-1];if(l&&l.id===id)l.b=j;else fr.push({id,a:j,b:j})}
-  const nmF=id=>PVI[id]?PVI[id].name:id==='emp'?'unsmoothed':id==='sm'?`local smoother (window ${s.smw*P} months)`:id==='mf'?'manual':id==='wb'?'Weibull':FAM[id].name.toLowerCase();
-  $('#audit').innerHTML=[
-    `${cls().name}, ${bn().toLowerCase()}, ${P===1?'monthly':'quarterly'} development of years of account ${Y0} to ${Y0+NY-1}, valued at September ${Y0+NY-1}, ages in months.`,
-    nEx?`${nEx} factor${nEx>1?'s':''} excluded under ${lg.length} logged cause${lg.length>1?'s':''}: ${Object.entries(cats).map(([c,n])=>`${c.toLowerCase()} (${n})`).join('; ')}. Together they move the 12-month CDF by ${(imp*100).toFixed(2)}%.`:'No factors excluded.',
-    fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median kept in the data with no known cause.`:'No unexplained factors beyond 3σ.',
-    'Unsmoothed selection: '+runs().map(r=>`${r.a===r.b?qh(r.a):qh(r.a).split('→')[0]+'→'+qh(r.b).split('→')[1]} ${rname(r.id).toLowerCase()}`).join('; ')+'.'+(nMan?` ${nMan} manual factor${nMan>1?'s':''}: record the reason in the committee paper.`:''),
-    'Final pattern: '+fr.map(r=>`${r.a===r.b?qh(r.a):qh(r.a).split('→')[0]+'→'+qh(r.b).split('→')[1]} ${nmF(r.id)}`).join('; ')+`; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(4)} from the ${nmF(s.fsel[K])}${PVI[s.fsel[K]]?'':' curve'}, 144 to ${D.tf.T*P} months`}.`,
-    ...(nFm(s)?[`${nFm(s)} manual smoothed factor${nFm(s)>1?'s':''}: `+Array.from({length:K},(_,j)=>j).filter(j=>D.src[j]==='mf').map(j=>`${qh(j)} ${s.fman[j].toFixed(4)}${s.fnote[j]?` (${s.fnote[j]})`:''}`).join('; ')+'.'+(nNoR(s)?` ${nNoR(s)} with no stated reason.`:'')]:[]),
-    isPrem()?'Ultimate premium by chain ladder on the final pattern.':`Ultimates blend chain ladder with BF on the prior exercise’s loss ratios (${trc().lr[0]}% to ${trc().lr[NY-1]}%, ${Y0} to ${Y0+NY-1}) applied to the ${PV[0].name.replace(' selection','')} ultimate signed premiums: standard transition for ${cls().name.toLowerCase()} is BF to ${trc().bf} months, moving straight-line to chain ladder by ${trc().cl} months.`,
-    `Actual vs expected back-tests the final pattern: expected emergence since the chosen previous exercise = that exercise’s IBNR × (% developed now − % developed then) ÷ (1 − % developed then), on the final pattern.`,
-    ...used.map(id=>{const c=s.cfg[id],f=D.fits[id];return `${FAM[id].name}: ${FAM[id].pl(f.p)}, fitted to unsmoothed factors from ${c.from*P} to ${c.to*P} months by inverse-variance weighted least squares on log link ratios; χ²/df ${fx(f.chi,2)}.`})
-  ].map(x=>`<li>${esc(x)}</li>`).join('');
-}
-
-
 $('#cls').innerHTML=CLASSES.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
 $('#cls').addEventListener('change',e=>{S.cls=e.target.value;mk.clear();save();render()});
 $('#bInc').addEventListener('click',()=>{S.b='inc';mk.clear();save();render()});
