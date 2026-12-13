@@ -661,8 +661,8 @@ function tornado(){
   return D.n.map((n1,i)=>{
     const a0m=v.cm+1-12*i,a0=a0m>=1?a0m/P:0,a1m=n1*P,l1=t[i][n1-1],l0=a0>=1?t[i][a0-1]:0;
     const U0=a0>=1?uF(i,l0,cdfP(prev,a0),a0m):pr?(S.b==='sp'||S.b==='wp'?upr()[i]:0):tc.lr[i]/100*up[i];
-    const ave=Array(NB).fill(0);let A=0,E=0;
-    for(let a=a0+1;a<=n1;a++){const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=U0*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0));ave[bandOf(a)]+=ac-ex;A+=ac;E+=ex}
+    const ave=Array(NB).fill(0),q0=a0>=1?1-1/cdfP(cur,a0):1,ib=U0-l0;let A=0,E=0;
+    for(let a=a0+1;a<=n1;a++){const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q0;ave[bandOf(a)]+=ac-ex;A+=ac;E+=ex}
     let last=uF(i,l1,cdfP(prev,n1),a0m);const nd=last-U0,bands=Array(NB).fill(0),mix={f:prev.f.slice(),tail:prev.tail};
     for(let b=0;b<NB;b++){let ch=false;for(let j=0;j<K;j++)if(bandOf(j+2)===b){mix.f[j]=cur.f[j];ch=true}if(!ch)continue;const u=uF(i,l1,cdfP(mix,n1),a0m);bands[b]=u-last;last=u}
     mix.tail=cur.tail;let u=uF(i,l1,cdfP(mix,n1),a0m);const tl=u-last;last=u;u=uF(i,l1,cdfP(cur,n1),a1m);const ag=u-last;
@@ -678,7 +678,7 @@ function drawTn(){
   for(let b=lo;b<=hi;b++)rows.push({k:'b',b,l:`${3*b}–${3*b+3}m`});
   if(!ave){rows.push({k:'tail',l:'Tail'});if(!pr)rows.push({k:'age',l:'Ageing (BF→CL)'});rows.push({k:'tot',l:'Total change'})}
   const v=PVI[ts.pv],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less the emergence the current final pattern expects on that exercise’s ${what} (% developed now less % developed then), by development quarter: a back-test of the pattern you are selecting. USD m; red is adverse.`:`Change in ${what} from the ${v.name.replace(' selection','')} exercise to now: new data on the old pattern, then each quarter's factors moved to the current final pattern, the tail${pr?'':', and the shift along the standard transition'}. USD m; red is an increase. Grey quarters are already past for every year shown.`;
+  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by development quarter. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the Q3 2025 premiums. USD m; red is adverse.`:`Change in ${what} from the ${v.name.replace(' selection','')} exercise to now: new data on the old pattern, then each quarter's factors moved to the current final pattern, the tail${pr?'':', and the shift along the standard transition'}. USD m; red is an increase. Grey quarters are already past for every year shown.`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   const rh=13,top=44,lw=118,cw=(W-lw)/G.length,H=top+rows.length*rh+10;sv.style.height=H+'px';sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let g='';rows.forEach((r,j)=>{const y=top+j*rh;g+=`<text x="${lw-8}" y="${y+rh-3}" text-anchor="end" class="${r.k==='b'?'m':''}"${r.k!=='b'?' style="font-weight:600"':''}>${r.l}</text>`;if(r.k==='tot'||r.k==='nd'&&!ave)g+=`<line x1="0" x2="${W}" y1="${r.k==='tot'&&!ave?y:y+rh}" y2="${r.k==='tot'&&!ave?y:y+rh}" stroke="var(--line)"/>`});
@@ -723,6 +723,7 @@ function drawAudit(nEx,imp,fl){
     'Final pattern: '+fr.map(r=>`${r.a===r.b?qh(r.a):qh(r.a).split('→')[0]+'→'+qh(r.b).split('→')[1]} ${nmF(r.id)}`).join('; ')+`; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(4)} from the ${nmF(s.fsel[K])}${PVI[s.fsel[K]]?'':' curve'}, 144 to ${D.tf.T*P} months`}.`,
     ...(nFm(s)?[`${nFm(s)} manual smoothed factor${nFm(s)>1?'s':''}: `+Array.from({length:K},(_,j)=>j).filter(j=>D.src[j]==='mf').map(j=>`${qh(j)} ${s.fman[j].toFixed(4)}${s.fnote[j]?` (${s.fnote[j]})`:''}`).join('; ')+'.'+(nNoR(s)?` ${nNoR(s)} with no stated reason.`:'')]:[]),
     isPrem()?'Ultimate premium by chain ladder on the final pattern.':`Ultimates blend chain ladder with BF on the prior exercise’s loss ratios (${trc().lr[0]}% to ${trc().lr[NY-1]}%, 2014 to 2025) applied to the Q3 2025 ultimate signed premiums: standard transition for ${cls().name.toLowerCase()} is BF to ${trc().bf} months, moving straight-line to chain ladder by ${trc().cl} months.`,
+    `Actual vs expected back-tests the final pattern: expected emergence since the chosen previous exercise = that exercise’s IBNR × (% developed now − % developed then) ÷ (1 − % developed then), on the final pattern.`,
     ...used.map(id=>{const c=s.cfg[id],f=D.fits[id];return `${FAM[id].name}: ${FAM[id].pl(f.p)}, fitted to unsmoothed factors from ${c.from*P} to ${c.to*P} months by inverse-variance weighted least squares on log link ratios; χ²/df ${fx(f.chi,2)}.`})
   ].map(x=>`<li>${esc(x)}</li>`).join('');
 }
