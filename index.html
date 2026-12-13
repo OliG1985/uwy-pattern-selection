@@ -198,6 +198,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .tbl td.up{color:var(--pos)}
+.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 8px;margin-left:4px}.ns:focus-visible{outline:2px solid var(--acc)}
 .lmore{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}.lmore[hidden]{display:none}.lmore fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.lmore legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:2px}.lmore label{display:flex;align-items:center;gap:6px;cursor:pointer}.lmore input{accent-color:var(--acc)}
 #leg button.more{border-style:solid;color:var(--acc);font-weight:600}
 #stab td.fin{box-shadow:inset 0 -3px 0 var(--sc)}
@@ -359,11 +360,13 @@ const FAM={
   ip:{name:'Inverse power',x0:[3.5,1.5],f:(p,a)=>1+P*p[0]*Math.pow(a*P,-p[1]),pl:p=>`α = ${p[0].toFixed(4)} a month, β = ${p[1].toFixed(4)}, age in months`},
   ex:{name:'Exponential decay',x0:[.33,.033],f:(p,a)=>1+P*p[0]*Math.exp(-p[1]*a*P),pl:p=>`α = ${p[0].toFixed(4)} a month, β = ${p[1].toFixed(4)} a month`}
 };
-const ROWS=[{id:'vw0',name:'Volume-weighted, all years',n:99,g:'Volume-weighted',ab:'VW all'},{id:'vw7',name:'Volume-weighted, last 7',n:7,g:'Volume-weighted',ab:'VW 7'},{id:'vw5',name:'Volume-weighted, last 5',n:5,g:'Volume-weighted',ab:'VW 5'},{id:'vw3',name:'Volume-weighted, last 3',n:3,g:'Volume-weighted',ab:'VW 3'},
-  {id:'sa0',name:'Simple, all years',n:99,sim:1,g:'Simple average',ab:'S all'},{id:'sa7',name:'Simple, last 7',n:7,sim:1,g:'Simple average',ab:'S 7'},{id:'sa5',name:'Simple, last 5',n:5,sim:1,g:'Simple average',ab:'S 5'},{id:'sa3',name:'Simple, last 3',n:3,sim:1,g:'Simple average',ab:'S 3'},
-  {id:'man',name:'Manual',g:'Manual',ab:'Manual'}];
+/* averaging methods: all years, or last N years (N from 2 to one less than the number of years), volume-weighted or simple; plus manual */
+const RW=id=>{if(id==='man')return{id,name:'Manual',g:'Manual',ab:'Manual'};const sim=id[0]==='s',n=+id.slice(2)||99,g=sim?'Simple average':'Volume-weighted';
+  return{id,n,sim:sim?1:0,g,name:`${sim?'Simple':'Volume-weighted'}, ${n===99?'all years':'last '+n}`,ab:`${sim?'S':'VW'} ${n===99?'all':n}`}};
+const okRow=id=>id==='man'||/^(vw|sa)(0|[2-9]|1[01])$/.test(id)&&(+id.slice(2)===0||+id.slice(2)<NY);
 const SHOW0=['vw0','vw7','vw5','vw3','sa0','man'];
-const rname=id=>ROWS.find(r=>r.id===id).name;
+const ordRows=ids=>[...new Set(ids)].filter(okRow).map(RW).sort((a,b)=>(a.g>b.g?1:a.g<b.g?-1:0)*-1||(b.n||0)-(a.n||0)).sort((a,b)=>({'Volume-weighted':0,'Simple average':1,Manual:2})[a.g]-({'Volume-weighted':0,'Simple average':1,Manual:2})[b.g]);
+const rname=id=>RW(id).name;
 function nm(fn,x0){
   const n=x0.length;let S=[x0.slice()];for(let j=0;j<n;j++){const x=x0.slice();x[j]+=.4;S.push(x)}let F=S.map(fn);
   for(let it=0;it<600;it++){
@@ -414,7 +417,7 @@ function compute(tri,st,noEx,lite){
    const b=(sw*sxy-sx*sy)/(sw*sxx-sx*sx),a=(sy-b*sx)/sw;for(let k=1;k<K;k++)s2[k]=Math.exp(a+b*k);if(!(s2[0]>0))s2[0]=Math.exp(a)}
   const med=[];for(let k=0;k<K;k++){const r=[];let w=0;for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k)){r.push([tri[i][k+1]/tri[i][k],tri[i][k]]);w+=tri[i][k]}r.sort((a,b)=>a[0]-b[0]);let c=0;med[k]=NaN;for(const [v,x] of r){c+=x;if(c>=w/2){med[k]=v;break}}}
   const vals={},sum={};
-  for(const r of ROWS.filter(r=>r.n)){const v=[],v2=[];for(let k=0;k<K;k++){let a=0,b=0,c=0,t=0,sf=0,si=0;for(let i=NY-1;i>=0&&t<r.n;i--)if(k+1<n[i]){t++;if(!ex(i,k)){a+=tri[i][k+1];b+=tri[i][k];sf+=tri[i][k+1]/tri[i][k];si+=1/tri[i][k];c++}}
+  for(const r of ordRows(['vw0',...(st.show||SHOW0),...st.sel]).filter(r=>r.n)){const v=[],v2=[];for(let k=0;k<K;k++){let a=0,b=0,c=0,t=0,sf=0,si=0;for(let i=NY-1;i>=0&&t<r.n;i--)if(k+1<n[i]){t++;if(!ex(i,k)){a+=tri[i][k+1];b+=tri[i][k];sf+=tri[i][k+1]/tri[i][k];si+=1/tri[i][k];c++}}
     if(r.sim){v[k]=c?sf/c:NaN;v2[k]=c?s2[k]*si/(c*c):NaN}else{v[k]=c?a/b:NaN;v2[k]=c?s2[k]/b:NaN}}vals[r.id]=v;sum[r.id]=v2}
   vals.man=st.man.map(x=>x>0?x:NaN);
   const emp=[],seE=[],fb=[];
@@ -519,15 +522,15 @@ function drawTri(){
     h+='</tr>';
   });
   const mt=`<button class="fn${methEdit?' on':''}" id="methBtn" aria-label="Methods: choose which to show">Methods</button>`;
-  h+=v==='lr'?`<tr class="sec"><th class="rh">${mt}</th><td colspan="${L}" style="text-align:left">Click Methods to choose which rows to show</td></tr>`:`<tr class="sec">${lrRow(mt)}</tr>`;
-  const prow=(id,label)=>{let r=`<tr><th class="rh">${label}<button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>`;
+  h+=v==='lr'?`<tr class="sec"><th class="rh">${mt}</th><td colspan="${L}" style="text-align:left">Click Methods to choose rows, or add a last-N row: <button class="ns add" data-avadd="vw">+ volume-weighted</button> <button class="ns add" data-avadd="sa">+ simple</button></td></tr>`:`<tr class="sec">${lrRow(mt)}</tr>`;
+  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
       if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?s.man[j]:''}"></td>`;
       else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
     return r+'<td></td></tr>'};
-  ROWS.filter(r=>s.show.includes(r.id)).forEach(r=>h+=prow(r.id,r.name));
+  ordRows(s.show).forEach(r=>h+=prow(r.id,r.n&&r.n<99?`${r.sim?'Simple':'Volume-weighted'}, last <span class="nstep"><button class="ns" data-avn="${r.id}" data-d="-1" aria-label="Fewer years" ${r.n<=2||s.show.includes(r.id.slice(0,2)+(r.n-1))?'disabled':''}>−</button><b>${r.n}</b><button class="ns" data-avn="${r.id}" data-d="1" aria-label="More years" ${r.n>=NY-1||s.show.includes(r.id.slice(0,2)+(r.n+1))?'disabled':''}>+</button></span><button class="ns x2" data-avx="${r.id}" aria-label="Remove this row" ${s.sel.includes(r.id)?'disabled title="In use"':''}>×</button>`:r.name));
   h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}<td></td></tr>`;
-  const ab=Object.fromEntries(ROWS.map(r=>[r.id,r.ab]));
+  const ab=new Proxy({},{get:(o,id)=>RW(id).ab});
   h+=`<tr class="res"><th class="rh">Source</th>${s.sel.map((id,j)=>`<td>${D.fb[j]?'VW all':ab[id]}</td>`).join('')}<td></td></tr></tbody>`;
   $('#tri').innerHTML=h;
 }
@@ -573,8 +576,8 @@ function drawBatch(p){
 }
 function drawDrawer(){
   const p=$('#drawer');
-  if(methEdit){const s=st(),inUse=new Set(s.sel.filter((x,j)=>!D.fb[j]));let h=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show under the triangle. A method in use in the unsmoothed selection stays shown.</p>`;
-    for(const g of ['Volume-weighted','Simple average','Manual'])h+=`<div class="fld">${g}<div class="radios" style="flex-direction:column;align-items:flex-start">${ROWS.filter(r=>r.g===g).map(r=>`<label><input type="checkbox" data-show="${r.id}" ${s.show.includes(r.id)?'checked':''} ${inUse.has(r.id)?'disabled':''}>${r.name}${inUse.has(r.id)?' <span class="note" style="margin:0">in use</span>':''}</label>`).join('')}</div></div>`;
+  if(methEdit){const s=st(),inUse=new Set(s.sel.filter((x,j)=>!D.fb[j]));let h=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show under the triangle. A method in use in the unsmoothed selection stays shown. Change a last-N row's years with − and +, and add more rows from the bar under the triangle; unticking a last-N row removes it.</p>`;
+    for(const g of ['Volume-weighted','Simple average','Manual'])h+=`<div class="fld">${g}<div class="radios" style="flex-direction:column;align-items:flex-start">${ordRows([...(g==='Volume-weighted'?['vw0']:g==='Simple average'?['sa0']:['man']),...s.show]).filter(r=>r.g===g).map(r=>`<label><input type="checkbox" data-show="${r.id}" ${s.show.includes(r.id)?'checked':''} ${inUse.has(r.id)?'disabled':''}>${r.name}${inUse.has(r.id)?' <span class="note" style="margin:0">in use</span>':''}</label>`).join('')}</div></div>`;
     p.hidden=false;p.innerHTML=h;return}
   if(famEdit==='smeth'){const s=st(),inUse=new Set(s.fsel),G=[['Diagnostics',[['se','Standard error'],['cdf','CDF to ultimate']]],['Fitted curves',Object.keys(FAM).map(id=>[id,FAM[id].name])],['Other smoothing',[['sm','Local smoother'],['mf','Manual']]],['Previous patterns',PV.map(v=>[v.id,v.name])]];p.hidden=false;
     p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show in the table. A method in use in the final pattern stays shown. Click a value to use it for that period, shift-click or "all" for a run; click a curve's or the smoother's name to set its fit range, tail or window. Drag the final line on the chart to set a manual point.</p>`+G.map(([g,rs])=>`<div class="fld">${g}<div class="radios" style="flex-direction:column;align-items:flex-start">${rs.map(([id,n])=>{const u=inUse.has(id);return `<label><input type="checkbox" data-srow="${id}" ${u||s.srows.includes(id)?'checked':''} ${u?'disabled':''}>${n}${u?' <span class="note" style="margin:0">in use</span>':''}</label>`}).join('')}</div></div>`).join('');return}
@@ -884,6 +887,10 @@ $('#stab').addEventListener('click',e=>{
   fanchor={id,j};save();render()});
 $('#tri').addEventListener('click',e=>{
   if(e.target.tagName==='INPUT')return;
+  const an=e.target.closest('[data-avn]'),ax=e.target.closest('[data-avx]'),aa=e.target.closest('[data-avadd]');
+  if(an&&!an.disabled){const s=st(),id=an.dataset.avn,nid=id.slice(0,2)+(+id.slice(2)+ +an.dataset.d);if(!okRow(nid)||s.show.includes(nid))return;push();s.show=s.show.map(x=>x===id?nid:x);s.sel=s.sel.map(x=>x===id?nid:x);anchor=null;save();render();return}
+  if(ax&&!ax.disabled){const s=st(),id=ax.dataset.avx;if(s.sel.includes(id))return;push();s.show=s.show.filter(x=>x!==id);save();render();return}
+  if(aa){const s=st(),t=aa.dataset.avadd;let n=0;for(const c of [6,4,8,2,9,10,11,3,5,7])if(!s.show.includes(t+c)&&c<NY){n=c;break}if(!n)return;push();s.show.push(t+n);save();render();return}
   if(e.target.closest('#methBtn')){methEdit=true;famEdit=null;mk.clear();drawTri();drawStab();drawDrawer();return}
   const all=e.target.closest('[data-all]');
   if(all){push();const s=st(),id=all.dataset.all;for(let j=0;j<K;j++)if(isFinite(D.vals[id][j]))s.sel[j]=id;anchor=null;save();render();return}
