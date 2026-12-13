@@ -120,7 +120,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <p class="lede">The data and nothing else. Exclude only factors with a known data anomaly, then choose a method for each development period. No smoothing happens here.</p>
   <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" style="margin-left:0"></span></div>
   <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
-  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Selected</span><span>Click or drag across factors to mark them, or click a year or development period heading to mark the whole row or column; then log the anomaly. Click a method's value to select it; drag along a row or shift-click to pick a run.</span></div>
+  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Selected</span><span>Click or drag across factors to mark them, or click a year or development period heading to mark the whole row or column; then log the anomaly. Click a method's value to select it; drag along a row or shift-click to select a run.</span></div>
 </section>
 <style>
 .drawer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
@@ -884,7 +884,7 @@ $('#tri').addEventListener('click',e=>{
 $('#tri').addEventListener('change',e=>{const j=e.target.dataset.mj;if(j==null)return;const v=parseFloat(e.target.value);push();const s=st();
   if(v>0&&v<100){s.man[+j]=v;s.sel[+j]='man'}else{s.man[+j]=null;if(s.sel[+j]==='man')s.sel[+j]='vw0'}
   save();setTimeout(()=>{const fj=document.activeElement&&document.activeElement.dataset.mj;render();if(fj!=null){const n=document.querySelector(`input[data-mj="${fj}"]`);if(n)n.focus()}},0)});
-/* pointer: drag to mark factors, drag along a method row to pick a run */
+/* pointer: drag to mark factors, drag along a method row to select a run */
 let drag=null;
 const cellAt=(x,y,sel)=>{const el=document.elementFromPoint(x,y);return el&&el.closest(sel)};
 const pickRun=(id,a,b,shift)=>{const s=st(),j=b;if(id==='man'&&a===b&&!(s.man[a]>0))return;push();
