@@ -198,6 +198,12 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .tbl td.up{color:var(--pos)}
+.ipan{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}@media(max-width:800px){.ipan{grid-template-columns:minmax(0,1fr)}}
+#cI{width:100%;height:360px;display:block}#cI text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+.irad{display:flex;flex-direction:column;gap:10px}.irad label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+.irad label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.irad input{margin-top:4px;accent-color:var(--acc)}.irad small{display:block;color:var(--mute);font-size:13px}
+.irad i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.isum{font-size:14px;color:var(--mute);margin:12px 0 0}
 .wt input[data-wc]{width:100%;min-width:180px;font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .wt input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}.wt td.k{font-weight:600;white-space:nowrap}.wt .btn{min-height:32px;padding:0 10px;font-size:14px}
 .wt tr.opt td.k::after{content:' (optional)';font-weight:400;color:var(--mute);font-size:13px}
@@ -230,6 +236,11 @@ body.locked #tri,body.locked #stab{opacity:.8}
   </div>
   <h3 style="font-size:21px;margin-top:32px">Basis of selection</h3>
   <ul class="audit" id="audit"></ul>
+</div></section>
+<section class="band alt" id="interp"><div class="wrap">
+  <h2>Monthly pattern for submission</h2>
+  <p class="lede" id="ilede">Patterns are always submitted monthly.</p>
+  <div id="ibody"></div>
 </div></section>
 <section class="band" id="review"><div class="wrap">
   <h2>Review and submit</h2>
@@ -482,7 +493,7 @@ function render(keepDr){
   $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(3)} from the ${tn}${PVI[s.fsel[K]]?'':' curve'}`}.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
   let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
-  drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawUlt();drawLog();drawAudit(nEx,imp,fl);drawReview();
+  drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawUlt();drawLog();drawAudit(nEx,imp,fl);drawInterp();drawReview();
 }
 const qh=k=>`${(k+1)*P}→${(k+2)*P}m`;
 function drawTri(){
@@ -721,23 +732,61 @@ function drawTn(){
   sv.innerHTML=g}
 $('#tnc').addEventListener('click',e=>{const ts=TNS(),a=e.target.closest('[data-tpv]'),b=e.target.closest('[data-tg]');if(e.target.closest('[data-tall]'))ts.all=!ts.all;else if(a)ts.cmp[chart==='aoc'?'aoc':'ave']=a.dataset.tpv;else if(b){const id=b.dataset.tg;ts.g=ts.g.includes(id)?ts.g.filter(x=>x!==id):TG.map(g=>g[0]).filter(x=>x===id||ts.g.includes(x))}else return;save();drawTn()});
 const roC=new ResizeObserver(()=>{if(TNC())drawTn()});roC.observe($('#figC'));
+/* quarter-to-month interpolation of % developed for submission: straight line, constant monthly link ratio, monotone cubic (Fritsch–Carlson) */
+const IM={lin:{n:'Straight line',d:'Linear in % developed between quarter-ends.',c:'var(--ink)'},geo:{n:'Constant monthly link ratio',d:'Each quarterly factor split into three equal monthly factors.',c:'var(--acc)'},pc:{n:'Monotone cubic (PCHIP)',d:'Smooth curve through the quarter-ends; never overshoots between them.',c:'var(--pos)'}};
+const ipick=b=>{if(!S.ip)S.ip={};return S.ip[S.cls+'|'+b]};
+const imeth=b=>ipick(b)||'lin';
+function interpM(y,meth){/* y[a] = % developed at 3a months, a = 0..48 with y[0] = 0; returns % developed by month 0..144 */
+  const N=y.length-1,o=[0];const dl=Array.from({length:N},(_,k)=>(y[k+1]-y[k])/3);
+  const m=Array.from({length:N+1},(_,k)=>k===0?dl[0]:k===N?dl[N-1]:dl[k-1]*dl[k]<=0?0:2*dl[k-1]*dl[k]/(dl[k-1]+dl[k]));
+  for(let k=0;k<N;k++)for(let j=1;j<=3;j++){const t=j/3;let v;
+    if(meth==='geo'&&y[k]>0&&y[k+1]>0)v=y[k]*Math.pow(y[k+1]/y[k],t);
+    else if(meth==='pc'){const h00=2*t*t*t-3*t*t+1,h10=t*t*t-2*t*t+t,h01=-2*t*t*t+3*t*t,h11=t*t*t-t*t;v=h00*y[k]+h10*3*m[k]+h01*y[k+1]+h11*3*m[k+1]}
+    else v=y[k]+(y[k+1]-y[k])*t;o.push(v)}return o}
+/* the monthly pattern that would be submitted for a basis: % developed by month 1..144, monthly factors and tail */
+function monthlyOf(d,b,meth){
+  if(P===1){const p=[0];for(let a=1;a<=L;a++)p.push(1/d.cdf[a]);return{p,f:d.fin.slice(0,K),tail:d.tail,q:false}}
+  const y=[0];for(let a=1;a<=L;a++)y.push(1/d.cdf[a]);/* quarterly: index a = 3a months, a = L is 144 months */
+  const pm=interpM(y,meth||imeth(b));const p=pm.slice(0,145);const f=[];for(let mo=1;mo<144;mo++)f.push(p[mo+1]/p[mo]);return{p,f,tail:1/p[144],q:true}}
+let ichart=null;
+function drawInterp(){
+  const q=S.f==='q',body=$('#ibody');
+  if(!q){$('#ilede').textContent='Patterns are always submitted monthly. You are calibrating monthly, so the final pattern is submitted exactly as selected on every basis; nothing to choose here.';body.innerHTML='';return}
+  $('#ilede').textContent=`Patterns are always submitted monthly. You are calibrating quarterly, so choose how ${bn().toLowerCase()} % developed is filled in between quarter-ends. Each basis has its own choice; straight line is used until you pick. The chart shows the first 24 months, where the methods differ most.`;
+  const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const P3={};for(const k in IM)P3[k]=interpM(y,k);const cur=imeth(S.b);
+  const sum=['inc','paid','wp','sp'].map(b=>`${BNM[b]}: ${({lin:'straight line',geo:'constant monthly link ratio',pc:'monotone cubic'})[imeth(b)]}${ipick(b)?'':' (default)'}`).join('; ');
+  body.innerHTML=`<div class="ipan"><div class="figbox"><svg id="cI" role="img" aria-label="Interpolated monthly % developed"></svg></div>
+    <div class="irad" role="radiogroup" aria-label="Interpolation to submit for ${bn().toLowerCase()}"><b style="font-size:14px">Submit for ${bn().toLowerCase()}</b>${Object.entries(IM).map(([k,v])=>`<label><input type="radio" name="imeth" value="${k}" ${k===cur?'checked':''} ${RV().lock?'disabled':''}><span><i style="color:${v.c}"></i>${v.n}<small>${v.d}</small></span></label>`).join('')}</div></div>
+    <div class="scroll boxw" style="margin-top:16px"><table class="tbl"><thead><tr><th>% developed, months</th>${Array.from({length:24},(_,j)=>`<th>${j+1}</th>`).join('')}</tr></thead><tbody>${Object.entries(IM).map(([k,v])=>`<tr${k===cur?' class="tot"':''}><td>${v.n}</td>${Array.from({length:24},(_,j)=>`<td>${(P3[k][j+1]*100).toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="isum">Chosen: ${esc(sum)}.</p>`;
+  ichart={y,P3};drawIC()}
+function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3}=ichart,W=sv.clientWidth||700,H=360,m={l:46,r:14,t:14,b:30},xm=24;
+  const ymx=Math.min(1.2,Math.ceil(Math.max(...Object.values(P3).map(a=>Math.max(...a.slice(0,xm+1))))*10+.5)/10),X=x=>m.l+x/xm*(W-m.l-m.r),Y=v=>H-m.b-v/ymx*(H-m.t-m.b);
+  let g='';for(let v=0;v<=ymx+1e-9;v+=ymx>.5?.1:.05)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`;
+  for(let x=0;x<=xm;x+=3)g+=`<text x="${X(x)}" y="${H-10}" text-anchor="middle">${x}m</text>`;
+  const cur=imeth(S.b);for(const k of Object.keys(IM).sort((a,b)=>(a===cur)-(b===cur))){let d='';for(let x=0;x<=xm;x++)d+=(x?'L':'M')+X(x).toFixed(1)+' '+Y(P3[k][x]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${IM[k].c}" stroke-width="${k===cur?2.6:1.4}"${k===cur?'':' opacity=".75"'}><title>${IM[k].n}</title></path>`}
+  for(let a=0;a*3<=xm;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"><title>${3*a}m ${pc(y[a])}</title></circle>`;
+  sv.innerHTML=g}
+new ResizeObserver(()=>drawIC()).observe($('#interp'));
+$('#ibody').addEventListener('change',e=>{if(e.target.name!=='imeth')return;if(!S.ip)S.ip={};S.ip[S.cls+'|'+S.b]=e.target.value;save();drawInterp();drawReview()});
 /* review: standard checks across the class's four bases, accepted with a comment, then submit and lock */
 const BNM={inc:'Incurred',paid:'Paid',wp:'Written',sp:'Signed'},WCache={};
 const RV=()=>{if(!S.rv)S.rv={};return S.rv[S.cls]||(S.rv[S.cls]={ack:{},lock:null,subs:[]})};
 const now=()=>{const d=new Date();return `${today()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function basisD(b){if(b===S.b)return{d:D,s:st()};const k=S.cls+'|'+b+(S.f==='q'?'':'|m'),sb=S.m[k]||def(cls(),b),j=JSON.stringify(sb);
   if(!(WCache[k]&&WCache[k].j===j)){const b0=S.b;S.b=b;try{WCache[k]={j,d:compute(TRI[S.cls][S.f][b],sb,false,true)}}finally{S.b=b0}}return{d:WCache[k].d,s:sb}}
-const spans=ag=>{const r=[];for(const a of ag){const l=r[r.length-1];if(l&&a===l[1]+1)l[1]=a;else r.push([a,a])}const t=r.map(([x,y])=>x===y?`${x*P}m`:`${x*P}–${y*P}m`);return t.length>4?t.slice(0,4).join(', ')+' and more':t.join(', ')};
+const spans=(ag,u=P)=>{const r=[];for(const a of ag){const l=r[r.length-1];if(l&&a===l[1]+1)l[1]=a;else r.push([a,a])}const t=r.map(([x,y])=>x===y?`${x*u}m`:`${x*u}–${y*u}m`);return t.length>4?t.slice(0,4).join(', ')+' and more':t.join(', ')};
 function warnings(){
-  const out=[],B={};for(const b of ['inc','paid','wp','sp'])B[b]=basisD(b);const pd=(b,a)=>1/B[b].d.cdf[a];
-  const faster=(f,sl,id,t)=>{const ag=[];let mx=0,am=0;for(let a=1;a<=L;a++){const g=pd(f,a)-pd(sl,a);if(g>5e-4){ag.push(a);if(g>mx){mx=g;am=a}}}
-    if(ag.length)out.push({id:id+'|'+f,b:f,t,d:`${BNM[f]} % developed is ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag)}). Largest gap ${(mx*100).toFixed(1)} points at ${am*P} months: ${pc(pd(f,am))} against ${pc(pd(sl,am))}.`})};
+  const out=[],B={};for(const b of ['inc','paid','wp','sp']){B[b]=basisD(b);B[b].M=monthlyOf(B[b].d,b)}const pd=(b,mo)=>B[b].M.p[mo];
+  const faster=(f,sl,id,t)=>{const ag=[];let mx=0,am=0;for(let a=1;a<=LM;a++){const g=pd(f,a)-pd(sl,a);if(g>5e-4){ag.push(a);if(g>mx){mx=g;am=a}}}
+    if(ag.length)out.push({id:id+'|'+f,b:f,t,d:`${BNM[f]} % developed is ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag,1)}). Largest gap ${(mx*100).toFixed(1)} points at ${am} months: ${pc(pd(f,am))} against ${pc(pd(sl,am))}.`})};
   faster('paid','inc','pvi','Paid faster than incurred');faster('sp','wp','svw','Signed faster than written');
-  for(const b of ['inc','paid','wp','sp']){const d=B[b].d,sb=B[b].s;
-    const hi=[];let pk=0;for(let a=1;a<=L;a++)if(d.cdf[a]<1-1e-9){hi.push(a);pk=Math.max(pk,1/d.cdf[a])}
-    if(hi.length)out.push({id:'gt100|'+b,b,t:'Pattern above 100%',d:`% developed exceeds 100% at ${hi.length} age${hi.length>1?'s':''} (${spans(hi)}), peaking at ${pc(pk)}.`});
-    const dn=[];let lo=Infinity;for(let j=0;j<K;j++)if(d.fin[j]<1-1e-9){dn.push(j+2);lo=Math.min(lo,d.fin[j])}const tl=d.tail<1-1e-9;
-    if(dn.length||tl)out.push({id:'dec|'+b,b,t:'Pattern decreasing',d:(dn.length?`${dn.length} final factor${dn.length>1?'s':''} below 1, so % developed falls (to ${spans(dn)}); lowest ${lo.toFixed(4)}.`:'')+(tl?` Tail ${d.tail.toFixed(4)} is below 1.`:'')});
+  for(const b of ['inc','paid','wp','sp']){const d=B[b].d,sb=B[b].s,M=B[b].M;
+    if(M.q&&!ipick(b))out.push({id:'ip|'+b,b,t:'Monthly interpolation not chosen',d:'Calibrated quarterly and no interpolation method picked; straight line will be submitted.'});
+    const hi=[];let pk=0;for(let a=1;a<=LM;a++)if(M.p[a]>1+1e-9){hi.push(a);pk=Math.max(pk,M.p[a])}
+    if(hi.length)out.push({id:'gt100|'+b,b,t:'Pattern above 100%',d:`% developed exceeds 100% at ${hi.length} age${hi.length>1?'s':''} (${spans(hi,1)}), peaking at ${pc(pk)}.`});
+    const dn=[];let lo=Infinity;for(let j=0;j<M.f.length;j++)if(M.f[j]<1-1e-9){dn.push(j+2);lo=Math.min(lo,M.f[j])}const tl=M.tail<1-1e-9;
+    if(dn.length||tl)out.push({id:'dec|'+b,b,t:'Pattern decreasing',d:(dn.length?`${dn.length} monthly factor${dn.length>1?'s':''} below 1, so % developed falls (to ${spans(dn,1)}); lowest ${lo.toFixed(4)}.`:'')+(tl?` Tail ${M.tail.toFixed(4)} is below 1.`:'')});
     const t=TRI[S.cls][S.f][b];let nf=0;d.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++)if(!d.ex(i,k)){const m=isFinite(d.med[k])?d.med[k]:d.emp[k],r=(t[i][k+1]/t[i][k]-m)*Math.sqrt(t[i][k]/d.s2[k]);if(Math.abs(r)>=3)nf++}});
     if(nf)out.push({id:'sig|'+b,b,t:'Unexplained factors beyond 3σ',opt:1,d:`${nf} factor${nf>1?'s':''} beyond 3σ of their column median kept in the data with no logged cause.`});
     const nr=sb.fman&&sb.fsel?sb.fsel.slice(0,K).filter((x,j)=>x==='mf'&&sb.fman[j]>0&&!(sb.fnote||{})[j]).length:0;
@@ -755,14 +804,15 @@ function drawReview(){
   const lb=$('#lockb');lb.hidden=!lk;if(lk)lb.innerHTML=`<span><b>Submitted for review</b> ${esc(rv.lock.date)}. ${esc(cls().name)} is locked.</span><button class="ghost" id="reopen" type="button">Reopen</button>`;
   $('#wtb').innerHTML=WL.length?WL.map(w=>{const a=rv.ack[w.id]||{};return `<tr class="${w.opt?'opt':''}"><td class="k">${esc(w.t)}</td><td><button class="btn" type="button" data-gob="${w.b}">${BNM[w.b]}</button></td><td>${esc(w.d)}</td><td><input type="checkbox" data-ack="${esc(w.id)}" aria-label="Accept: ${esc(w.t)}, ${BNM[w.b]}" ${a.ok?'checked':''} ${lk?'disabled':''}></td><td><input data-wc="${esc(w.id)}" placeholder="Why it is acceptable" aria-label="Comment: ${esc(w.t)}, ${BNM[w.b]}" value="${esc(a.c||'')}" ${lk?'disabled':''}></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">No warnings on any basis.</td></tr>`;
   subState();
-  $('#sublog').innerHTML=rv.subs.length?rv.subs.map(x=>`<li><b>${esc(x.t)}</b> ${esc(x.date)}${x.f?`, ${x.f==='q'?'quarterly':'monthly'}`:''}${x.w?`, ${x.w.length} warning${x.w.length===1?'':'s'} accepted${x.w.length?': '+x.w.map(w=>`${w.t} (${BNM[w.b].toLowerCase()}): “${w.c}”`).join('; '):''}`:''}.</li>`).join(''):'<li>Not yet submitted.</li>'}
+  $('#sublog').innerHTML=rv.subs.length?rv.subs.map(x=>`<li><b>${esc(x.t)}</b> ${esc(x.date)}${x.f?`, ${x.f==='q'?`calibrated quarterly, submitted monthly (${x.monthly?['inc','paid','wp','sp'].map(b=>`${BNM[b].toLowerCase()} ${x.monthly[b].method==='lin'?'straight line':x.monthly[b].method==='geo'?'constant link':x.monthly[b].method==='pc'?'monotone cubic':x.monthly[b].method}`).join(', '):'straight line'})`:'monthly'}`:''}${x.w?`, ${x.w.length} warning${x.w.length===1?'':'s'} accepted${x.w.length?': '+x.w.map(w=>`${w.t} (${BNM[w.b].toLowerCase()}): “${w.c}”`).join('; '):''}`:''}.</li>`).join(''):'<li>Not yet submitted.</li>'}
 function subState(){const rv=RV(),lk=!!rv.lock,left=WL.filter(w=>{const a=rv.ack[w.id];return !(a&&a.ok&&(a.c||'').trim().length>=3)}).length;
   $('#submit').disabled=lk||left>0;$('#subnote').textContent=lk?'Locked: reopen to change the selection.':left?`${left} warning${left>1?'s':''} still to accept with a comment.`:WL.length?'All warnings accepted.':'Ready to submit.'}
 $('#wtb').addEventListener('click',e=>{const b=e.target.closest('[data-gob]');if(!b)return;S.b=b.dataset.gob;mk.clear();famEdit=null;save();render();$('#smooth').scrollIntoView({behavior:'smooth'})});
 $('#wtb').addEventListener('input',e=>{const rv=RV(),id=e.target.dataset.ack||e.target.dataset.wc;if(!id)return;const a=rv.ack[id]||(rv.ack[id]={ok:false,c:''});if(e.target.dataset.ack)a.ok=e.target.checked;else a.c=e.target.value;save();subState()});
 $('#submit').addEventListener('click',()=>{const rv=RV();if(rv.lock)return;const d=now();
   const snap={};for(const b of ['inc','paid','wp','sp']){const k=S.cls+'|'+b+(S.f==='q'?'':'|m');if(S.m[k])snap[b]=JSON.parse(JSON.stringify(S.m[k]))}
-  rv.lock={date:d,f:S.f};rv.subs.unshift({t:'Submitted for review',date:d,f:S.f,w:WL.map(w=>({t:w.t,b:w.b,c:(rv.ack[w.id].c||'').trim()})),snap});mk.clear();famEdit=null;methEdit=false;save();render()});
+  const monthly={};for(const b of ['inc','paid','wp','sp']){const M=monthlyOf(basisD(b).d,b);monthly[b]={method:M.q?imeth(b):'monthly calibration',pct:M.p.slice(1,145).map(v=>+v.toFixed(6)),tail:+M.tail.toFixed(6)}}
+  rv.lock={date:d,f:S.f};rv.subs.unshift({t:'Submitted for review',date:d,f:S.f,monthly,w:WL.map(w=>({t:w.t,b:w.b,c:(rv.ack[w.id].c||'').trim()})),snap});mk.clear();famEdit=null;methEdit=false;save();render()});
 document.addEventListener('click',e=>{if(e.target.id!=='reopen')return;const rv=RV();rv.lock=null;rv.subs.unshift({t:'Reopened',date:now()});save();render()});
 const roA=new ResizeObserver(()=>drawA());roA.observe(cA);
 const roB=new ResizeObserver(()=>drawB());roB.observe(cB);
