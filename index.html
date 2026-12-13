@@ -652,7 +652,8 @@ function drawB(){
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
 const TG=[['N',()=>[NY-1],`N (${Y0+NY-1})`],['N1',()=>[NY-2],`N−1 (${Y0+NY-2})`],['P',()=>Array.from({length:NY-2},(_,i)=>i),`Prior (${Y0}–${Y0+NY-3})`],['T',()=>Array.from({length:NY},(_,i)=>i),'Total'],...Array.from({length:NY-2},(_,i)=>['y'+i,()=>[i],`${Y0+i}`])];
 const TGI=Object.fromEntries(TG.map(g=>[g[0],g]));
-const TNS=()=>{if(!S.tn||!Array.isArray(S.tn.g))S.tn={g:['N','N1','P','T'],pv:'pv0'};if(!PVI[S.tn.pv])S.tn.pv='pv0';return S.tn};
+const TNS=()=>{if(!S.tn||!Array.isArray(S.tn.g))S.tn={g:['N','N1','P','T']};if(!S.tn.v2){S.tn.pv='pv2';S.tn.all=false;S.tn.v2=1}if(!PVI[S.tn.pv])S.tn.pv='pv2';return S.tn};
+const cqLab=q=>`${Y0+Math.floor(q/4)} Q${q%4+1}`;
 const cdfP=(pt,a)=>{let c=pt.tail;for(let j=K-1;j>=Math.max(a-1,0);j--)c*=pt.f[j];return c};
 const bandOf=a=>Math.floor((a*P-1)/3); /* band of the factor ending at age a periods */
 function tornado(){
@@ -662,35 +663,36 @@ function tornado(){
     const a0m=v.cm+1-12*i,a0=a0m>=1?a0m/P:0,a1m=n1*P,l1=t[i][n1-1],l0=a0>=1?t[i][a0-1]:0;
     const U0=a0>=1?uF(i,l0,cdfP(prev,a0),a0m):pr?(S.b==='sp'||S.b==='wp'?upr()[i]:0):tc.lr[i]/100*up[i];
     const ave=Array(NB).fill(0),q0=a0>=1?1-1/cdfP(cur,a0):1,ib=U0-l0;let A=0,E=0;
-    for(let a=a0+1;a<=n1;a++){const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q0;ave[bandOf(a)]+=ac-ex;A+=ac;E+=ex}
+    for(let a=a0+1;a<=n1;a++){const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q0;ave[Math.floor((12*i+a*P-1)/3)]+=ac-ex;A+=ac;E+=ex}
     let last=uF(i,l1,cdfP(prev,n1),a0m);const nd=last-U0,bands=Array(NB).fill(0),mix={f:prev.f.slice(),tail:prev.tail};
     for(let b=0;b<NB;b++){let ch=false;for(let j=0;j<K;j++)if(bandOf(j+2)===b){mix.f[j]=cur.f[j];ch=true}if(!ch)continue;const u=uF(i,l1,cdfP(mix,n1),a0m);bands[b]=u-last;last=u}
     mix.tail=cur.tail;let u=uF(i,l1,cdfP(mix,n1),a0m);const tl=u-last;last=u;u=uF(i,l1,cdfP(cur,n1),a1m);const ag=u-last;
     return{ave,A,E,nd,bands,tail:tl,age:ag,U0,U1:u,minB:bandOf(n1+1)}})}
 function drawTn(){
   const box=$('#tnc');box.hidden=!TNC();if(!TNC())return;const ts=TNS(),ave=chart==='ave',pr=isPrem();
-  box.innerHTML=`<span>Compare with</span>${PV.map(v=>`<button type="button" class="y" data-tpv="${v.id}" aria-pressed="${ts.pv===v.id}">${v.name.replace(' selection','')}</button>`).join('')}<span class="sep"></span><span>Show</span>${TG.map(g=>`<button type="button" class="y" data-tg="${g[0]}" aria-pressed="${ts.g.includes(g[0])}">${g[2]}</button>`).join('')}`;
+  box.innerHTML=`<span>Compare with</span>${PV.map(v=>`<button type="button" class="y" data-tpv="${v.id}" aria-pressed="${ts.pv===v.id}">${v.name.replace(' selection','')}</button>`).join('')}${ave?'':`<span class="sep"></span><button type="button" class="y" data-tall="1" aria-pressed="${!!ts.all}">All quarters</button>`}<span class="sep"></span><span>Show</span>${TG.map(g=>`<button type="button" class="y" data-tg="${g[0]}" aria-pressed="${ts.g.includes(g[0])}">${g[2]}</button>`).join('')}`;
   const R=tornado(),gs=TG.filter(g=>ts.g.includes(g[0])),sv=$('#cC'),W=Math.max(320,sv.clientWidth||900);
   const agg=g=>{const ix=g[1](),o={ave:Array(NB).fill(0),bands:Array(NB).fill(0),A:0,E:0,nd:0,tail:0,age:0,U0:0,U1:0,minB:Math.min(...ix.map(i=>R[i].minB))};for(const i of ix){const r=R[i];for(let b=0;b<NB;b++){o.ave[b]+=r.ave[b];o.bands[b]+=r.bands[b]}for(const k of ['A','E','nd','tail','age','U0','U1'])o[k]+=r[k]}return o};
-  const G=gs.map(g=>({g,r:agg(g)})),nz=b=>G.some(x=>Math.abs((ave?x.r.ave:x.r.bands)[b])>1e-6);
-  let lo=NB,hi=-1;for(let b=0;b<NB;b++)if(nz(b)||(!ave&&G.some(x=>b>=x.r.minB))){lo=Math.min(lo,b);hi=Math.max(hi,b)}
+  const G=gs.map(g=>({g,r:agg(g)}));
+  let lo=NB,hi=-1;if(ave){lo=Math.floor(PVI[ts.pv].cm/3)+1;hi=NB-1}else for(let b=0;b<NB;b++)if(Math.abs(G.reduce((z,x)=>z+Math.abs(x.r.bands[b]),0))>1e-6||G.some(x=>b>=x.r.minB)){lo=Math.min(lo,b);hi=Math.max(hi,b)}
+  const cut=!ave&&!ts.all&&hi-lo+1>8?lo+7:hi;
   const rows=[];if(ave)rows.push({k:'tot',l:'A − E total'});else rows.push({k:'nd',l:'New data'});
-  for(let b=lo;b<=hi;b++)rows.push({k:'b',b,l:`${3*b}–${3*b+3}m`});
+  for(let b=lo;b<=cut;b++)rows.push({k:'b',b,l:ave?cqLab(b):`${3*b}–${3*b+3}m`});if(cut<hi)rows.push({k:'later',l:`Later (${3*cut+3}m+)`});
   if(!ave){rows.push({k:'tail',l:'Tail'});if(!pr)rows.push({k:'age',l:'Ageing (BF→CL)'});rows.push({k:'tot',l:'Total change'})}
   const v=PVI[ts.pv],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by development quarter. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the Q3 2025 premiums. USD m; red is adverse.`:`Change in ${what} from the ${v.name.replace(' selection','')} exercise to now: new data on the old pattern, then each quarter's factors moved to the current final pattern, the tail${pr?'':', and the shift along the standard transition'}. USD m; red is an increase. Grey quarters are already past for every year shown.`;
+  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by calendar quarter of emergence. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the Q3 2025 premiums. USD m; red is adverse.`:`Change in ${what} from the ${v.name.replace(' selection','')} exercise to now: new data on the old pattern, then each quarter's factors moved to the current final pattern, the tail${pr?'':', and the shift along the standard transition'}. USD m; red is an increase. Grey quarters are already past for every year shown.${cut<hi?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   const rh=13,top=44,lw=118,cw=(W-lw)/G.length,H=top+rows.length*rh+10;sv.style.height=H+'px';sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let g='';rows.forEach((r,j)=>{const y=top+j*rh;g+=`<text x="${lw-8}" y="${y+rh-3}" text-anchor="end" class="${r.k==='b'?'m':''}"${r.k!=='b'?' style="font-weight:600"':''}>${r.l}</text>`;if(r.k==='tot'||r.k==='nd'&&!ave)g+=`<line x1="0" x2="${W}" y1="${r.k==='tot'&&!ave?y:y+rh}" y2="${r.k==='tot'&&!ave?y:y+rh}" stroke="var(--line)"/>`});
-  G.forEach(({g:gg,r},c)=>{const x0=lw+c*cw,cx=x0+cw/2,val=row=>row.k==='b'?(ave?r.ave[row.b]:r.bands[row.b]):row.k==='nd'?r.nd:row.k==='tail'?r.tail:row.k==='age'?r.age:ave?r.A-r.E:r.U1-r.U0;
+  G.forEach(({g:gg,r},c)=>{const x0=lw+c*cw,cx=x0+cw/2,val=row=>row.k==='later'?r.bands.slice(cut+1,hi+1).reduce((a,b)=>a+b,0):row.k==='b'?(ave?r.ave[row.b]:r.bands[row.b]):row.k==='nd'?r.nd:row.k==='tail'?r.tail:row.k==='age'?r.age:ave?r.A-r.E:r.U1-r.U0;
     const mx=Math.max(1e-9,...rows.map(row=>Math.abs(val(row)))),sc=(cw/2-44)/mx;
     g+=`<text x="${cx}" y="16" text-anchor="middle" class="h">${esc(gg[2])}</text><text x="${cx}" y="32" text-anchor="middle" class="m">${ave?`A ${fm(r.A)}, E ${fm(r.E)}`:`${fm(r.U0)} → ${fm(r.U1)}`}</text>`;
     rows.forEach((row,j)=>{const y=top+j*rh,x=val(row),past=row.k==='b'&&!ave&&row.b<r.minB;if(past)g+=`<rect x="${x0+4}" y="${y}" width="${cw-8}" height="${rh}" fill="var(--line)" opacity=".45"/>`;
       if(Math.abs(x)>1e-6){const w=Math.abs(x)*sc;g+=`<rect x="${x>0?cx:cx-w}" y="${y+2}" width="${Math.max(w,.8)}" height="${rh-4}" fill="var(${x>0?'--pos':'--acc'})"${row.k==='tot'?'':' opacity=".85"'}><title>${esc(gg[2])}, ${row.l}: ${sg(x)}</title></rect>`;
-        if(row.k!=='b')g+=`<text x="${x>0?cx+w+4:cx-w-4}" y="${y+rh-3}" text-anchor="${x>0?'start':'end'}" style="font-size:11px">${sg(x)}</text>`}});
+        if(row.k!=='b'&&row.k!=='later')g+=`<text x="${x>0?cx+w+4:cx-w-4}" y="${y+rh-3}" text-anchor="${x>0?'start':'end'}" style="font-size:11px">${sg(x)}</text>`}});
     g+=`<line x1="${cx}" x2="${cx}" y1="${top}" y2="${H-10}" stroke="var(--ink)" stroke-width="1"/>`;if(c)g+=`<line x1="${x0}" x2="${x0}" y1="4" y2="${H-10}" stroke="var(--line)"/>`});
   sv.innerHTML=g}
-$('#tnc').addEventListener('click',e=>{const ts=TNS(),a=e.target.closest('[data-tpv]'),b=e.target.closest('[data-tg]');if(a)ts.pv=a.dataset.tpv;else if(b){const id=b.dataset.tg;ts.g=ts.g.includes(id)?ts.g.filter(x=>x!==id):TG.map(g=>g[0]).filter(x=>x===id||ts.g.includes(x))}else return;save();drawTn()});
+$('#tnc').addEventListener('click',e=>{const ts=TNS(),a=e.target.closest('[data-tpv]'),b=e.target.closest('[data-tg]');if(e.target.closest('[data-tall]'))ts.all=!ts.all;else if(a)ts.pv=a.dataset.tpv;else if(b){const id=b.dataset.tg;ts.g=ts.g.includes(id)?ts.g.filter(x=>x!==id):TG.map(g=>g[0]).filter(x=>x===id||ts.g.includes(x))}else return;save();drawTn()});
 const roC=new ResizeObserver(()=>{if(TNC())drawTn()});roC.observe($('#figC'));
 const roA=new ResizeObserver(()=>drawA());roA.observe(cA);
 const roB=new ResizeObserver(()=>drawB());roB.observe(cB);
