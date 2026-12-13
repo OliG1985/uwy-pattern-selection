@@ -120,7 +120,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <p class="lede">The data and nothing else. Exclude only factors with a known data anomaly, then choose a method for each development period. No smoothing happens here.</p>
   <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" style="margin-left:0"></span></div>
   <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
-  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Picked</span><span>Click or drag across factors to mark them, or click a year or development period heading to mark the whole row or column; then log the anomaly. Click a method's value to pick it; drag along a row or shift-click to pick a run.</span></div>
+  <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i>Above the column median (volume-weighted)</span><span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Below</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ, look for a known cause</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded, cause logged</span><span><i style="background:var(--acc)"></i>Selected</span><span>Click or drag across factors to mark them, or click a year or development period heading to mark the whole row or column; then log the anomaly. Click a method's value to select it; drag along a row or shift-click to pick a run.</span></div>
 </section>
 <style>
 .drawer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
@@ -752,7 +752,7 @@ let ichart=null;
 function drawInterp(){
   const q=S.f==='q',body=$('#ibody');
   if(!q){$('#ilede').textContent='Patterns are always submitted monthly. You are calibrating monthly, so the final pattern is submitted exactly as selected on every basis; nothing to choose here.';body.innerHTML='';return}
-  $('#ilede').textContent=`Patterns are always submitted monthly. You are calibrating quarterly, so choose how ${bn().toLowerCase()} % developed is filled in between quarter-ends. Each basis has its own choice; straight line is used until you pick. The chart shows the first 24 months, where the methods differ most.`;
+  $('#ilede').textContent=`Patterns are always submitted monthly. You are calibrating quarterly, so choose how ${bn().toLowerCase()} % developed is filled in between quarter-ends. Each basis has its own choice; straight line is used until you select one. The chart shows the first 24 months, where the methods differ most.`;
   const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const P3={};for(const k in IM)P3[k]=interpM(y,k);const cur=imeth(S.b);
   const sum=['inc','paid','wp','sp'].map(b=>`${BNM[b]}: ${({lin:'straight line',geo:'constant monthly link ratio',pc:'monotone cubic'})[imeth(b)]}${ipick(b)?'':' (default)'}`).join('; ');
   body.innerHTML=`<div class="ipan"><div class="figbox"><svg id="cI" role="img" aria-label="Interpolated monthly % developed"></svg></div>
@@ -782,7 +782,7 @@ function warnings(){
     if(ag.length)out.push({id:id+'|'+f,b:f,t,d:`${BNM[f]} % developed is ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag,1)}). Largest gap ${(mx*100).toFixed(1)} points at ${am} months: ${pc(pd(f,am))} against ${pc(pd(sl,am))}.`})};
   faster('paid','inc','pvi','Paid faster than incurred');faster('sp','wp','svw','Signed faster than written');
   for(const b of ['inc','paid','wp','sp']){const d=B[b].d,sb=B[b].s,M=B[b].M;
-    if(M.q&&!ipick(b))out.push({id:'ip|'+b,b,t:'Monthly interpolation not chosen',d:'Calibrated quarterly and no interpolation method picked; straight line will be submitted.'});
+    if(M.q&&!ipick(b))out.push({id:'ip|'+b,b,t:'Monthly interpolation not chosen',d:'Calibrated quarterly and no interpolation method selected; straight line will be submitted.'});
     const hi=[];let pk=0;for(let a=1;a<=LM;a++)if(M.p[a]>1+1e-9){hi.push(a);pk=Math.max(pk,M.p[a])}
     if(hi.length)out.push({id:'gt100|'+b,b,t:'Pattern above 100%',d:`% developed exceeds 100% at ${hi.length} age${hi.length>1?'s':''} (${spans(hi,1)}), peaking at ${pc(pk)}.`});
     const dn=[];let lo=Infinity;for(let j=0;j<M.f.length;j++)if(M.f[j]<1-1e-9){dn.push(j+2);lo=Math.min(lo,M.f[j])}const tl=M.tail<1-1e-9;
