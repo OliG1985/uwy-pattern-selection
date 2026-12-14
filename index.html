@@ -638,7 +638,8 @@ $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
 /* x-axis zoom: click the axis strip once for the left edge, again for the right; y rescales to what is visible */
 const ZS={s:null,i:null},ZP={s:null,i:null};
-function zTicks(a0,a1,per,W){const span=(a1-a0)*per,mx=W<520?5:9;let st=[1,3,6,12,24,48,96].find(x=>x>=per&&span/x<=mx)||96;const o=[];for(let mo=Math.ceil((a0*per+1e-9)/st)*st;mo<=a1*per+1e-9;mo+=st)if(mo>a0*per+1e-9)o.push(mo/per);return o}
+function zTicks(a0,a1,per,W){const span=(a1-a0)*per,mx=W<520?5:10;let st=[1,3,6,12,24,48,96].find(x=>x>=per&&span/x<=mx)||96;const o=[];for(let mo=Math.ceil((a0*per+1e-9)/st)*st;mo<=a1*per+1e-9;mo+=st)if(mo>a0*per+1e-9)o.push(mo/per);return o}
+function vGrid(X,a0,a1,per,m,H){let g='';for(let mo=12;mo<=a1*per+1e-9;mo+=12)if(mo>=a0*per-1e-9)g+=`<line x1="${X(mo/per)}" x2="${X(mo/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)" stroke-width="1"/>`;return g}
 function niceStep(r){const t=r/5,p=10**Math.floor(Math.log10(t)),n=t/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
 function zOver(sv,k,m,W,H,X,a0,a1,per){/* clip, axis strip and pending marker */
   sv._zx=px=>{const a=a0+(px-m.l)/(W-m.l-m.r)*(a1-a0);return Math.round(Math.min(a1,Math.max(a0,a)))*per};
@@ -659,7 +660,7 @@ function drawA(){
   g='';yl='';zo=zOver(cA,'s',m,W,H,X,xa,xb,P);
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">No data</text>`;
   for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
-  {const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
+  {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
   D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
   for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
   if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
@@ -684,7 +685,7 @@ function drawB(){
   g='';yl='';zo=zOver(cB,'s',m,W,H,X,xa,xb,P);
   {const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">No data</text>`;
-  {const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
+  {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
   const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
   const t=tri();
@@ -698,7 +699,6 @@ function drawB(){
   if(lon('noex'))g+=`<path d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
   if(lon('emp'))g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
   if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
-  for(const [a,l] of [[12/P,'12m'],[36/P,'36m'],[60/P,'60m']]){if(a<xa||a>xb)continue;const p=1/D.cdf[a];g+=`<circle cx="${X(a)}" cy="${Y(p)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(a)+9}" y="${Y(p)+18}" style="fill:var(--ink)">${l} ${pc(p)}</text>`}
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=D.src[a-1]==='mf'||(a>1&&D.src[a-2]==='mf');if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
   }
   cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);
@@ -813,7 +813,7 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
     if(lr)for(let e=lo;e<=hi;e++){const yy=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${yy+4}" text-anchor="end">${e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1'}</text>`}
     else{const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
     if(xE>144)g+=`<rect x="${X(144)}" y="${m.t}" width="${X(xE)-X(144)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(144)+6}" y="${H-m.b-10}">No data</text>`;
-    {const tk=zTicks(xa,xb,1,W);tk.forEach((mo,i)=>g+=`<text x="${X(mo)}" y="${H-8}" text-anchor="${i===tk.length-1&&mo>xb-(xb-xa)*.04?'end':'middle'}">${mo}m</text>`)}
+    {g+=vGrid(X,xa,xb,1,m,H);const tk=zTicks(xa,xb,1,W);tk.forEach((mo,i)=>g+=`<text x="${X(mo)}" y="${H-8}" text-anchor="${i===tk.length-1&&mo>xb-(xb-xa)*.04?'end':'middle'}">${mo}m</text>`)}
     for(const k of [...on,'fin']){let d='';const f=k==='fin';
       if(lr)for(let mo=x0m;mo<=143;mo++)d+=(mo>x0m?'L':'M')+X(mo+.5).toFixed(1)+' '+Y(G2[k][mo-1]).toFixed(1);
       else for(let mo=x0m;mo<=144;mo++)d+=(mo>x0m?'L':'M')+X(mo).toFixed(1)+' '+Y(S2[k][mo]).toFixed(1);
