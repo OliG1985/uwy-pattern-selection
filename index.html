@@ -95,7 +95,6 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri .hb.on{color:var(--acc);font-weight:600}
 .tri tr.sec th{background:var(--panel);font-family:Spectral,Georgia,serif;font-size:16px;font-weight:600;color:var(--ink);height:34px;border-top:1px solid var(--line)}
 .tri tr.sec th:not(.rh){font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
-.tri tr.gap td{height:22px;padding:0;border:0;background:var(--bg)}
 /* the Methods heading row, shared by the triangle, smoothing and monthly tables */
 .tri tr.mh th{background:var(--bg);color:var(--mute);font:500 14px Inter,system-ui,sans-serif;height:29px;border-top:0;border-bottom:1px solid var(--ink)}
 .tri tr.mh th.rh{font-family:Spectral,Georgia,serif;font-size:16px;font-weight:600;color:var(--ink)}
@@ -127,7 +126,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 <section class="wb" id="workbook" aria-label="Unsmoothed selection">
   <h2>Unsmoothed selection</h2>
   <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" hidden style="margin-left:0"></span></div>
-  <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
+  <div id="tri"><div class="tw" id="tw"><table class="tri" id="triA"></table></div><div class="tw" id="tw2" style="margin-top:20px;max-height:none"><table class="tri" id="triB"></table></div></div>
   <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i><span style="margin:0 4px 0 -2px">/</span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Above/Below the column median</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded</span></div>
   <details class="exlog" id="exlog"><summary>Logged exclusions <span id="exn"></span></summary><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Reason</th><th>Detail</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></details>
 </section>
@@ -499,6 +498,13 @@ function render(keepDr){
   drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawLog();$('#trBtn').hidden=isPrem();drawInterp();drawReview();
 }
 const qh=k=>`${(k+1)*P}→${(k+2)*P}m`;
+/* the triangle and its methods sit in two boxes, like the smoothing section: match their column widths and keep them scrolled together */
+function alignTri(){const A=$('#triA'),B=$('#triB');if(!A.rows.length||!B.rows.length)return;const a=A.rows[0].cells,b=B.rows[0].cells;if(a.length!==b.length)return;
+  for(const c of [...a,...b]){c.style.minWidth='';c.style.boxSizing=''}
+  const w=[...a].map((c,i)=>Math.ceil(Math.max(c.getBoundingClientRect().width,b[i].getBoundingClientRect().width)));
+  w.forEach((x,i)=>{for(const c of [a[i],b[i]]){c.style.boxSizing='border-box';c.style.minWidth=x+'px'}});$('#tw2').scrollLeft=$('#tw').scrollLeft}
+{let busy=false;const sync=(f,t)=>()=>{if(busy)return;busy=true;$(t).scrollLeft=$(f).scrollLeft;requestAnimationFrame(()=>busy=false)};$('#tw').addEventListener('scroll',sync('#tw','#tw2'));$('#tw2').addEventListener('scroll',sync('#tw2','#tw'))}
+new ResizeObserver(()=>alignTri()).observe($('#tri'));
 function drawTri(){
   const s=st(),t=tri(),v=S.v;
   const fullC=k=>D.n.every((ni,i)=>k+1>=ni||mk.has(i+','+k)),fullR=i=>{for(let k=0;k+1<D.n[i];k++)if(!mk.has(i+','+k))return false;return D.n[i]>1};
@@ -522,7 +528,7 @@ function drawTri(){
     h+='</tr>';
   });
   const mt='Methods';
-  h+=`<tr class="gap" aria-hidden="true"><td colspan="${L+1}"></td></tr><tr class="mh">${lrRow(mt)}</tr>`;
+  h+=`</tbody>\u0001<thead><tr class="mh">${lrRow(mt)}</tr></thead><tbody>`;
   const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
       if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?(+s.man[j]).toFixed(4):''}"></td>`;
@@ -535,7 +541,7 @@ function drawTri(){
   h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${lead}${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}${trail}</tr>`;
   const ab=new Proxy({},{get:(o,id)=>RW(id).ab});
   h+='</tbody>';
-  $('#tri').innerHTML=h;
+  {const [a,b]=h.split('\u0001');$('#triA').innerHTML=a;$('#triB').innerHTML=b;alignTri()};
 }
 function drawStab(){
   const s=st(),ab=AB,inUse=new Set(s.fsel),vis=id=>inUse.has(id)||s.srows.includes(id)||(id==='mf'&&s.fman.some(x=>x>0));
