@@ -163,6 +163,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .leg i.d{border-top-style:dashed;border-top-width:2px}
 .leg i.dot{width:8px;height:8px;border:0;border-radius:50%}
 .drawer input[data-fn]{width:100%;font:inherit;font-size:16px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.fig svg.hl [data-ln]:not(.hlon):not(.hit){opacity:.12!important}.fig svg .hit{cursor:pointer}.fig svg .hlon{opacity:1!important}.hlk button:not(.hlc),.hlk label:not(.hlc){opacity:.4}.hlc{font-weight:700;color:var(--ink)!important;opacity:1!important}.leg .hlc i{border-top-width:5px!important;width:22px}.leg .hlc i.dot{transform:scale(1.5)}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
 .leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}
@@ -682,20 +683,20 @@ function drawA(){
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">No data</text>`;
   for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
-  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
-  for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
-  if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
+  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle data-ln="exd" cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle data-ln="y${i}" cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
+  for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
+  if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path data-ln="sm" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   if(lon('fin0')){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D0.fin[a-1]:D0.tf.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`}
-  if(lon('noex'))D0.emp.forEach((v,k)=>{if(isFinite(v))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="6" fill="none" stroke="var(--pos)" stroke-width="1.3"/>`});
-  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id];let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(x.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
-  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;let d='';v.forEach((x,k)=>{if(Number.isFinite(x))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(x).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="1.6"${l.ex?'':' stroke-dasharray="5 3"'}><title>${esc(l.name)}</title></path>`}
+  if(lon('noex'))D0.emp.forEach((v,k)=>{if(isFinite(v))g+=`<circle data-ln="noex" cx="${X(k+1)}" cy="${Y(v)}" r="6" fill="none" stroke="var(--pos)" stroke-width="1.3"/>`});
+  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id];let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(x.fh(a)).toFixed(1);g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
+  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;let d='';v.forEach((x,k)=>{if(Number.isFinite(x))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(x).toFixed(1)});g+=`<path data-ln="${l.id}" d="${d}" fill="none" stroke="${l.c}" stroke-width="1.6"${l.ex?'':' stroke-dasharray="5 3"'}><title>${esc(l.name)}</title></path>`}
   let pf='';for(let a=1;a<xm;a++)pf+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D.fin[a-1]:D.tf.fh(a)).toFixed(1);
-  if(lon('fin'))g+=`<path d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
-  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
+  if(lon('fin'))g+=`<path data-ln="fin" d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"><title>Final</title></path>`;
+  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line data-ln="emp" x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle data-ln="emp" cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(D.src[k]==='mf')g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
   }
   cA._iy=y=>1+10**(hi-(y-m.t)/(H-m.t-m.b)*(hi-lo));
-  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('s');
+  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cA,'s');zBar('s');
 }
 function drawB(){
   const W=cB.clientWidth,H=cB.clientHeight;if(!W||!D)return;
@@ -712,20 +713,20 @@ function drawB(){
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
   const t=tri();
   if(lon('yr'))D.n.forEach((ni,i)=>{if(!yrOn(i))return;const u=t[i][ni-1]*D.cdf[ni];let d='';for(let a=1;a<=ni;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(t[i][a-1]/u).toFixed(1);
-    g+=`<path d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;
-    if(lon('exd'))for(let k=0;k+1<ni;k++)if(D.ex(i,k))g+=`<line x1="${X(k+1)}" y1="${Y(t[i][k]/u)}" x2="${X(k+2)}" y2="${Y(t[i][k+1]/u)}" stroke="var(--pos)" stroke-width="3.5" stroke-linecap="round"><title>${Y0+i}, ${qh(k)}: excluded</title></line>`;if(ni>1&&W>=520)g+=`<text x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
-  if(lon('fin'))g+=`<path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
-  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
-  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id],c=[];c[L]=x.tail;for(let a=K;a>=1;a--)c[a]=x.f[a-1]*c[a+1];let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<x.T;b++)q*=x.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
+    g+=`<path data-ln="y${i}" d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;
+    if(lon('exd'))for(let k=0;k+1<ni;k++)if(D.ex(i,k))g+=`<line data-ln="exd" x1="${X(k+1)}" y1="${Y(t[i][k]/u)}" x2="${X(k+2)}" y2="${Y(t[i][k+1]/u)}" stroke="var(--pos)" stroke-width="3.5" stroke-linecap="round"><title>${Y0+i}, ${qh(k)}: excluded</title></line>`;if(ni>1&&W>=520)g+=`<text data-ln="y${i}" x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
+  if(lon('fin'))g+=`<path data-ln="fin" d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"><title>Final</title></path>`;
+  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
+  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id],c=[];c[L]=x.tail;for(let a=K;a>=1;a--)c[a]=x.f[a-1]*c[a+1];let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<x.T;b++)q*=x.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
   if(lon('fin0'))g+=`<path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
-  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;const c=[];c[L]=l.Dx.tail;for(let a=K;a>=1;a--){const f=[v[a-1],l.Dx.emp[a-1],D.fin[a-1]].find(x=>Number.isFinite(x)&&x>0);c[a]=f*c[a+1]}g+=`<path d="${path(c)}" fill="none" stroke="${l.c}" stroke-width="1.6"${l.ex?'':' stroke-dasharray="5 3"'}><title>${esc(l.name)}</title></path>`}
-  if(lon('noex'))g+=`<path d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
-  if(lon('emp'))g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
-  if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
+  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;const c=[];c[L]=l.Dx.tail;for(let a=K;a>=1;a--){const f=[v[a-1],l.Dx.emp[a-1],D.fin[a-1]].find(x=>Number.isFinite(x)&&x>0);c[a]=f*c[a+1]}g+=`<path data-ln="${l.id}" d="${path(c)}" fill="none" stroke="${l.c}" stroke-width="1.6"${l.ex?'':' stroke-dasharray="5 3"'}><title>${esc(l.name)}</title></path>`}
+  if(lon('noex'))g+=`<path data-ln="noex" d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
+  if(lon('emp'))g+=`<path data-ln="emp" d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
+  if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path data-ln="sm" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=D.src[a-1]==='mf'||(a>1&&D.src[a-2]==='mf');if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
   }
   cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);
-  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('s');
+  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
@@ -840,11 +841,11 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
     for(const k of on.filter(k=>k!=='fin').concat(on.includes('fin')?['fin']:[])){let d='';const f=k==='fin';
       if(lr)for(let mo=x0m;mo<=143;mo++)d+=(mo>x0m?'L':'M')+X(mo+.5).toFixed(1)+' '+Y(G2[k][mo-1]).toFixed(1);
       else for(let mo=x0m;mo<=144;mo++)d+=(mo>x0m?'L':'M')+X(mo).toFixed(1)+' '+Y(S2[k][mo]).toFixed(1);
-      g+=`<path d="${d}" fill="none" stroke="${f?'var(--ink)':IM[k].c}" stroke-width="${f?2.8:1.5}"${f?'':' opacity=".85"'}><title>${f?'Final monthly pattern':IM[k].n}</title></path>`}
-    if(!lr){if(xE>144&&on.includes('fin')){let d='';tail.forEach(([mo,p],i)=>d+=(i?'L':'M')+X(mo).toFixed(1)+' '+Y(p).toFixed(1));g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"><title>Tail</title></path>`}
+      g+=`<path data-ln="${k}" d="${d}" fill="none" stroke="${f?'var(--ink)':IM[k].c}" stroke-width="${f?2.8:1.5}"${f?'':' opacity=".85"'}><title>${f?'Final monthly pattern':IM[k].n}</title></path>`}
+    if(!lr){if(xE>144&&on.includes('fin')){let d='';tail.forEach(([mo,p],i)=>d+=(i?'L':'M')+X(mo).toFixed(1)+' '+Y(p).toFixed(1));g+=`<path data-ln="fin" d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"><title>Tail</title></path>`}
       for(let a=1;a*3<=144;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.3"><title>${3*a}m ${pc(y[a])}</title></circle>`}
   }
-  sv.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('i')}
+  sv.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(sv,'i');zBar('i')}
 new ResizeObserver(()=>drawIC()).observe($('#interp'));
 /* select an interpolation per quarter: click a cell, shift-click or drag along a row for a run, or "all" */
 let ianc=null,idrag=null,iskip=false;
@@ -987,9 +988,28 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 $('#stab').addEventListener('change',e=>{const j=e.target.dataset.fmj;if(j==null)return;setMan([[+j,parseFloat(e.target.value)]],false,true);afterEdit('data-fmj')});
 function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};for(const[j,v]of pairs){if(v>0&&v<100){if(s.fsel[j]!=='mf')s.fprev[j]=s.fsel[j];s.fman[j]=+v.toFixed(4);s.fsel[j]='mf'}else{s.fman[j]=null;if(s.fsel[j]==='mf')s.fsel[j]=s.fprev[j]||s.fsel[K];delete s.fprev[j]}}
   save();if(noRender)return;if(typed)setTimeout(()=>{render()},0);else render()}
+/* click a line (or its points) to highlight it: thicker, in front, the rest faded; click it again or empty space to clear */
+const HL={s:null,i:null};
+function hlFix(sv,k){const NS='http://www.w3.org/2000/svg',hd=sv.querySelector('circle.h'),host=hd?hd.parentNode:sv.querySelector('g[clip-path]');if(!host)return;
+  const els=[...sv.querySelectorAll('[data-ln]')];
+  if(HL[k]&&!els.some(el=>el.dataset.ln===HL[k]))HL[k]=null;
+  /* wide invisible hit areas, above the drawn lines and below the drag handles */
+  for(const el of els){if(el.tagName==='text')continue;const h=el.cloneNode(true);h.removeAttribute('style');h.classList.add('hit');h.setAttribute('stroke','transparent');h.removeAttribute('stroke-dasharray');h.removeAttribute('opacity');
+    if(el.tagName==='circle'){h.setAttribute('fill','transparent');h.setAttribute('r',Math.max(6,+el.getAttribute('r')+3))}else h.setAttribute('stroke-width',12);host.insertBefore(h,hd)}
+  sv.classList.toggle('hl',!!HL[k]);
+  if(HL[k])for(const el of els){if(el.dataset.ln!==HL[k])continue;el.classList.add('hlon');
+    if(el.tagName==='circle')el.setAttribute('r',+el.getAttribute('r')*1.6);else if(el.tagName!=='text')el.setAttribute('stroke-width',Math.max(3.5,(+el.getAttribute('stroke-width')||1)*2));
+    if(el.parentNode===host)host.insertBefore(el,host.querySelector('.hit')||hd)}
+  hlLeg(k)}
+function hlLeg(k){const id=HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
+  else{const bs=document.querySelectorAll('#ibody [data-il]');bs.forEach(b=>b.classList.toggle('hlc',!!id&&b.dataset.il===id));if(bs[0])bs[0].parentNode.classList.toggle('hlk',!!id)}}
+function hlAll(k){if(k==='s'){drawA();drawB()}else drawIC()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const k of ['s','i'])if(HL[k]){HL[k]=null;hlAll(k)}});
 /* drag the final line on either chart to set manual factors */
 let cd=null;
-function zClick(sv,k,e){if(zPanned){zPanned=false;return}if(!sv._zx||(e.target.closest&&e.target.closest('circle.h')))return;const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
+function zClick(sv,k,e){if(zPanned){zPanned=false;return}if(!sv._zx||(e.target.closest&&e.target.closest('circle.h')))return;
+  const ln=e.target.closest&&e.target.closest('[data-ln]');if(ln){HL[k]=HL[k]===ln.dataset.ln?null:ln.dataset.ln;hlAll(k);return}
+  if(HL[k]&&ZP[k]==null){HL[k]=null;hlAll(k);return}const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
   if(ZP[k]==null)ZP[k]=mo;else{const a=Math.min(ZP[k],mo),b=Math.max(ZP[k],mo);ZP[k]=null;if(b-a>=(k==='s'?2*P:2))ZS[k]=[a,b]}zRedraw(k)}
 /* drag-to-zoom: press at one end, drag to the other and release (a point handle still drags the point) */
 let zPan=null,zPanned=false;
@@ -1010,7 +1030,7 @@ for(const sv of [cA,cB])sv.addEventListener('pointerdown',e=>{const h=e.target.c
 const cdVal=(sv,k,y)=>{const r=sv._iy(y);if(sv===cA)return Math.max(1.0001,r);const a=k+1,lo=a>1?1/D.cdf[a-1]:.001,hi=Math.min(1/D.cdf[a+1],1);return Math.max(lo,Math.min(hi,r))};
 for(const sv of [cA,cB]){sv.addEventListener('pointermove',e=>{if(!cd||cd.sv!==sv)return;const y=e.clientY-sv.getBoundingClientRect().top,v=cdVal(sv,cd.k,y);cd.v=v;
   const yy=sv===cA?y:(1-v)*(sv.clientHeight-14-30)+14;cd.h.setAttribute('cy',sv===cA?Math.max(0,y):yy);cd.lab.setAttribute('x',+cd.h.getAttribute('cx')+10);cd.lab.setAttribute('y',(sv===cA?y:yy)-10);cd.lab.textContent=sv===cA?v.toFixed(4):pc(v)});
-  const up=()=>{if(!cd||cd.sv!==sv)return;const {k,v}=cd;cd=null;if(v==null){drawA();drawB();return}
+  const up=()=>{if(!cd||cd.sv!==sv)return;const {k,v}=cd;cd=null;if(v==null){HL.s=HL.s==='fin'?null:'fin';zPanned=true;setTimeout(()=>zPanned=false,0);drawA();drawB();return}
     if(sv===cA)setMan([[k,v]]);else{const a=k+1,c=1/v,pr=[[a-1,c/D.cdf[a+1]]];if(a>1)pr.push([a-2,D.cdf[a-1]/c]);setMan(pr)}};
   sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{cd=null;drawA();drawB()})}
 const dr=$('#drawer');
