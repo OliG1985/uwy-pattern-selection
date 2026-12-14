@@ -1075,10 +1075,12 @@ async function xpPng(k){const x=xpSnap(k),pad=16,cv=document.createElement('canv
     g.fillStyle='#14110f';g.fillText(l.t,X0+28,y)}));
   const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.svg)});g.drawImage(img,0,top,XW,x.H);
   return{cv,name:x.title.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}}
+/* inside the claude.ai viewer, files go through its downloads capability; on the live page a plain link works */
+let xpDL=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{xpDL=d}).catch(()=>{});
 const xpBlob=cv=>new Promise(ok=>cv.toBlob(ok,'image/png'));
 async function xpDo(k,how,btn){try{const{cv,name}=await xpPng(k);
   if(how==='copy'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':xpBlob(cv)})]);btn.textContent='Copied';return}catch(e){btn.textContent='Copy blocked, downloading';how='dl'}}
-  const b=await xpBlob(cv),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  const b=await xpBlob(cv);if(xpDL){try{await xpDL.save({filename:name+'.png',data:b})}catch(e){btn.textContent=e&&e.code==='declined'?'Cancelled':'Download not available here'}return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
   catch(e){btn.textContent='Export failed';console.error(e)}}
 document.addEventListener('click',e=>{const open=document.querySelector('.xpm');const b=e.target.closest('[data-xp]');const it=e.target.closest('[data-xpd]');
   if(it){const m=it.closest('.xpm'),k=m.dataset.k;xpDo(k,it.dataset.xpd,it).then(()=>setTimeout(()=>m.remove(),900));return}
