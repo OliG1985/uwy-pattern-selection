@@ -95,6 +95,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri .hb.on{color:var(--acc);font-weight:600}
 .tri tr.sec th{background:var(--panel);font-family:Spectral,Georgia,serif;font-size:16px;font-weight:600;color:var(--ink);height:34px;border-top:1px solid var(--line)}
 .tri tr.sec th:not(.rh){font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
+.tri tr.gap td{height:22px;padding:0;border:0;background:var(--bg)}
 /* the Methods heading row, shared by the triangle, smoothing and monthly tables */
 .tri tr.mh th{background:var(--bg);color:var(--mute);font:500 14px Inter,system-ui,sans-serif;height:29px;border-top:0;border-bottom:1px solid var(--ink)}
 .tri tr.mh th.rh{font-family:Spectral,Georgia,serif;font-size:16px;font-weight:600;color:var(--ink)}
@@ -521,7 +522,7 @@ function drawTri(){
     h+='</tr>';
   });
   const mt='Methods';
-  h+=`<tr class="mh">${lrRow(mt)}</tr>`;
+  h+=`<tr class="gap" aria-hidden="true"><td colspan="${L+1}"></td></tr><tr class="mh">${lrRow(mt)}</tr>`;
   const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
       if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?(+s.man[j]).toFixed(4):''}"></td>`;
