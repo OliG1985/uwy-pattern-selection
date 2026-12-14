@@ -499,9 +499,9 @@ function drawTri(){
   const fullC=k=>D.n.every((ni,i)=>k+1>=ni||mk.has(i+','+k)),fullR=i=>{for(let k=0;k+1<D.n[i];k++)if(!mk.has(i+','+k))return false;return D.n[i]>1};
   const off=v!=='lr',lead=off?'<td></td>':'',trail=off?'':'<td></td>';
   const lrRow=(first,hb)=>`<th class="rh">${first}</th>${off?'<th></th>':''}`+Array.from({length:K},(_,k)=>`<th>${hb?`<button class="hb${fullC(k)?' on':''}" data-col="${k}" aria-label="Mark every factor for ${qh(k)}">${qh(k)}</button>`:qh(k)}</th>`).join('')+(off?'':'<th></th>');
-  let h=`<thead><tr>${v==='lr'?lrRow('Year of account',true):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>${ml(a+1)}</th>`).join('')}</tr></thead><tbody>`;
+  let h=`<thead><tr>${v==='lr'?lrRow('Year of account',true):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>${a?`<button class="hb${fullC(a-1)?' on':''}" data-col="${a-1}" aria-label="Mark every factor for ${qh(a-1)}">${ml(a+1)}</button>`:ml(a+1)}</th>`).join('')}</tr></thead><tbody>`;
   D.n.forEach((ni,i)=>{
-    h+=`<tr><th class="rh">${v==='lr'&&ni>1?`<button class="hb${fullR(i)?' on':''}" data-yr="${i}" aria-label="Mark every factor for ${Y0+i}">${Y0+i}</button>`:Y0+i}</th>`;
+    h+=`<tr><th class="rh">${ni>1?`<button class="hb${fullR(i)?' on':''}" data-yr="${i}" aria-label="Mark every factor for ${Y0+i}">${Y0+i}</button>`:Y0+i}</th>`;
     for(let j=0;j<L;j++){
       if(v==='lr'){
         if(j+1>=ni){h+='<td></td>';continue}
@@ -510,7 +510,7 @@ function drawTri(){
       }else{
         if(j>=ni){h+='<td></td>';continue}
         /* factor j-1 (age j to j+1) is marked on the cell at the end of its step, so month 2 sits with 1 to 2 */
-        let cl='',sty='',tt='';if(j>0){const k=j-1,r=resid(i,k),ex=D.ex(i,k),p=Math.round(Math.min(Math.abs(r)/3,1)*42);cl=`${ex?'ex':''}${!ex&&Math.abs(r)>=3?' fl':''}`.trim();sty=` style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)"`;tt=` title="${qh(k)}: ${r>=0?'+':''}${r.toFixed(1)}σ against the column median"`}
+        let cl='',sty='',tt='';if(j>0){const k=j-1,r=resid(i,k),ex=D.ex(i,k),p=Math.round(Math.min(Math.abs(r)/3,1)*42);cl=`c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+k)?' cur':''}" data-i="${i}" data-k="${k}`;sty=` style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)"`;tt=` title="${qh(k)}: ${r>=0?'+':''}${r.toFixed(1)}σ against the column median"`}
         h+=`<td${cl?` class="${cl}"`:''}${sty}${tt}>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
       }
     }
@@ -600,7 +600,7 @@ function drawDrawer(){
     <label class="fld" for="fT">Tail truncated at<select id="fT">${[[144,'No tail (ultimate at 144 months)'],[180,'15 years (180 months)'],[240,'20 years (240 months)'],[360,'30 years (360 months)']].map(([m,t])=>[m/P,t]).map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
     <p class="note">Used for ${nu} of ${L} columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
-  if(!mk.size||S.v!=='lr'){p.hidden=true;return}
+  if(!mk.size){p.hidden=true;return}
   if(mk.size>1){drawBatch(p);return}
   p.hidden=false;const [i,k]=[...mk][0].split(',').map(Number),t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*PY+k+1,e=entryFor(i,k);
   const nd=D.n.filter((ni,j)=>c-j*PY-1>=0&&c-j*PY<ni).length;
@@ -838,7 +838,7 @@ $('#bInc').addEventListener('click',()=>{S.b='inc';mk.clear();save();render()});
 $('#bPaid').addEventListener('click',()=>{S.b='paid';mk.clear();save();render()});
 $('#bWp').addEventListener('click',()=>{S.b='wp';mk.clear();save();render()});
 $('#bSp').addEventListener('click',()=>{S.b='sp';mk.clear();save();render()});
-document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;mk.clear();save();render()}));
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;save();render()}));
 $('#fM').addEventListener('click',()=>{S.f='m';setFreq('m');mk.clear();famEdit=null;save();render()});
 $('#fQ').addEventListener('click',()=>{S.f='q';setFreq('q');mk.clear();famEdit=null;save();render()});
 $('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();save();render()});
