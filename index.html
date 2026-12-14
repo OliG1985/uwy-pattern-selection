@@ -368,6 +368,12 @@ const FAM={
   ip:{name:'Inverse power',x0:[3.5,1.5],f:(p,a)=>1+P*p[0]*Math.pow(a*P,-p[1]),pl:p=>`α = ${p[0].toFixed(4)} a month, β = ${p[1].toFixed(4)}, age in months`},
   ex:{name:'Exponential decay',x0:[.33,.033],f:(p,a)=>1+P*p[0]*Math.exp(-p[1]*a*P),pl:p=>`α = ${p[0].toFixed(4)} a month, β = ${p[1].toFixed(4)} a month`}
 };
+/* every curve runs to a fixed 240 months; the development the curve still has to come beyond that is added as one step at 240 months, so the cut-off never understates.
+   Growth curves: 1/G(240). Link-ratio curves: the product of the remaining factors, summed to 100 years; for the inverse power with β > 1 the rest beyond 100 years is added in closed form, with β ≤ 1 (no finite limit) it stops at 100 years */
+const HZ=240,HCAP=1200;
+const JMP={ll:(p,T)=>1+Math.pow(p[0]/(T*P),p[1]),wb:(p,T)=>1/(-Math.expm1(-Math.pow(T*P/p[0],p[1]))),
+  ex:(p,T)=>{let s=0;for(let a=T;a<T+HCAP/P*20;a++){const v=Math.log1p(P*p[0]*Math.exp(-p[1]*a*P));s+=v;if(v<1e-14)break}return Math.exp(s)},
+  ip:(p,T)=>{let s=0;const A=HCAP/P;for(let a=T;a<A;a++)s+=Math.log1p(P*p[0]*Math.pow(a*P,-p[1]));if(p[1]>1)s+=p[0]*Math.pow(HCAP,1-p[1])/(p[1]-1);return Math.exp(s)}};
 /* averaging methods: all years, or last N years (N from 2 to one less than the number of years), volume-weighted or simple; plus manual */
 const RW=id=>{if(id==='man')return{id,name:'Manual',g:'Manual',ab:'Manual'};const sim=id[0]==='s',n=+id.slice(2)||99,g=sim?'Simple average':'Volume-weighted';
   return{id,n,sim:sim?1:0,g,name:`${sim?'Simple':'Volume-weighted'}, ${n===99?'all years':'last '+n}`,ab:`${sim?'S':'VW'} ${n===99?'all':n}`}};
@@ -395,8 +401,8 @@ function fitFam(id,pts,T){
   let best=null;
   for(const m of [1,.5,2]){let r=nm(obj,F.x0.map((v,j)=>Math.log(v*(j?1:m))));r=nm(obj,r.x);if(!best||r.v<best.v)best=r}
   const p=best.x.map(Math.exp);let chi=0;for(const q of pts)chi+=((q.f-F.f(p,q.a))/q.se)**2;
-  let tail=1;for(let a=L;a<T;a++)tail*=F.f(p,a);
-  return{p,chi:pts.length>2?chi/(pts.length-2):NaN,tail,fh:a=>F.f(p,a)};
+  let tail=1;for(let a=L;a<T;a++)tail*=F.f(p,a);const J=T>L?Math.max(1,JMP[id](p,T)):1;if(isFinite(J))tail*=J;
+  return{p,chi:pts.length>2?chi/(pts.length-2):NaN,tail,fh:a=>F.f(p,a),J:isFinite(J)?J:1};
 }
 /* previous selections: made up from the data as it stood at each review date, fitted loglogistic plus a judgemental drift; built monthly, quarterly is three months' product */
 const PV=[{id:'pv0',name:'Q2 2026 selection',ab:'Q2 26',cm:137,dr:.015},{id:'pv1',name:'YE 2025 selection',ab:'YE 25',cm:131,dr:.03},{id:'pv2',name:'Q3 2025 selection',ab:'Q3 25',cm:128,dr:.04},{id:'pv3',name:'Q3 2024 selection',ab:'Q3 24',cm:116,dr:.06}];
@@ -410,7 +416,8 @@ function priors(){const key=S.cls+'|'+S.b;if(!PC[key]){const f0=S.f;setFreq('m')
   inPV=false;
   setFreq(f0);PC[key]=o}
   const o=PC[key],res={};for(const id in o){const x=o[id],f=P===1?x.m:Array.from({length:K},(_,k)=>x.m[3*k+2]*x.m[3*k+3]*x.m[3*k+4]),T=x.T/P,g=T>L?Math.pow(x.tail,1/(T-L)):1;
-    res[id]={f,tail:x.tail,T,fh:a=>a<L?f[a-1]:g}}return res}
+    res[id]={f,tail:x.tail,T,J:1,fh:a=>a<L?f[a-1]:g}}return res}
+const isPrem2=st=>S.b==='wp'||S.b==='sp';
 function compute(tri,st,noEx,lite){
   const n=tri.map(r=>r.length);
   const ex=(i,k)=>!noEx&&st.log.some(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*PY+k+1);
@@ -439,8 +446,8 @@ function compute(tri,st,noEx,lite){
     for(let j=Math.max(0,k-hw);j<=Math.min(K-1,k+hw);j++){if(!(isFinite(emp[j])&&emp[j]>0&&seE[j]>0))continue;const u=Math.abs(j-k)/(hw+1),w=(1-u*u*u)**3*emp[j]/seE[j],x=Math.log(j+1)-Math.log(k+1),y=Math.log(emp[j]);s0+=w;s1+=w*x;s2x+=w*x*x;t0+=w*y;t1+=w*x*y}
     const det=s0*s2x-s1*s1;sm[k]=s0>0?Math.exp(Math.abs(det)>1e-12*s0*s0?(s2x*t0-s1*t1)/det:t0/s0):emp[k]}
   const fits={},used=new Set([...st.fsel.filter(x=>FAM[x]),'ll']),pvs=inPV?{}:priors();
-  for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});fits[id]=fitFam(id,pts,c.T);fits[id].T=c.T}
-  const tid=st.fsel[K],NT=tid==='emp'||tid==='sm',tf=PVI[tid]?pvs[tid]:NT?{...fits.ll,tail:1,T:L}:tid==='mf'&&st.fman&&st.fman[K]>=1?manTail(fits.ll,+st.fman[K]):fits[tid]||fits.ll,fin=[],src=[];
+  for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});const TH=isPrem2(st)?L:HZ/P;fits[id]=fitFam(id,pts,TH);fits[id].T=TH}
+  const tid=st.fsel[K],NT=tid==='emp'||tid==='sm',tf=PVI[tid]?pvs[tid]:NT?{...fits.ll,tail:1,T:L,J:1}:tid==='mf'&&st.fman&&st.fman[K]>=1?manTail(fits.ll,+st.fman[K]):fits[tid]||fits.ll,fin=[],src=[];
   for(let k=0;k<K;k++){const id=st.fsel[k];if(id==='emp'){fin[k]=isFinite(emp[k])?emp[k]:1;src[k]='emp'}else if(id==='sm'){fin[k]=isFinite(sm[k])?sm[k]:isFinite(emp[k])?emp[k]:1;src[k]='sm'}else if(id==='mf'&&st.fman&&st.fman[k]>0){fin[k]=st.fman[k];src[k]='mf'}else if(PVI[id]){fin[k]=pvs[id].f[k];src[k]=id}else{const u=FAM[id]?id:FAM[tid]?tid:'ll';fin[k]=fits[u].fh(k+1);src[k]=u}}
   fin[K]=tf.tail;src[K]=tid;
   const cdf=[],cdfU=[];cdf[L]=cdfU[L]=tf.tail;
@@ -449,8 +456,8 @@ function compute(tri,st,noEx,lite){
 }
 
 /* a manual tail factor, spread beyond 144 months in the shape of the loglogistic tail (or evenly over ten years if that has none) */
-function manTail(base,m){if(m<=1.000001)return{...base,tail:1,T:L};const T=base.T>L?base.T:L+120/P;let lb=0;for(let a=L;a<T;a++)lb+=Math.log(base.fh(a));
-  const k=Math.log(m),fh=lb>1e-9?(a=>a>=L&&a<T?Math.exp(Math.log(base.fh(a))*k/lb):base.fh(a)):(a=>a>=L&&a<T?Math.exp(k/(T-L)):base.fh(a));return{...base,tail:m,T,fh}}
+function manTail(base,m){if(m<=1.000001)return{...base,tail:1,T:L,J:1};const T=base.T>L?base.T:HZ/P;let lb=Math.log(base.J||1);for(let a=L;a<T;a++)lb+=Math.log(base.fh(a));
+  const k=Math.log(m),fh=lb>1e-9?(a=>a>=L&&a<T?Math.exp(Math.log(base.fh(a))*k/lb):base.fh(a)):(a=>a>=L&&a<T?Math.exp(k/(T-L)):base.fh(a)),J=lb>1e-9?Math.exp(Math.log(base.J||1)*k/lb):1;return{...base,tail:m,T,fh,J}}
 /* unsmoothed-group lines: dashes with a dot centred on each (filled with exclusions, hollow without) */
 const udl=(d,c,ex,id,nm)=>`<path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="10 6"><title>${esc(nm)}</title></path><path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 16" stroke-dashoffset="-5"/>${ex?'':`<path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 16" stroke-dashoffset="-5"/>`}`;
 /* the counterpart basis (incurred and paid, written and signed): its current final pattern, same class and frequency */
@@ -631,7 +638,7 @@ function drawDrawer(){
   if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option value="${i+lo}"${i+lo===v?' selected':''}>${(i+lo)*P}</option>`).join('');
     p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
     <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,cv3(60),c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(cv3(24),K,c.to)}</select><span>months</span></div></div>
-    <label class="fld" for="fT">Tail truncated at<select id="fT">${[[144,'No tail (ultimate at 144 months)'],[180,'15 years (180 months)'],[240,'20 years (240 months)'],[360,'30 years (360 months)']].map(([m,t])=>[m/P,t]).map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
+    <p class="note">The curve runs to 240 months; the development it still has to come after that is added as a single step at 240 months.</p>
     <p class="note">Used for ${nu} of ${L} columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
   if(!mk.size){p.hidden=true;return}
@@ -744,15 +751,16 @@ function drawB(){
   {const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">No data</text>`;
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
-  const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
+  const tl=[];for(let a=L+1;a<=xm;a++){let c=D.tf.J||1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}if((D.tf.J||1)>1.0000001&&xm>=T)tl.push([xm,1]);
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
   const t=tri();
   if(lon('yr'))D.n.forEach((ni,i)=>{if(!yrOn(i))return;const u=t[i][ni-1]*D.cdf[ni];let d='';for(let a=1;a<=ni;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(t[i][a-1]/u).toFixed(1);
     g+=`<path data-ln="y${i}" d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;
     if(lon('exd'))for(let k=0;k+1<ni;k++)if(D.ex(i,k))g+=`<line data-ln="exd" x1="${X(k+1)}" y1="${Y(t[i][k]/u)}" x2="${X(k+2)}" y2="${Y(t[i][k+1]/u)}" stroke="var(--pos)" stroke-width="3.5" stroke-linecap="round"><title>${Y0+i}, ${qh(k)}: excluded</title></line>`;if(ni>1&&W>=520)g+=`<text data-ln="y${i}" x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
-  if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/C.cdf[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<C.tf.T;b++)q*=C.tf.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
+  if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/C.cdf[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=C.tf.J||1;for(let b=a;b<C.tf.T;b++)q*=C.tf.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}if((C.tf.J||1)>1.0000001&&xm>=C.tf.T)d+='L'+X(xm).toFixed(1)+' '+Y(1).toFixed(1);g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
   if(lon('fin'))g+=`<path data-ln="fin" d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"><title>Final</title></path>`;
-  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
+  if(lon('fin')&&(D.tf.J||1)>1.0000001&&xm>=T&&xb>=xm-1e-9){const p0=tl.length>1?tl[tl.length-2][1]:1;g+=`<text x="${X(xm)-8}" y="${Yg(p0)+18}" text-anchor="end" style="font-size:11px">${((1-p0)*100).toFixed(1)}% to come after ${xm*P}m</text>`}
+  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=F.J||1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}if((F.J||1)>1.0000001&&xm>=T2)d+='L'+X(xm).toFixed(1)+' '+Y(1).toFixed(1);g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
   for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id],c=[];c[L]=x.tail;for(let a=K;a>=1;a--)c[a]=x.f[a-1]*c[a+1];let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<x.T;b++)q*=x.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
   if(lon('fin0'))g+=`<path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
   for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;const c=[];c[L]=l.Dx.tail;for(let a=K;a>=1;a--){const f=[v[a-1],l.Dx.emp[a-1],D.fin[a-1]].find(x=>Number.isFinite(x)&&x>0);c[a]=f*c[a+1]}g+=udl(path(c),l.c,l.ex,l.id,l.name)}
@@ -1149,7 +1157,7 @@ dr.addEventListener('input',e=>{if(e.target.id!=='smw')return;const s=st(),v=+e.
 let smDirty=false;
 dr.addEventListener('change',e=>{if(e.target.id==='smw')smDirty=false});
 dr.addEventListener('click',e=>{if(e.target.id==='close'){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
-dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo','fT'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;if(e.target.id==='fT')c.T=v;else{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
+dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
 dr.addEventListener('click',e=>{if(e.target.id!=='rall')return;const ids=new Set(marked().filter(([i,k])=>D.ex(i,k)).map(([i,k])=>entryFor(i,k).id));push();const s=st();s.log=s.log.filter(x=>!ids.has(x.id));save();render()});
 const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();const g=b.dataset.del;s.log=s.log.filter(x=>x.id!==g&&x.grp!==g);save();render()};
 dr.addEventListener('click',del);$('#log').addEventListener('click',del);
@@ -1189,7 +1197,7 @@ const TOUR=(()=>{
     {t:'Pasting from Excel',el:()=>q('#pbox'),on:()=>{pasteBox('tri');const s=st(),ins=[...q('#pbox').querySelectorAll('input[data-pj]')];for(let j=12;j<24&&j<ins.length;j++){const v=(D.vals[s.sel[j]]||[])[j];ins[j].value=((v>0?v:1.02)*1.005).toFixed(4)}ins[12].dispatchEvent(new Event('input',{bubbles:true}));ins[12].scrollIntoView({block:'center'})},off:()=>{if(TOUR._dir<0)q('#pbox').hidden=true},b:`<p><b>Paste…</b> opens a grid laid out like a spreadsheet column. A column copied from Excel and pasted into any cell fills downwards from there.</p><p>Here twelve factors have been pasted for 13 to 25 months. <b>Apply</b> sets them, and selects those periods as Manual.</p>`},
     {t:'Applied',el:()=>q('#tri [data-s="man"]')?.closest('tr')||q('#tw2'),on:()=>{const b=q('#pbox');if(b&&!b.hidden)q('#pbok').click()},b:`<p>The pasted factors now feed the selection for those periods.</p><p><b>all</b> uses the Manual row for every period, and <b>Clear</b> removes every manual factor, returning each period to its previous method.</p>`},
     {t:'Smoothing',el:()=>q('#stab').closest('.tw'),on:()=>{q('#smooth').scrollIntoView({block:'start'})},b:`<p>The unsmoothed selection is shown at the top as <b>Data</b>, followed by the parametric curves, a local smoother, manual factors and prior patterns.</p><p>The <b>Final pattern</b> takes a source per period, selected by dragging along a row, or with <b>all</b> for every period and the tail.</p>`},
-    {t:'Parametric curves',el:()=>q('#stab .srm')||q('#stab'),on:()=>{srMenu='fam';drawStab()},off:()=>{srMenu=null;drawStab()},b:`<p>Exponential decay, Weibull, loglogistic and inverse power, in order of tail weight, each with a note on when it is suitable.</p><p>Each curve is fitted to the data, with a figure showing how closely it fits. You can also choose the age at which the curve is treated as fully developed, which matters for the curves with longer tails.</p>`},
+    {t:'Parametric curves',el:()=>q('#stab .srm')||q('#stab'),on:()=>{srMenu='fam';drawStab()},off:()=>{srMenu=null;drawStab()},b:`<p>Exponential decay, Weibull, loglogistic and inverse power, in order of tail weight, each with a note on when it is suitable.</p><p>Each curve is fitted to the data, with a figure showing how closely it fits. Every curve runs to 240 months, and the development it would still have after that is added as a single step at 240 months, so nothing is lost by stopping there.</p>`},
     {t:'Local smoother',el:()=>[q('#drawer'),q('#smooth .figbox')],on:()=>{if(q('#stab [data-sradd="sm"]'))q('#stab [data-sradd="sm"]').click();famEdit='sm';lnOn('sm');ch('lr');drawDrawer();const me=TOUR._i=(TOUR._i||0)+1,sl=q('#smw');if(!sl)return;const v0=+sl.value,seq=[v0,7,11,17,25,17,11,v0];(async()=>{for(const v of seq){await wait(900);const e=q('#smw');if(TOUR._i!==me||!e)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}})()},off:()=>{TOUR._i=(TOUR._i||0)+1;famEdit=null;drawStab();drawDrawer()},b:`<p>The local smoother smooths the curve locally, by averaging each factor with its neighbours.</p><p>The slider sets how wide the averaging window is. Here it moves out and back, and the line on the chart follows.</p>`},
     {t:'Manual factors in smoothing',el:()=>q('#stab [data-paste="s"]')?.closest('tr')||q('#stab'),on:()=>{q('#smooth').scrollIntoView({block:'start'});const a=q('#stab [data-sradd="mf"]');if(a)a.click();setMan([[K,1.02]])},b:`<p>The smoothing table has the same Manual row, with Paste…, Clear and all, plus a <b>Tail</b> cell for a manual tail factor, spread over the run-off in a loglogistic shape.</p><p>Here a tail of 1.0200 is entered, and the Final pattern takes it.</p>`},
     {t:'The chart',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{lmOpen=false;keyOnly([])},b:`<p>The chart shows the Final pattern against the unsmoothed selection, on percent developed or link ratios. The key starts with these two lines.</p><p>Clicking a key entry switches its line on or off.</p>`},
