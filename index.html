@@ -657,7 +657,8 @@ const ZS={s:null,i:null},ZP={s:null,i:null};
 function zTicks(a0,a1,per,W){const span=(a1-a0)*per,mx=W<520?5:10;let st=[1,3,6,12,24,48,96].find(x=>x>=per&&span/x<=mx)||96;const o=[];for(let mo=Math.ceil((a0*per+1e-9)/st)*st;mo<=a1*per+1e-9;mo+=st)if(mo>a0*per+1e-9)o.push(mo/per);return o}
 function vGrid(X,a0,a1,per,m,H){let g='';for(let mo=12;mo<=a1*per+1e-9;mo+=12)if(mo>=a0*per-1e-9)g+=`<line x1="${X(mo/per)}" x2="${X(mo/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)" stroke-width="1"/>`;return g}
 function niceStep(r){const t=r/5,p=10**Math.floor(Math.log10(t)),n=t/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
-function zOver(sv,k,m,W,H,X,a0,a1,per){/* clip, axis strip and pending marker */
+function zOver(sv,k,m,W,H,X,a0,a1,per,full){/* clip, axis strip and pending marker */
+  sv._zfull=full;sv._pw=W-m.l-m.r;sv.style.cursor=ZS[k]?'grab':'';
   sv._zx=px=>{const a=a0+(px-m.l)/(W-m.l-m.r)*(a1-a0);return Math.round(Math.min(a1,Math.max(a0,a)))*per};
   const pm=ZP[k];return {open:`<defs><clipPath id="clp${sv.id}"><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}"/></clipPath></defs><g clip-path="url(#clp${sv.id})">`,
     close:`</g>${pm!=null?`<line x1="${X(pm/per)}" x2="${X(pm/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 3"/>`:''}<rect class="xz" x="${m.l}" y="${H-m.b}" width="${W-m.l-m.r}" height="${m.b}" fill="transparent" style="cursor:col-resize"><title>${pm!=null?'Click to set the right-hand side':'Click to set the left-hand side of a zoom'}</title></rect>`}}
@@ -673,7 +674,7 @@ function drawA(){
   const lab=e=>e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1';
   let g='',yl='',zo;
   for(const pass of z?[0,1]:[1]){if(!pass)rec=[];else if(rec){if(rec.length){lo=Math.max(-6,Math.floor(Math.min(...rec)));hi=Math.min(1,Math.ceil(Math.max(...rec)));if(hi<=lo)lo=hi-1}rec=null}
-  g='';yl='';zo=zOver(cA,'s',m,W,H,X,xa,xb,P);
+  g='';yl='';zo=zOver(cA,'s',m,W,H,X,xa,xb,P,[P,xm*P]);
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">No data</text>`;
   for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
@@ -699,7 +700,7 @@ function drawB(){
   const Yg=p=>m.t+(yh0-p)/(yh0-yl0)*(H-m.t-m.b),Y=p=>{if(rec&&lx!=null&&lx>=xa-1e-9&&lx<=xb+1e-9&&isFinite(p))rec.push(p);lx=null;return Yg(p)};
   let g='',yl='',zo;
   for(const pass of z?[0,1]:[1]){if(!pass)rec=[];else if(rec){if(rec.length){const a=Math.min(...rec),b=Math.max(...rec),st=niceStep(Math.max(b-a,.002));yl0=Math.max(0,Math.floor(a/st)*st);yh0=Math.ceil(b/st)*st;if(yh0<=yl0)yh0=yl0+st}rec=null}
-  g='';yl='';zo=zOver(cB,'s',m,W,H,X,xa,xb,P);
+  g='';yl='';zo=zOver(cB,'s',m,W,H,X,xa,xb,P,[P,xm*P]);
   {const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">No data</text>`;
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
@@ -827,7 +828,7 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
   let g='',yl='',zo;
   for(const pass of z?[0,1]:[1]){
     if(!pass)rec=[];else if(rec){if(rec.length){const a=Math.min(...rec),b=Math.max(...rec);if(lr){lo=Math.max(-6,Math.floor(a));hi=Math.min(1,Math.ceil(b));if(hi<=lo)lo=hi-1}else{const st=niceStep(Math.max(b-a,.002));yl0=Math.max(0,Math.floor(a/st)*st);yh0=Math.ceil(b/st)*st;if(yh0<=yl0)yh0=yl0+st}}rec=null}
-    g='';yl='';zo=zOver(sv,'i',m,W,H,X,xa,xb,1);
+    g='';yl='';zo=zOver(sv,'i',m,W,H,X,xa,xb,1,[x0m,xE]);
     if(lr)for(let e=lo;e<=hi;e++){const yy=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${yy+4}" text-anchor="end">${e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1'}</text>`}
     else{const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
     if(xE>144)g+=`<rect x="${X(144)}" y="${m.t}" width="${X(xE)-X(144)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(144)+6}" y="${H-m.b-10}">No data</text>`;
@@ -984,10 +985,18 @@ function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};fo
   save();if(noRender)return;if(typed)setTimeout(()=>{render()},0);else render()}
 /* drag the final line on either chart to set manual factors */
 let cd=null;
-function zClick(sv,k,e){if(!e.target.classList||!e.target.classList.contains('xz')||!sv._zx)return;const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
+function zClick(sv,k,e){if(zPanned){zPanned=false;return}if(!e.target.classList||!e.target.classList.contains('xz')||!sv._zx)return;const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
   if(ZP[k]==null)ZP[k]=mo;else{const a=Math.min(ZP[k],mo),b=Math.max(ZP[k],mo);ZP[k]=null;if(b-a>=(k==='s'?2*P:2))ZS[k]=[a,b]}zRedraw(k)}
+/* once zoomed, click and drag on the plot (not on a point handle) pans the window */
+let zPan=null,zPanned=false,zRaf=0;
+function zDown(sv,k,e){if(!ZS[k]||e.button>0||(e.target.closest&&e.target.closest('circle.h')))return;zPan={sv,k,x:e.clientX,z:ZS[k].slice(),moved:false};}
+document.addEventListener('pointermove',e=>{if(!zPan)return;const dx=e.clientX-zPan.x;if(!zPan.moved&&Math.abs(dx)<4)return;if(!zPan.moved){zPan.moved=true;zPan.sv.style.cursor='grabbing'}
+  const {sv,k,z}=zPan,w=z[1]-z[0],[lo,hi]=sv._zfull||[z[0],z[1]],per=k==='s'?P:1;let a=z[0]-dx/(sv._pw||1)*w;a=Math.round(Math.min(hi-w,Math.max(lo,a))/per)*per;ZS[k]=[a,a+w];
+  if(!zRaf)zRaf=requestAnimationFrame(()=>{zRaf=0;zRedraw(k)})});
+document.addEventListener('pointerup',()=>{if(!zPan)return;if(zPan.moved){zPanned=true;setTimeout(()=>zPanned=false,0);zPan.sv.style.cursor='grab'}zPan=null});
 function zRedraw(k){if(k==='s'){drawA();drawB()}else drawIC();zBar(k)}
-for(const sv of [cA,cB])sv.addEventListener('click',e=>zClick(sv,'s',e));
+for(const sv of [cA,cB]){sv.addEventListener('click',e=>zClick(sv,'s',e));sv.addEventListener('pointerdown',e=>zDown(sv,'s',e))}
+$('#ibody').addEventListener('pointerdown',e=>{const sv=$('#cI');if(sv&&sv.contains(e.target))zDown(sv,'i',e)});
 $('#ibody').addEventListener('click',e=>{const sv=$('#cI');if(sv&&sv.contains(e.target))zClick(sv,'i',e)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-zr]');if(!b)return;const k=b.dataset.zr;ZS[k]=null;ZP[k]=null;zRedraw(k)});
 for(const sv of [cA,cB])sv.addEventListener('pointerdown',e=>{const h=e.target.closest('circle.h');if(!h||e.button>0)return;e.preventDefault();sv.setPointerCapture(e.pointerId);
