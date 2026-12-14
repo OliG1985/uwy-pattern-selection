@@ -14,7 +14,7 @@
    COLOUR white ground, ink, ultramarine for selections; carmine for anomalies and upward residuals
    TYPE Spectral 600 display + Inter text, tabular figures
    LAYOUT slim ultramarine band, then the full-width workbook table; charts, ultimates and log below */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#e1e3ea,#272a3d);--acc:light-dark(#1d2bd8,#6f7aff);--pos:light-dark(#c1121f,#ff6f76);--panel:light-dark(#f4f5f9,#151727);--cell:light-dark(#eceef3,#1d2032);--band:light-dark(#1d2bd8,#141a63)}
+:root{color-scheme:light dark;--cpc:light-dark(#c25a00,#ffa64d);--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#e1e3ea,#272a3d);--acc:light-dark(#1d2bd8,#6f7aff);--pos:light-dark(#c1121f,#ff6f76);--panel:light-dark(#f4f5f9,#151727);--cell:light-dark(#eceef3,#1d2032);--band:light-dark(#1d2bd8,#141a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -61,9 +61,10 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
     <label for="cls">Class <select id="cls"></select></label>
     <div class="seg" role="group" aria-label="Basis"><button id="bInc" aria-pressed="true">Incurred</button><button id="bPaid" aria-pressed="false">Paid</button><button id="bWp" aria-pressed="false">Written</button><button id="bSp" aria-pressed="false">Signed</button></div>
     <div class="seg" role="group" aria-label="Development period"><button id="fM" aria-pressed="true">Monthly</button><button id="fQ" aria-pressed="false">Quarterly</button></div>
-    <button class="ghost" id="undo" disabled>Undo</button>
+    <button class="ghost" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
     <button class="ghost" id="trBtn" type="button">Standard transitions</button>
     <button class="ghost" id="reset">Reset this class</button>
+    <button class="ghost" id="tourBtn" type="button">Give showcase tour</button>
   </div>
 </div></header>
 
@@ -104,12 +105,14 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri td.pk{cursor:pointer;color:var(--mute)}
 .tri td.pk.on{background:var(--acc);color:#fff;font-weight:600}
 .tri td.na{color:var(--line)}
+.tri td.pk.nd:not(.on){font-style:italic;opacity:.65}
 .tri tr.selr th,.tri tr.selr td{font-weight:600;border-top:2px solid var(--ink);color:var(--ink)}
 .tri tr.selr td{color:var(--acc)}
 .tri tr.selr td.fb{color:var(--pos)}
 .tri tr.res td{color:var(--mute)}
 .tri .all{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:2px 8px;margin-left:8px;cursor:pointer;color:var(--mute)}
-.tri .all:hover{color:var(--acc);border-color:var(--acc)}
+.tri .all:disabled{opacity:.4;cursor:default}.tri .all:hover:not(:disabled){color:var(--acc);border-color:var(--acc)}
+.tri td.pk input[readonly]{pointer-events:none;cursor:pointer}.tri td.pk input[readonly]:hover{box-shadow:none}.tri td.pk[data-s=man],.tri td.pk[data-f=mf]{cursor:pointer}
 .tri td.pk input{all:unset;box-sizing:border-box;width:100%;min-width:52px;height:24px;padding:0 3px;text-align:right;font:inherit;color:inherit;font-variant-numeric:tabular-nums;cursor:text;border-radius:3px}
 .tri td.pk input:not(:placeholder-shown){color:var(--ink)}.tri td.pk.on input:not(:placeholder-shown){color:#fff}
 .tri td.pk input::placeholder{color:var(--mute);opacity:.55;font-weight:400}
@@ -151,6 +154,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .note{font-size:14px;color:var(--mute);margin:6px 0 0}
 </style>
 <aside class="drawer" id="drawer" hidden aria-live="polite"></aside>
+<div id="pbox" class="pbox" role="dialog" aria-label="Paste manual factors" hidden></div>
 <style>
 .chead{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:8px}
 .seg2{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -162,9 +166,17 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .leg i.d{border-top-style:dashed;border-top-width:2px}
 .leg i.dot{width:8px;height:8px;border:0;border-radius:50%}
 .drawer input[data-fn]{width:100%;font:inherit;font-size:16px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.fig svg.hl [data-ln]:not(.hlon):not(.hit){opacity:.12!important}.fig svg.hl .ug:not(.hlon):not(.hit){opacity:.5!important}.fig svg .hit{cursor:pointer}.leg i.ud{position:relative;border-top:2px dashed;width:22px}.leg i.ud::after{content:'';position:absolute;left:8px;top:-4px;width:6px;height:6px;border-radius:50%;background:currentColor;box-sizing:border-box}.leg i.ud.h::after{background:var(--bg);border:1.5px solid currentColor}.fig svg .hlon{opacity:1!important}.hlk button:not(.hlc),.hlk label:not(.hlc){opacity:.4}.hlc{font-weight:700;color:var(--ink)!important;opacity:1!important}.leg .hlc i{border-top-width:5px!important;width:22px}.leg .hlc i.dot{transform:scale(1.5)}
+.pbox{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;width:min(460px,92vw);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:16px 18px}.pbox[hidden]{display:none}.pbox h3{margin:0 0 6px;font-size:16px}
+.pbox .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mute);padding:4px 8px;border-radius:6px}.pbox .x:hover{color:var(--ink);background:var(--panel)}.pbox{padding-top:14px}.pgw{max-height:320px;overflow:auto;border:1px solid #c8c8c8;margin:8px 0 10px}.pg{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}.pg th,.pg td{border:1px solid #d4d4d4;padding:0;height:24px}.pg thead th{position:sticky;top:0;background:color-mix(in srgb,var(--panel) 80%,#ddd);font-weight:600;padding:2px 8px;text-align:left;z-index:1}.pg td.pn{background:color-mix(in srgb,var(--panel) 80%,#ddd);color:var(--mute);text-align:center;width:34px}.pg td.pp{padding:0 8px;white-space:nowrap}.pg input{all:unset;box-sizing:border-box;width:100%;height:24px;padding:0 8px;text-align:right}.pg input:focus{box-shadow:inset 0 0 0 2px #217346;background:var(--bg)}.pbox label{display:block;font-size:14px;margin:6px 0}.pbox select{font:inherit;margin-left:6px}.pbox .pbb{display:flex;gap:8px;margin-top:10px}
+.xpw{position:absolute;top:8px;right:10px;z-index:5}.xpb{all:unset;cursor:pointer;font-size:12px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;opacity:.85}.xpb:hover{color:var(--acc);border-color:var(--acc);opacity:1}
+.xpm{position:absolute;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column;min-width:150px}.xpm button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--ink);white-space:nowrap}.xpm button:hover{background:var(--panel)}.xpm .note{margin:4px 8px;font-size:12px}
+#tour{position:fixed;inset:0;z-index:200;pointer-events:none}#tour .tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 2px var(--acc),0 0 0 9999px rgba(10,12,30,.55);transition:all .3s ease}
+#tour .tcard{position:fixed;pointer-events:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:16px 18px 14px;font-size:14.5px;line-height:1.5;transition:top .3s ease,left .3s ease}
+#tour .tcard h3{margin:2px 0 8px;font-size:18px}#tour .tcard p{margin:0 0 8px}#tour .tcard ul{margin:0 0 8px;padding-left:18px}#tour .tcard li{margin:0 0 6px}#tour .tc{font-size:12px;color:var(--mute);letter-spacing:.02em}#tour .tb{display:flex;gap:8px;align-items:center;margin-top:12px}#tour .tx{all:unset;cursor:pointer;margin-left:auto;font-size:13px;color:var(--mute)}#tour .tx:hover{color:var(--acc)}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
-.leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}
+.leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}.leg button[data-ln][aria-pressed=false]{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
 .leg button[aria-pressed=false] i,.yrs button.y[aria-pressed=false] i{opacity:.3}
 .leg button:disabled{cursor:default}
 .leg button:focus-visible,.yrs button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -177,7 +189,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .yrs .y i{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:6px}
 .yrs .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .yrs button.sc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.figbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.figbox{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
 .tri .fn{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px}
 .tri .fn.on{text-decoration-thickness:3px}
 .tri tr.sec td[style]{font-weight:400}
@@ -189,7 +201,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
     <div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div>
   </div>
   <div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
-  <div class="figbox"><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
+  <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="s" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
   <div class="zbar" id="zbS" hidden></div>
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
@@ -208,7 +220,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .tbl td.up{color:var(--pos)}
 .exlog{margin-top:14px}.exlog summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}.exlog summary span{color:var(--mute);font-weight:400}
-.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb,#stab .addb{position:sticky;left:12px;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100vw - 72px)}#stab .rh{white-space:nowrap}#stab .addb.srm{display:flex;margin-top:6px;padding:6px 0 0 12px;border-top:1px dashed var(--line)}.ns.add.on{background:color-mix(in srgb,var(--acc) 12%,var(--bg))}#tri .rl,#tri .rh{white-space:nowrap}.sh{display:none}tr.addr td{text-align:left}tr.addr th,tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
+.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb,#stab .addb{position:sticky;left:12px;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100vw - 72px)}#stab .rh{white-space:nowrap}#stab .addb.srm{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:center;margin-top:6px;padding:8px 0 2px 12px;border-top:1px dashed var(--line);white-space:normal;width:min(980px,calc(100vw - 72px))}#stab .addb.srm .ns.add{justify-self:start;margin-right:0}#stab .srd{color:var(--mute);font-size:13px;line-height:1.35}.ns.add.on{background:color-mix(in srgb,var(--acc) 12%,var(--bg))}#tri .rl,#tri .rh{white-space:nowrap}.sh{display:none}tr.addr td{text-align:left}tr.addr th,tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
 .lmore{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}.lmore[hidden]{display:none}.lmore fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.lmore legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:2px}.lmore label{display:flex;align-items:center;gap:6px;cursor:pointer}.lmore input{accent-color:var(--acc)}
 #leg button.more{border-style:solid;color:var(--acc);font-weight:600}
 #stab td.fin,#itab td.fin{box-shadow:inset 0 -3px 0 var(--sc)}
@@ -240,7 +252,7 @@ body.locked #tri,body.locked #stab{opacity:.8}
 @media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 5px}.logt thead{display:none}.logt tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.logt td{border:0;padding:2px 8px}}
 </style>
 <section class="band alt" id="interp"><div class="wrap" style="max-width:none">
-  <h2>Monthly pattern for submission</h2>
+  <h2>Monthly pattern interpolation</h2>
   <p class="lede" id="ilede" hidden></p>
   <div id="ibody"></div>
 </div></section>
@@ -356,6 +368,12 @@ const FAM={
   ip:{name:'Inverse power',x0:[3.5,1.5],f:(p,a)=>1+P*p[0]*Math.pow(a*P,-p[1]),pl:p=>`α = ${p[0].toFixed(4)} a month, β = ${p[1].toFixed(4)}, age in months`},
   ex:{name:'Exponential decay',x0:[.33,.033],f:(p,a)=>1+P*p[0]*Math.exp(-p[1]*a*P),pl:p=>`α = ${p[0].toFixed(4)} a month, β = ${p[1].toFixed(4)} a month`}
 };
+/* every curve runs to a fixed 240 months; the development the curve still has to come beyond that is added as one step at 240 months, so the cut-off never understates.
+   Growth curves: 1/G(240). Link-ratio curves: the product of the remaining factors, summed to 100 years; for the inverse power with β > 1 the rest beyond 100 years is added in closed form, with β ≤ 1 (no finite limit) it stops at 100 years */
+const HZ=240,HCAP=1200;
+const JMP={ll:(p,T)=>1+Math.pow(p[0]/(T*P),p[1]),wb:(p,T)=>1/(-Math.expm1(-Math.pow(T*P/p[0],p[1]))),
+  ex:(p,T)=>{let s=0;for(let a=T;a<T+HCAP/P*20;a++){const v=Math.log1p(P*p[0]*Math.exp(-p[1]*a*P));s+=v;if(v<1e-14)break}return Math.exp(s)},
+  ip:(p,T)=>{let s=0;const A=HCAP/P;for(let a=T;a<A;a++)s+=Math.log1p(P*p[0]*Math.pow(a*P,-p[1]));if(p[1]>1)s+=p[0]*Math.pow(HCAP,1-p[1])/(p[1]-1);return Math.exp(s)}};
 /* averaging methods: all years, or last N years (N from 2 to one less than the number of years), volume-weighted or simple; plus manual */
 const RW=id=>{if(id==='man')return{id,name:'Manual',g:'Manual',ab:'Manual'};const sim=id[0]==='s',n=+id.slice(2)||99,g=sim?'Simple average':'Volume-weighted';
   return{id,n,sim:sim?1:0,g,name:`${sim?'Simple':'Volume-weighted'}, ${n===99?'all years':'last '+n}`,ab:`${sim?'S':'VW'} ${n===99?'all':n}`}};
@@ -383,8 +401,8 @@ function fitFam(id,pts,T){
   let best=null;
   for(const m of [1,.5,2]){let r=nm(obj,F.x0.map((v,j)=>Math.log(v*(j?1:m))));r=nm(obj,r.x);if(!best||r.v<best.v)best=r}
   const p=best.x.map(Math.exp);let chi=0;for(const q of pts)chi+=((q.f-F.f(p,q.a))/q.se)**2;
-  let tail=1;for(let a=L;a<T;a++)tail*=F.f(p,a);
-  return{p,chi:pts.length>2?chi/(pts.length-2):NaN,tail,fh:a=>F.f(p,a)};
+  let tail=1;for(let a=L;a<T;a++)tail*=F.f(p,a);const J=T>L?Math.max(1,JMP[id](p,T)):1;if(isFinite(J))tail*=J;
+  return{p,chi:pts.length>2?chi/(pts.length-2):NaN,tail,fh:a=>F.f(p,a),J:isFinite(J)?J:1};
 }
 /* previous selections: made up from the data as it stood at each review date, fitted loglogistic plus a judgemental drift; built monthly, quarterly is three months' product */
 const PV=[{id:'pv0',name:'Q2 2026 selection',ab:'Q2 26',cm:137,dr:.015},{id:'pv1',name:'YE 2025 selection',ab:'YE 25',cm:131,dr:.03},{id:'pv2',name:'Q3 2025 selection',ab:'Q3 25',cm:128,dr:.04},{id:'pv3',name:'Q3 2024 selection',ab:'Q3 24',cm:116,dr:.06}];
@@ -392,24 +410,26 @@ const PVI=Object.fromEntries(PV.map(v=>[v.id,v]));
 const PC={};let inPV=false;
 function priors(){const key=S.cls+'|'+S.b;if(!PC[key]){const f0=S.f;setFreq('m');const t=TRI[S.cls].m[S.b],prem=S.b==='wp'||S.b==='sp',r=rng([...key].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%2147483646,7)+1),o={};
   inPV=true;for(const v of PV){const tt=t.map((row,i)=>row.slice(0,Math.max(0,Math.min(row.length,v.cm-i*12+1)))).filter(row=>row.length>0);
-    const st0=def(cls(),S.b),Dv=compute(tt.concat(Array.from({length:NY-tt.length},()=>[])),st0,true),F=Dv.fits.ll,cut=prem?24:12,T=prem?L:240,d=v.dr*Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
+    const st0=def(cls(),S.b),Dv=compute(tt.concat(Array.from({length:NY-tt.length},()=>[])),st0,true),F=Dv.fits.ll,cut=prem?24:12,T=240,d=v.dr*Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
     const pf=Array.from({length:K},(_,k)=>{const x=k<cut&&isFinite(Dv.emp[k])?Dv.emp[k]:F.fh(k+1);return 1+(x-1)*Math.exp(d*(1+k/K))});
     o[v.id]={m:pf,tail:1+(F.tail-1)*Math.exp(d),T}}
   inPV=false;
   setFreq(f0);PC[key]=o}
   const o=PC[key],res={};for(const id in o){const x=o[id],f=P===1?x.m:Array.from({length:K},(_,k)=>x.m[3*k+2]*x.m[3*k+3]*x.m[3*k+4]),T=x.T/P,g=T>L?Math.pow(x.tail,1/(T-L)):1;
-    res[id]={f,tail:x.tail,T,fh:a=>a<L?f[a-1]:g}}return res}
+    res[id]={f,tail:x.tail,T,J:1,fh:a=>a<L?f[a-1]:g}}return res}
 function compute(tri,st,noEx,lite){
   const n=tri.map(r=>r.length);
   const ex=(i,k)=>!noEx&&st.log.some(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*PY+k+1);
-  const f=[],sC=[],cnt=[],s2=[];
+  const f=[],sC=[],cnt=[],s2=[],cA=[];
   for(let k=0;k<K;k++){
     let a=0,b=0,m=0;for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k)){a+=tri[i][k+1];b+=tri[i][k];m++}
     f[k]=m?a/b:NaN;sC[k]=b;cnt[k]=m;
-    if(m>2){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k))r.push(Math.abs((tri[i][k+1]/tri[i][k]-f[k])*Math.sqrt(tri[i][k])));r.sort((a,b)=>a-b);const md=r.length%2?r[r.length>>1]:(r[r.length/2-1]+r[r.length/2])/2;s2[k]=(1.4826*md*m/(m-1))**2}else s2[k]=NaN;
+    /* sigma is a property of the data, not of the selection: estimated from every factor, exclusions included (the median makes it robust to outliers), so an exclusion outside the averaging period cannot move the curves through their weights */
+    let A=0,B=0,M=0;for(let i=0;i<NY;i++)if(k+1<n[i]){A+=tri[i][k+1];B+=tri[i][k];M++}const fa=M?A/B:NaN;
+    if(M>2){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i])r.push(Math.abs((tri[i][k+1]/tri[i][k]-fa)*Math.sqrt(tri[i][k])));r.sort((a,b)=>a-b);const md=r.length%2?r[r.length>>1]:(r[r.length/2-1]+r[r.length/2])/2;s2[k]=(1.4826*md*M/(M-1))**2}else s2[k]=NaN;cA[k]=M;
   }
   /* robust (median) sigma per quarter, smoothed across quarters, so one outlier cannot hide itself */
-  {let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=1;k<K;k++)if(s2[k]>0){const w=cnt[k],y=Math.log(s2[k]);sw+=w;sx+=w*k;sy+=w*y;sxx+=w*k*k;sxy+=w*k*y}
+  {let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=1;k<K;k++)if(s2[k]>0){const w=cA[k],y=Math.log(s2[k]);sw+=w;sx+=w*k;sy+=w*y;sxx+=w*k*k;sxy+=w*k*y}
    const b=(sw*sxy-sx*sy)/(sw*sxx-sx*sx),a=(sy-b*sx)/sw;for(let k=1;k<K;k++)s2[k]=Math.exp(a+b*k);if(!(s2[0]>0))s2[0]=Math.exp(a)}
   /* plain median of the link ratios across years, excluded factors left out */
   const med=[];for(let k=0;k<K;k++){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k))r.push(tri[i][k+1]/tri[i][k]);r.sort((a,b)=>a-b);const m=r.length;med[k]=m?(m%2?r[m>>1]:(r[m/2-1]+r[m/2])/2):NaN}
@@ -425,15 +445,24 @@ function compute(tri,st,noEx,lite){
     for(let j=Math.max(0,k-hw);j<=Math.min(K-1,k+hw);j++){if(!(isFinite(emp[j])&&emp[j]>0&&seE[j]>0))continue;const u=Math.abs(j-k)/(hw+1),w=(1-u*u*u)**3*emp[j]/seE[j],x=Math.log(j+1)-Math.log(k+1),y=Math.log(emp[j]);s0+=w;s1+=w*x;s2x+=w*x*x;t0+=w*y;t1+=w*x*y}
     const det=s0*s2x-s1*s1;sm[k]=s0>0?Math.exp(Math.abs(det)>1e-12*s0*s0?(s2x*t0-s1*t1)/det:t0/s0):emp[k]}
   const fits={},used=new Set([...st.fsel.filter(x=>FAM[x]),'ll']),pvs=inPV?{}:priors();
-  for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});fits[id]=fitFam(id,pts,c.T);fits[id].T=c.T}
-  const tid=st.fsel[K],tf=PVI[tid]?pvs[tid]:fits[tid]||fits.ll,fin=[],src=[];
-  for(let k=0;k<K;k++){const id=st.fsel[k];if(id==='emp'&&isFinite(emp[k])){fin[k]=emp[k];src[k]='emp'}else if(id==='sm'&&isFinite(sm[k])){fin[k]=sm[k];src[k]='sm'}else if(id==='mf'&&st.fman&&st.fman[k]>0){fin[k]=st.fman[k];src[k]='mf'}else if(PVI[id]){fin[k]=pvs[id].f[k];src[k]=id}else{const u=FAM[id]?id:FAM[tid]?tid:'ll';fin[k]=fits[u].fh(k+1);src[k]=u}}
+  for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});const TH=HZ/P;fits[id]=fitFam(id,pts,TH);fits[id].T=TH}
+  const tid=st.fsel[K],NT=tid==='emp'||tid==='sm',tf=PVI[tid]?pvs[tid]:NT?{...fits.ll,tail:1,T:L,J:1}:tid==='mf'&&st.fman&&st.fman[K]>=1?manTail(fits.ll,+st.fman[K]):fits[tid]||fits.ll,fin=[],src=[];
+  for(let k=0;k<K;k++){const id=st.fsel[k];if(id==='emp'){fin[k]=isFinite(emp[k])?emp[k]:1;src[k]='emp'}else if(id==='sm'){fin[k]=isFinite(sm[k])?sm[k]:isFinite(emp[k])?emp[k]:1;src[k]='sm'}else if(id==='mf'&&st.fman&&st.fman[k]>0){fin[k]=st.fman[k];src[k]='mf'}else if(PVI[id]){fin[k]=pvs[id].f[k];src[k]=id}else{const u=FAM[id]?id:FAM[tid]?tid:'ll';fin[k]=fits[u].fh(k+1);src[k]=u}}
   fin[K]=tf.tail;src[K]=tid;
   const cdf=[],cdfU=[];cdf[L]=cdfU[L]=tf.tail;
   for(let a=K;a>=1;a--){cdf[a]=fin[a-1]*cdf[a+1];cdfU[a]=(isFinite(emp[a-1])?emp[a-1]:tf.fh(a))*cdfU[a+1]}
   return{n,ex,f,cnt,s2,med,vals,emp,seE,fb,sm,pvs,fits,fin,src,cdf,cdfU,tail:tf.tail,tf};
 }
 
+/* a manual tail factor, spread beyond 144 months in the shape of the loglogistic tail (or evenly over ten years if that has none) */
+function manTail(base,m){if(m<=1.000001)return{...base,tail:1,T:L,J:1};const T=base.T>L?base.T:HZ/P;let lb=Math.log(base.J||1);for(let a=L;a<T;a++)lb+=Math.log(base.fh(a));
+  const k=Math.log(m),fh=lb>1e-9?(a=>a>=L&&a<T?Math.exp(Math.log(base.fh(a))*k/lb):base.fh(a)):(a=>a>=L&&a<T?Math.exp(k/(T-L)):base.fh(a)),J=lb>1e-9?Math.exp(Math.log(base.J||1)*k/lb):1;return{...base,tail:m,T,fh,J}}
+/* unsmoothed-group lines: dashes with a dot centred on each (filled with exclusions, hollow without) */
+const udl=(d,c,ex,id,nm)=>`<path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="10 6"><title>${esc(nm)}</title></path><path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 16" stroke-dashoffset="-5"/>${ex?'':`<path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 16" stroke-dashoffset="-5"/>`}`;
+/* the counterpart basis (incurred and paid, written and signed): its current final pattern, same class and frequency */
+const cpB=()=>({inc:'paid',paid:'inc',wp:'sp',sp:'wp'})[S.b];
+const cpD=()=>{try{return basisD(cpB()).d}catch(e){return null}};
+const cpTitle=()=>`Final ${({inc:'paid',paid:'incurred',wp:'signed',sp:'written'})[S.b]} pattern`;
 const KEY='uwy-pattern-selection-v4';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};
@@ -443,7 +472,7 @@ const cls=()=>CLASSES.find(c=>c.id===S.cls)||CLASSES[0];
 const cv3=m=>Math.round(m/P);
 const def=(c,b)=>({sel:Array(K).fill('vw5'),v5:1,man:Array(K).fill(null),fsel:Array.from({length:L},(_,j)=>j<(b==='wp'||b==='sp'?2:1)*PY?'emp':'ll'),cfg:Object.fromEntries(['ll','wb','ip','ex'].map(id=>[id,{from:cv3(id==='ll'||id==='wb'?6:18),to:cv3(120),T:b==='wp'||b==='sp'?L:cv3(240)}])),
   log:c.log.filter(e=>e.b===b).map((e,j)=>({...e,...(P===1?(e.scope==='cell'?{k:3*e.k+4}:{c:3*e.c+2}):{}),id:'p'+j,date:'2026-11-30'}))});
-const DESC={ll:'Loglogistic growth curve, G(t) = tʷ / (tʷ + θʷ). S-shaped with a moderately heavy tail; a common default for incurred development.',wb:'Weibull growth curve, G(t) = 1 − exp(−(t/θ)ʷ). Similar S-shape with a lighter tail than the loglogistic.',ip:'Inverse power on link ratios, f − 1 = α t^−β. Heavy tail, so the tail is sensitive to truncation.',ex:'Exponential decay on link ratios, f − 1 = α e^−βt. Light tail; tends to understate late development.'};
+const DESC={ll:'Loglogistic growth curve fitted to % developed (Clark), G(t) = tʷ / (tʷ + θʷ). Moderately heavy tail; a sensible default for incurred and longer-tail classes.',wb:'Weibull growth curve fitted to % developed (Clark), G(t) = 1 − exp(−(t/θ)ʷ). Lighter tail than the loglogistic; suits short to medium-tail classes.',ip:'Inverse power decay fitted to link ratio − 1 (Sherman), f − 1 = α t^−β. The heaviest tail, so the tail factor is very sensitive to truncation.',ex:'Exponential decay fitted to link ratio − 1, f − 1 = α e^−βt. The lightest tail: development dies off quickly, so it can understate late development.'};
 const AB={emp:'Unsm.',ll:'LL',wb:'Wbl',ip:'IP',ex:'Exp',sm:'Smth',mf:'Man.',pv0:'Q2 26',pv1:'YE 25',pv2:'Q3 25',pv3:'Q3 24'};
 const nFm=s=>s.fsel.slice(0,K).filter((x,j)=>x==='mf'&&s.fman[j]>0).length;
 const skey=()=>S.cls+'|'+S.b+(S.f==='q'?'':'|m');
@@ -492,8 +521,8 @@ function render(keepDr){
   document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.v));
   document.querySelectorAll('[data-ch]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ch===chart));
   $('#figA').hidden=chart!=='lr';$('#figB').hidden=chart!=='pct';$('#figC').hidden=!TNC();drawLeg();drawTn();
-  const p4=1/D.cdf[12/P],p12=1/D.cdf[36/P],imp=D.cdf[12/P]/D0.cdf[12/P]-1,nEx=exCount(),fl=flags(),nc=s.fsel.slice(0,K).filter((x,j)=>FAM[x]||D.src[j]==='sm').length,nm=nFm(s),tn=PVI[s.fsel[K]]?PVI[s.fsel[K]].name:s.fsel[K]==='wb'?'Weibull':FAM[s.fsel[K]].name.toLowerCase();
-  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(3)} from the ${tn}${PVI[s.fsel[K]]?'':' curve'}`}.`;
+  const p4=1/D.cdf[12/P],p12=1/D.cdf[36/P],imp=D.cdf[12/P]/D0.cdf[12/P]-1,nEx=exCount(),fl=flags(),nc=s.fsel.slice(0,K).filter((x,j)=>FAM[x]||D.src[j]==='sm').length,nm=nFm(s),tn=PVI[s.fsel[K]]?PVI[s.fsel[K]].name:s.fsel[K]==='wb'?'Weibull':FAM[s.fsel[K]]?FAM[s.fsel[K]].name.toLowerCase():'';
+  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`${s.fsel[K]==='mf'?`manual tail ${D.tail.toFixed(3)}`:`tail ${D.tail.toFixed(3)} from the ${tn}${PVI[s.fsel[K]]?'':' curve'}`}`}.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
   let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
   drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawLog();$('#trBtn').hidden=isPrem();drawInterp();drawReview();
@@ -530,9 +559,9 @@ function drawTri(){
   });
   const mt='Methods';
   h+=`</tbody>\u0001<thead><tr class="mh">${lrRow(mt)}</tr></thead><tbody>`;
-  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
+  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span>${id==='man'?`<button class="all" data-paste="tri" title="Paste a run of factors, e.g. copied from Excel">Paste…</button><button class="all" data-mclr="tri" ${s.man.some(x=>x>0)?'':'disabled'} title="Remove every manual factor">Clear</button>`:''}<button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
-      if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?(+s.man[j]).toFixed(4):''}"></td>`;
+      if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" readonly tabindex="-1" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?(+s.man[j]).toFixed(4):''}"></td>`;
       else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
     return r+trail+'</tr>'};
   const ab2=(id,lg,sh)=>s.show.includes(id)?'':`<button class="ns add" data-avadd="${id}">+ <span class="lg">${lg}</span><span class="sh">${sh}</span></button>`;
@@ -546,26 +575,29 @@ function drawTri(){
 }
 function drawStab(){
   const s=st(),ab=AB,inUse=new Set(s.fsel),vis=id=>inUse.has(id)||s.srows.includes(id)||(id==='mf'&&s.fman.some(x=>x>0));
+  const nd=(id,j,tt)=>`<td class="pk nd${s.fsel[j]===id?' on':''}" data-f="${id}" data-j="${j}" title="${tt}">1.0000</td>`,ndc=(id,j,x)=>isFinite(x)?cell(id,j,x):nd(id,j,`${qh(j)}: no data at this age, so no further development (1.0000)`),ntc=id=>nd(id,K,'No tail: treated as fully developed at 144 months');
   const cell=(id,j,x,tt)=>isFinite(x)?`<td class="pk${s.fsel[j]===id?' on':''}${id==='mf'?' mf':''}" data-f="${id}" data-j="${j}"${tt?` title="${tt}"`:''}>${x.toFixed(4)}</td>`:'<td class="na">–</td>';
   const sec=(t)=>`<tr class="sec"><th class="rh">${t}</th><td colspan="${L}"></td></tr>`;
   const fixed=id=>inUse.has(id)||(id==='mf'&&s.fman.some(x=>x>0)),xb=id=>`<button class="ns x2" data-srx="${id}" aria-label="Remove this row" ${fixed(id)?`disabled title="${inUse.has(id)?'In use':'Has manual points'}"`:''}>×</button>`;
   let h=`<thead><tr class="mh"><th class="rh">Methods</th>${Array.from({length:K},(_,k)=>`<th>${qh(k)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
   h+=sec('Data');
-  h+=`<tr><th class="rh">Unsmoothed selection<button class="all" data-fall="emp" aria-label="Use unsmoothed for every period">all</button></th>${D.emp.map((x,j)=>cell('emp',j,x)).join('')}<td class="na"></td></tr>`;
-  const fams=Object.keys(FAM).filter(vis);if(fams.length)h+=sec('Parametric distributions');
+  h+=`<tr><th class="rh">Unsmoothed selection<button class="all" data-fall="emp" aria-label="Use unsmoothed for every period">all</button></th>${D.emp.map((x,j)=>ndc('emp',j,x)).join('')}${ntc('emp')}</tr>`;
+  const fams=TORD().filter(id=>FAM[id]&&vis(id));if(fams.length)h+=sec('Parametric distributions');
   for(const id of fams){const F=D.fits[id];
     h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small>${xb(id)}<button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every period">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, 144 to ${s.cfg[id].T*P} months`)}</tr>`}
   if(vis('sm')||vis('mf'))h+=sec('Other smoothing');
-  if(vis('sm'))h+=`<tr><th class="rh"><button class="fn${famEdit==='sm'?' on':''}" data-fe="sm">Local smoother</button><small>window ${s.smw*P} months</small>${xb('sm')}<button class="all" data-fall="sm" aria-label="Use the local smoother for every period">all</button></th>${D.sm.map((x,j)=>cell('sm',j,x)).join('')}<td class="na" title="The smoother does not extrapolate: the tail comes from a curve"></td></tr>`;
-  if(vis('mf'))h+=`<tr><th class="rh">Manual<small>${nFm(s)} set</small>${xb('mf')}</th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?(+s.fman[j]).toFixed(4):''}"></td>`).join('')}<td class="na"></td></tr>`;
-  const pvv=PV.filter(v=>vis(v.id));if(pvv.length)h+=sec('Prior patterns');
+  if(vis('sm'))h+=`<tr><th class="rh"><button class="fn${famEdit==='sm'?' on':''}" data-fe="sm">Local smoother</button><small>window ${s.smw*P} months</small>${xb('sm')}<button class="all" data-fall="sm" aria-label="Use the local smoother for every period">all</button></th>${D.sm.map((x,j)=>ndc('sm',j,x)).join('')}${ntc('sm')}</tr>`;
+  if(vis('mf'))h+=`<tr><th class="rh">Manual<small>${nFm(s)} set</small>${xb('mf')}<button class="all" data-paste="s" title="Paste a run of factors, e.g. copied from Excel">Paste…</button><button class="all" data-mclr="s" ${s.fman.some(x=>x>0)?'':'disabled'} title="Remove every manual factor">Clear</button><button class="all" data-fall="mf" aria-label="Use manual for every period that has a manual factor">all</button></th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" readonly tabindex="-1" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?(+s.fman[j]).toFixed(4):''}"></td>`).join('')}<td class="pk mf${s.fsel[K]==='mf'&&s.fman[K]>=1?' on':''}" data-f="mf" data-j="${K}" title="Manual tail factor beyond 144 months"><input inputmode="decimal" readonly tabindex="-1" data-fmj="${K}" aria-label="Manual tail factor" value="${s.fman[K]>=1?(+s.fman[K]).toFixed(4):''}"></td></tr>`;
+  const pvv=TORD().filter(id=>PVI[id]&&vis(id)).map(id=>PVI[id]);if(pvv.length)h+=sec('Prior patterns');
   for(const v of pvv){const x=D.pvs[v.id];h+=`<tr><th class="rh">${v.name}<small>tail ${x.tail.toFixed(3)}</small>${xb(v.id)}<button class="all" data-fall="${v.id}" aria-label="Use the ${v.name} for every period">all</button></th>${x.f.map((y,j)=>cell(v.id,j,y)).join('')}${cell(v.id,K,x.tail,`Tail of the ${v.name}`)}</tr>`}
   const SN=id=>PVI[id]?PVI[id].name:id==='emp'?'Unsmoothed':id==='sm'?'Local smoother':id==='mf'?'Manual':FAM[id].name,SC=id=>CC[id]||(id==='emp'?'var(--ink)':id==='mf'?'var(--acc)':'var(--mute)');
-  const fo=Object.keys(FAM).filter(id=>!vis(id)).map(id=>[id,FAM[id].name]),po=PV.filter(v=>!vis(v.id)).map(v=>[v.id,v.name]);
+  const FD={ex:'Decay curve on link ratio − 1. Lightest tail. For short-tail classes such as property, or premium; also a useful low-end check.',wb:'Growth curve on % developed (Clark). Fairly light tail. For short to medium-tail classes, and paid on short-tail business.',ll:'Growth curve on % developed (Clark). Moderately heavy tail. A sensible default for incurred and longer-tail classes.',ip:'Decay curve on link ratio − 1 (Sherman). Heaviest tail. For long-tail casualty, especially paid; very sensitive to tail truncation.'},
+    PD={pv0:'Final pattern selected at the previous quarter\'s exercise.',pv1:'Final pattern selected at the year-end 2025 exercise.',pv2:'Final pattern selected a year ago, at the Q3 2025 exercise.',pv3:'Final pattern selected two years ago, at the Q3 2024 exercise.'};
+  const fo=FORD.filter(id=>!vis(id)).map(id=>[id,FAM[id].name,FD[id]]),po=PV.filter(v=>!vis(v.id)).map(v=>[v.id,v.name,PD[v.id]||'']);
   const gb=(g,n,o)=>o.length?`<button class="ns add${srMenu===g?' on':''}" data-srg="${g}" aria-expanded="${srMenu===g}">+ ${n} ▾</button>`:'',ob=id=>vis(id)?'':`<button class="ns add" data-sradd="${id}">+ ${id==='sm'?'Local smoother':'Manual'}</button>`;
   const menu=srMenu==='fam'?fo:srMenu==='pv'?po:[];
-  if(fo.length||po.length||!vis('sm')||!vis('mf'))h+=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span>${gb('fam','Parametric distributions',fo)}${ob('sm')}${ob('mf')}${gb('pv','Prior patterns',po)}</span>${menu.length?`<span class="addb srm">${menu.map(([id,n])=>`<button class="ns add" data-sradd="${id}">+ ${n}</button>`).join('')}</span>`:''}</td></tr>`;
-  h+=`<tr class="selr"><th class="rh">Final pattern<small>underline shows the source</small></th>${D.fin.map((x,j)=>{const id=D.src[j];return `<td class="fin" style="--sc:${SC(id)}" title="${j<K?qh(j):'Tail'}: ${esc(SN(id))}">${x.toFixed(4)}</td>`}).join('')}</tr>`;
+  if(fo.length||po.length||!vis('sm')||!vis('mf'))h+=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span>${gb('fam','Parametric distributions',fo)}${ob('sm')}${ob('mf')}${gb('pv','Prior patterns',po)}</span>${menu.length?`<span class="addb srm">${menu.map(([id,n,d])=>`<button class="ns add" data-sradd="${id}">+ ${n}</button><span class="srd">${d}</span>`).join('')}</span>`:''}</td></tr>`;
+  h+=`<tr class="selr"><th class="rh">Final pattern</th>${D.fin.map((x,j)=>{const id=D.src[j];return `<td class="fin" style="--sc:${SC(id)}" title="${j<K?qh(j):'Tail'}: ${esc(SN(id))}">${x.toFixed(4)}</td>`}).join('')}</tr>`;
   h+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:L},(_,j)=>`<td>${pc(1/D.cdf[j+1])}</td>`).join('')}</tr></tbody>`;
   $('#stab').innerHTML=h;
 }
@@ -593,8 +625,8 @@ function drawDrawer(){
   if(famEdit==='pv'){const s=st(),inUse=new Set(s.fsel.filter(x=>PVI[x]));p.hidden=false;
     p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Previous patterns</h3><p class="note">Final patterns selected at earlier reviews, for comparison or to carry forward. Sample data. One in use in the final pattern stays shown.</p><div class="fld"><div class="radios" style="flex-direction:column;align-items:flex-start">${PV.map(v=>`<label><input type="checkbox" data-pvshow="${v.id}" ${s.pvs.includes(v.id)?'checked':''} ${inUse.has(v.id)?'disabled':''}>${v.name}${inUse.has(v.id)?' <span class="note" style="margin:0">in use</span>':''}</label>`).join('')}</div></div>`;return}
   if(famEdit==='sm'){const s=st(),nu=s.fsel.slice(0,K).filter(x=>x==='sm').length;p.hidden=false;
-    p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Local smoother</h3><p class="note">A local linear fit of log link ratio on log age at each development period, using the unsmoothed factors within the window, weighted by a tricube kernel and by inverse variance. No curve shape is imposed. It does not extrapolate, so the tail comes from a fitted curve.</p>
-    <label class="fld" for="smw">Window: <b id="smwv">${s.smw*P} months</b><input type="range" id="smw" min="3" max="${P===1?73:25}" step="2" value="${s.smw}" style="width:100%;accent-color:var(--acc)"></label>
+    p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Local smoother</h3><p class="note">Smooths the curve locally, by averaging each factor with its neighbours. It does not extend beyond the data, so the tail comes from a fitted curve.</p>
+    <label class="fld" for="smw">Averaging window: <b id="smwv">${s.smw*P} months</b><input type="range" id="smw" min="3" max="${P===1?73:25}" step="2" value="${s.smw}" style="width:100%;accent-color:var(--acc)"></label>
     <p class="note">Narrower follows the data more closely; wider smooths more. Used for ${nu} of ${K} factors.</p>`;return}
   if(famEdit==='tr'){const t=trc();p.hidden=false;
     p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Standard transitions, ${cls().name}</h3><p class="note">Sample assumptions. Each year of account is pure BF up to the first age, pure chain ladder from the second, and a straight-line blend in between, by its age in months. BF applies the prior exercise’s loss ratio to the previous quarter’s (${PV[0].name.replace(' selection','')}) ultimate signed premium. Used for incurred and paid; premium is chain ladder only.</p>
@@ -605,7 +637,7 @@ function drawDrawer(){
   if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option value="${i+lo}"${i+lo===v?' selected':''}>${(i+lo)*P}</option>`).join('');
     p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
     <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,cv3(60),c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(cv3(24),K,c.to)}</select><span>months</span></div></div>
-    <label class="fld" for="fT">Tail truncated at<select id="fT">${[[144,'No tail (ultimate at 144 months)'],[180,'15 years (180 months)'],[240,'20 years (240 months)'],[360,'30 years (360 months)']].map(([m,t])=>[m/P,t]).map(([v,t])=>`<option value="${v}"${v===c.T?' selected':''}>${t}</option>`).join('')}</select></label>
+    <p class="note">The curve runs to 240 months; the development it still has to come after that is added as a single step at 240 months.</p>
     <p class="note">Used for ${nu} of ${L} columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
   if(!mk.size){p.hidden=true;return}
@@ -625,32 +657,39 @@ function drawDrawer(){
 const cA=$('#cA'),cB=$('#cB');
 /* chart lines: Final always on; the rest toggled from the legend, saved with the page state */
 const CC={pv0:'light-dark(#9a6b00,#e3b341)',pv1:'light-dark(#2b6f8f,#7cc4e4)',pv2:'light-dark(#7a4f8a,#c9a3d8)',pv3:'light-dark(#55703a,#a8c98a)',ll:'light-dark(#0f7d72,#4fd1c1)',wb:'light-dark(#b45f06,#f6ad55)',ip:'light-dark(#8a3ffc,#be95ff)',ex:'light-dark(#6b4f2a,#c8a97e)'};
-const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="d" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="d" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},
+const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'cp',get name(){return `Final ${({inc:'paid',paid:'incurred',wp:'signed',sp:'written'})[S.b]} pattern`},sw:'<i style="color:var(--cpc);border-top-style:dashed"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="ud" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="ud h" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},
   ...Object.keys(FAM).map(id=>({id,name:FAM[id].name,sw:`<i class="d" style="color:${CC[id]}"></i>`})),{id:'sm',name:'Local smoother',sw:'<i class="d" style="color:var(--ink);border-top-style:dotted"></i>'},...PV.map(v=>({id:v.id,name:v.name,pv:1,sw:`<i style="color:${CC[v.id]};border-top-width:2px"></i>`})),
   {id:'yr',name:'Actual by year of account',sw:'<i style="color:var(--mute)"></i>',lr:'<i class="dot" style="background:var(--mute)"></i>'},{id:'exd',name:'Excluded factors',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
-const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp','noex'],yrs:null,sch:'grey'};if(S.ln.on.includes('fin0'))S.ln.on=S.ln.on.filter(x=>x!=='fin0');if(S.ln.on.includes('one')){S.ln.on=S.ln.on.filter(x=>x!=='one');if(!S.ln.on.includes('yr'))S.ln.on.push('yr')}return S.ln};
+const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp'],key:[],k3:1,yrs:null,sch:'grey'};if(S.ln.on.includes('fin0'))S.ln.on=S.ln.on.filter(x=>x!=='fin0');if(S.ln.on.includes('one')){S.ln.on=S.ln.on.filter(x=>x!=='one');if(!S.ln.on.includes('yr'))S.ln.on.push('yr')}if(!Array.isArray(S.ln.key))S.ln.key=S.ln.on.filter(x=>!['fin','emp'].includes(x));if(!S.ln.k3){S.ln.key=S.ln.key.filter(x=>x!=='noex');S.ln.on=S.ln.on.filter(x=>x!=='noex');if(!S.ln.on.includes('emp'))S.ln.on.push('emp');S.ln.finOff=false;S.ln.k3=1}return S.ln};
+/* "More lines" decides which chips are in the key; the chips decide what is drawn */
+const inKey=id=>LDEF.includes(id)||LN().key.includes(id);
 const lon=id=>id==='fin0'?false:id==='fin'?!LN().finOff:LN().on.includes(id);
-const LDEF=['fin','emp','noex'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Data',['yr','exd']]];let lmOpen=false;
+const LDEF=['fin','emp'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Other',['cp']],['Data',['yr','exd']]];let lmOpen=false;
 /* every averaging method shown under the triangle can be plotted, with and without exclusions */
 const MCOL=['light-dark(#c2185b,#f48fb1)','light-dark(#1565c0,#90caf9)','light-dark(#2e7d32,#a5d6a7)','light-dark(#e65100,#ffb74d)','light-dark(#6a1b9a,#ce93d8)','light-dark(#00838f,#80deea)','light-dark(#5d4037,#bcaaa4)','light-dark(#827717,#dce775)'];
-const mLines=()=>ordRows(st().show).filter(r=>r.id!=='man'||st().man.some(x=>x>0)).flatMap((r,i)=>{const c=MCOL[i%MCOL.length];return [{id:`m_${r.id}_x`,row:r.id,ex:1,c,name:`${r.name}, with exclusions`,sw:`<i style="color:${c};border-top-width:2px"></i>`,lr:`<i class="dot" style="background:${c}"></i>`},{id:`m_${r.id}_n`,row:r.id,ex:0,c,name:`${r.name}, no exclusions`,sw:`<i class="d" style="color:${c}"></i>`,lr:`<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px ${c}"></i>`}]});
-const allL=()=>LINES.concat(mLines());
+const mLines=()=>ordRows(st().show).filter(r=>r.id!=='man'||st().man.some(x=>x>0)).flatMap((r,i)=>{const c=MCOL[i%MCOL.length];return [{id:`m_${r.id}_x`,row:r.id,ex:1,c,name:`${r.name}, with exclusions`,sw:`<i class="ud" style="color:${c}"></i>`},{id:`m_${r.id}_n`,row:r.id,ex:0,c,name:`${r.name}, no exclusions`,sw:`<i class="ud h" style="color:${c}"></i>`}]});
+/* key in the order of the methods table: data, parametric curves, other smoothing, prior patterns, Final, then the per-year data */
+const FORD=['ex','wb','ll','ip']; /* curves from lightest to heaviest tail */
+const TORD=()=>['emp',...FORD,'sm','mf',...PV.map(v=>v.id)]; /* the smoothing table's row order: the chart keys follow it */
+const lOrd=id=>{if(id==='fin')return -1;if(id==='cp')return -0.9;if(id==='noex')return 0.5;if(id.startsWith('m_'))return 0.7;const i=TORD().indexOf(id);return i>=0?i:id==='yr'?100:id==='exd'?101:200};
+const allL=()=>LINES.concat(mLines()).map((l,i)=>[l,i]).sort((a,b)=>lOrd(a[0].id)-lOrd(b[0].id)||a[1]-b[1]).map(x=>x[0]);
 const mOn=()=>mLines().filter(l=>lon(l.id)).map(l=>({...l,Dx:l.ex?D:D0}));
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
-const yrCol=i=>LN().sch==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
+const ycs=()=>LN().sch==='box'?(LN().col||'grey'):LN().sch;
+const yrCol=i=>ycs()==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
 function drawLeg(){
   $('#leg').hidden=TNC();if(TNC()){$('#yrs').hidden=true;return}
   $('#lmore').hidden=TNC()||!lmOpen;
-  $('#leg').innerHTML=allL().filter(l=>(!l.only||l.only===chart)&&(LDEF.includes(l.id)||lon(l.id))).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('')+`<button type="button" class="more" id="lmBtn" aria-expanded="${lmOpen}">More lines ${lmOpen?'▴':'▾'}</button>`;
-  if(lmOpen){const ML=mLines(),LI=Object.fromEntries(LINES.concat(ML).map(l=>[l.id,l]));$('#lmore').innerHTML=LGRP.map(([g,ids])=>g==='Unsmoothed'?[g,[...ids,...ML.map(l=>l.id)]]:[g,ids]).map(([g,ids])=>`<fieldset><legend>${g}</legend>${ids.filter(id=>LI[id]&&(!LI[id].only||LI[id].only===chart)).map(id=>`<label><input type="checkbox" data-lnc="${id}" ${lon(id)?'checked':''}>${LI[id].name}</label>`).join('')}</fieldset>`).join('')}
+  $('#leg').innerHTML=allL().filter(l=>(!l.only||l.only===chart)&&inKey(l.id)).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('')+`<button type="button" class="more" id="lmBtn" aria-expanded="${lmOpen}">More lines ${lmOpen?'▴':'▾'}</button>`;
+  if(lmOpen){const ML=mLines(),LI=Object.fromEntries(LINES.concat(ML).map(l=>[l.id,l]));$('#lmore').innerHTML=LGRP.map(([g,ids])=>g==='Unsmoothed'?[g,[...ids,...ML.map(l=>l.id)]]:[g,ids]).map(([g,ids])=>`<fieldset><legend>${g}</legend>${ids.slice().sort((a,b)=>lOrd(a)-lOrd(b)).filter(id=>LI[id]&&(!LI[id].only||LI[id].only===chart)).map(id=>`<label><input type="checkbox" data-lnc="${id}" ${inKey(id)?'checked':''} ${LDEF.includes(id)?'disabled title="Always in the key"':''}>${LI[id].name}</label>`).join('')}</fieldset>`).join('')}
   const y=$('#yrs');y.hidden=!lon('yr');if(y.hidden)return;
-  y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch!=='rain'}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button>`;
+  y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch==='grey'||!LN().sch}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button><button type="button" class="sc" data-sc="box" aria-pressed="${LN().sch==='box'}" title="Link ratios view: one box per development period from the selected years' factors; the percent developed view keeps the lines">Box and whisker</button>`;
 }
-$('#lmore').addEventListener('change',e=>{const id=e.target.dataset.lnc;if(!id)return;const l=LN();l.on=e.target.checked?[...new Set([...l.on,id])]:l.on.filter(x=>x!==id);save();drawLeg();chart==='lr'?drawA():drawB()});
+$('#lmore').addEventListener('change',e=>{const id=e.target.dataset.lnc;if(!id)return;const l=LN();if(e.target.checked){l.key=[...new Set([...l.key,id])];l.on=[...new Set([...l.on,id])]}else{l.key=l.key.filter(x=>x!==id);l.on=l.on.filter(x=>x!==id)}save();drawLeg();chart==='lr'?drawA():drawB()});
 $('#leg').addEventListener('click',e=>{if(e.target.closest('#lmBtn')){lmOpen=!lmOpen;drawLeg();return}const b=e.target.closest('button[data-ln]');if(!b||b.disabled)return;const l=LN(),id=b.dataset.ln;if(id==='fin'){l.finOff=!l.finOff;save();drawLeg();chart==='lr'?drawA():drawB();return}l.on=l.on.includes(id)?l.on.filter(x=>x!==id):[...l.on,id];save();drawLeg();chart==='lr'?drawA():drawB()});
 $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]'),a=e.target.closest('[data-ya]'),c=e.target.closest('[data-sc]');
   if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
-  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c)l.sch=c.dataset.sc;else return;save();drawLeg();chart==='lr'?drawA():drawB()});
+  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c){l.sch=c.dataset.sc;if(l.sch!=='box')l.col=l.sch}else return;save();drawLeg();chart==='lr'?drawA():drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
 /* x-axis zoom: click the axis strip once for the left edge, again for the right; y rescales to what is visible */
 const ZS={s:null,i:null},ZP={s:null,i:null};
@@ -663,7 +702,7 @@ function zOver(sv,k,m,W,H,X,a0,a1,per,full){/* clip, axis strip and pending mark
   const pm=ZP[k];return {open:`<defs><clipPath id="clp${sv.id}"><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}"/></clipPath></defs><g clip-path="url(#clp${sv.id})">`,
     close:`</g>${pm!=null?`<line x1="${X(pm/per)}" x2="${X(pm/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 3"/>`:''}<rect class="xz" x="${m.l}" y="${H-m.b}" width="${W-m.l-m.r}" height="${m.b}" fill="transparent" style="cursor:col-resize"><title>${pm!=null?'Click to set the right-hand side':'Click to set the left-hand side of a zoom'}</title></rect>`}}
 function zBar(k){const el=k==='s'?$('#zbS'):$('#zbI');if(!el)return;const z=ZS[k],p=ZP[k];el.hidden=!z&&p==null;
-  el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at ${p}m. Click again to set the right-hand side, or drag across the chart to zoom.</span>`:z?`<span class="note" style="margin:0">Showing ${z[0]}m to ${z[1]}m.</span>`:'')}
+  el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at month ${p}. Click again to set the right-hand side, or drag across the chart to zoom.</span>`:z?`<span class="note" style="margin:0">Showing month ${z[0]} to month ${z[1]}.</span>`:'')}
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
   const s=st(),m=mg(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
@@ -678,20 +717,27 @@ function drawA(){
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">No data</text>`;
   for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
-  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
-  for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
-  if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
+  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle data-ln="exd" cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i)&&LN().sch!=='box')g+=`<circle data-ln="y${i}" cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
+  if(lon('yr')&&LN().sch==='box'){const bw=Math.max(3,Math.min(14,(W-m.l-m.r)/(xb-xa)*.6)),q=(a,p)=>{const h=(a.length-1)*p,lo2=Math.floor(h);return a[lo2]+(a[Math.min(lo2+1,a.length-1)]-a[lo2])*(h-lo2)};
+    for(let k=0;k<K;k++){const v=[];D.n.forEach((ni,i)=>{if(k+1<ni&&yrOn(i)&&!D.ex(i,k)){const f=t[i][k+1]/t[i][k];if(isFinite(f))v.push(f)}});if(!v.length)continue;v.sort((a,b)=>a-b);
+      const q1=q(v,.25),md=q(v,.5),q3=q(v,.75),iq=q3-q1,wl=v.find(x=>x>=q1-1.5*iq),wh=[...v].reverse().find(x=>x<=q3+1.5*iq),x=X(k+1),c='var(--mute)',tt=`${qh(k)}: median ${md.toFixed(4)}, interquartile range ${q1.toFixed(4)} to ${q3.toFixed(4)}, ${v.length} years`;
+      g+=`<g data-ln="yr"><line x1="${x}" x2="${x}" y1="${Y(wh)}" y2="${Y(q3)}" stroke="${c}" stroke-width="1"/><line x1="${x}" x2="${x}" y1="${Y(q1)}" y2="${Y(wl)}" stroke="${c}" stroke-width="1"/><line x1="${x-bw/4}" x2="${x+bw/4}" y1="${Y(wh)}" y2="${Y(wh)}" stroke="${c}"/><line x1="${x-bw/4}" x2="${x+bw/4}" y1="${Y(wl)}" y2="${Y(wl)}" stroke="${c}"/>`+
+        `<rect x="${x-bw/2}" y="${Math.min(Y(q3),Y(q1))}" width="${bw}" height="${Math.max(1,Math.abs(Y(q1)-Y(q3)))}" fill="color-mix(in srgb,var(--mute) 14%,var(--bg))" stroke="${c}" stroke-width="1"><title>${tt}</title></rect><line x1="${x-bw/2}" x2="${x+bw/2}" y1="${Y(md)}" y2="${Y(md)}" stroke="var(--ink)" stroke-width="1.6"/>`+
+        v.filter(f=>f<wl||f>wh).map(f=>`<circle cx="${x}" cy="${Y(f)}" r="2" fill="none" stroke="${c}" stroke-width="1"><title>${qh(k)}: ${f.toFixed(4)}, outlier</title></circle>`).join('')+`</g>`}}
+  for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
+  if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path data-ln="sm" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   if(lon('fin0')){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D0.fin[a-1]:D0.tf.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`}
-  if(lon('noex'))D0.emp.forEach((v,k)=>{if(isFinite(v))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="6" fill="none" stroke="var(--pos)" stroke-width="1.3"/>`});
-  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id];let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(x.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
-  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;let d='';v.forEach((x,k)=>{if(Number.isFinite(x))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(x).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="1.6"${l.ex?'':' stroke-dasharray="5 3"'}><title>${esc(l.name)}</title></path>`}
+  if(lon('noex'))D0.emp.forEach((v,k)=>{if(isFinite(v))g+=`<circle class="ug" data-ln="noex" cx="${X(k+1)}" cy="${Y(v)}" r="6" fill="none" stroke="var(--pos)" stroke-width="1.3"/>`});
+  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id];let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(x.fh(a)).toFixed(1);g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
+  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;let d='';v.forEach((x,k)=>{if(Number.isFinite(x))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(x).toFixed(1)});g+=udl(d,l.c,l.ex,l.id,l.name)}
   let pf='';for(let a=1;a<xm;a++)pf+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D.fin[a-1]:D.tf.fh(a)).toFixed(1);
-  if(lon('fin'))g+=`<path d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
-  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
+  if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<Math.min(xm,C.tf.T>L?xm:L);a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?C.fin[a-1]:C.tf.fh(a)).toFixed(1);g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
+  if(lon('fin'))g+=`<path data-ln="fin" d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"><title>Final</title></path>`;
+  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<circle class="ug" data-ln="emp" cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(D.src[k]==='mf')g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
   }
   cA._iy=y=>1+10**(hi-(y-m.t)/(H-m.t-m.b)*(hi-lo));
-  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('s');
+  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cA,'s');zBar('s');
 }
 function drawB(){
   const W=cB.clientWidth,H=cB.clientHeight;if(!W||!D)return;
@@ -704,24 +750,26 @@ function drawB(){
   {const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">No data</text>`;
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
-  const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
+  const tl=[];for(let a=L+1;a<=xm;a++){let c=D.tf.J||1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}if((D.tf.J||1)>1.0000001&&xm>=T)tl.push([xm,1]);
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
   const t=tri();
   if(lon('yr'))D.n.forEach((ni,i)=>{if(!yrOn(i))return;const u=t[i][ni-1]*D.cdf[ni];let d='';for(let a=1;a<=ni;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(t[i][a-1]/u).toFixed(1);
-    g+=`<path d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;
-    if(lon('exd'))for(let k=0;k+1<ni;k++)if(D.ex(i,k))g+=`<line x1="${X(k+1)}" y1="${Y(t[i][k]/u)}" x2="${X(k+2)}" y2="${Y(t[i][k+1]/u)}" stroke="var(--pos)" stroke-width="3.5" stroke-linecap="round"><title>${Y0+i}, ${qh(k)}: excluded</title></line>`;if(ni>1&&W>=520)g+=`<text x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
-  if(lon('fin'))g+=`<path d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
-  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
-  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id],c=[];c[L]=x.tail;for(let a=K;a>=1;a--)c[a]=x.f[a-1]*c[a+1];let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<x.T;b++)q*=x.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
+    g+=`<path data-ln="y${i}" d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;
+    if(lon('exd'))for(let k=0;k+1<ni;k++)if(D.ex(i,k))g+=`<line data-ln="exd" x1="${X(k+1)}" y1="${Y(t[i][k]/u)}" x2="${X(k+2)}" y2="${Y(t[i][k+1]/u)}" stroke="var(--pos)" stroke-width="3.5" stroke-linecap="round"><title>${Y0+i}, ${qh(k)}: excluded</title></line>`;if(ni>1&&W>=520)g+=`<text data-ln="y${i}" x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
+  if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/C.cdf[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=C.tf.J||1;for(let b=a;b<C.tf.T;b++)q*=C.tf.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}if((C.tf.J||1)>1.0000001&&xm>=C.tf.T)d+='L'+X(xm).toFixed(1)+' '+Y(1).toFixed(1);g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
+  if(lon('fin'))g+=`<path data-ln="fin" d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"><title>Final</title></path>`;
+  if(lon('fin')&&(D.tf.J||1)>1.0000001&&xm>=T&&xb>=xm-1e-9){const p0=tl.length>1?tl[tl.length-2][1]:1;if(1-p0>=.0005)g+=`<text x="${X(xm)-8}" y="${Yg(p0)+18}" text-anchor="end" style="font-size:11px">${((1-p0)*100).toFixed(1)}% to come after ${xm*P}m</text>`}
+  for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=F.J||1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}if((F.J||1)>1.0000001&&xm>=T2)d+='L'+X(xm).toFixed(1)+' '+Y(1).toFixed(1);g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
+  for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id],c=[];c[L]=x.tail;for(let a=K;a>=1;a--)c[a]=x.f[a-1]*c[a+1];let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<x.T;b++)q*=x.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
   if(lon('fin0'))g+=`<path d="${path(D0.cdf)}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
-  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;const c=[];c[L]=l.Dx.tail;for(let a=K;a>=1;a--){const f=[v[a-1],l.Dx.emp[a-1],D.fin[a-1]].find(x=>Number.isFinite(x)&&x>0);c[a]=f*c[a+1]}g+=`<path d="${path(c)}" fill="none" stroke="${l.c}" stroke-width="1.6"${l.ex?'':' stroke-dasharray="5 3"'}><title>${esc(l.name)}</title></path>`}
-  if(lon('noex'))g+=`<path d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
-  if(lon('emp'))g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
-  if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
+  for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;const c=[];c[L]=l.Dx.tail;for(let a=K;a>=1;a--){const f=[v[a-1],l.Dx.emp[a-1],D.fin[a-1]].find(x=>Number.isFinite(x)&&x>0);c[a]=f*c[a+1]}g+=udl(path(c),l.c,l.ex,l.id,l.name)}
+  if(lon('noex'))g+=udl(path(D0.cdfU),'var(--pos)',0,'noex','Unsmoothed, no exclusions');
+  if(lon('emp'))g+=udl(path(D.cdfU),'var(--ink)',1,'emp','Unsmoothed, with exclusions');
+  if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path data-ln="sm" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=D.src[a-1]==='mf'||(a>1&&D.src[a-2]==='mf');if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
   }
-  cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);
-  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('s');
+  cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);cB._fy=Yg;
+  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
@@ -800,17 +848,17 @@ let ichart=null;
 const IPV=()=>{if(!S.ipv)S.ipv={ch:'pct',off:[]};return S.ipv};
 function drawInterp(){
   const q=S.f==='q',body=$('#ibody'),le=$('#ilede');
-  if(!q){le.hidden=false;le.textContent='Patterns are always submitted monthly. You are calibrating monthly, so the final pattern is submitted exactly as selected on every basis.';body.innerHTML='';ichart=null;return}
+  if(!q){le.hidden=false;le.textContent='No interpolation required: Patterns already calibrated monthly.';body.innerHTML='';ichart=null;return}
   le.hidden=true;
   const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const fx3=p=>Array.from({length:143},(_,i)=>p[i+2]/p[i+1]),P3={},F3={};for(const k in IM){P3[k]=interpM(y,k);F3[k]=fx3(P3[k])}
   const cur=imeth(S.b),PF=interpM(y,cur),FF=fx3(PF),v=IPV(),lk=RV().lock,MH=m=>`${m}→${m+1}m`,qo=i=>Math.floor(i/3);
   const leg=`<button data-il="fin" aria-pressed="${!v.off.includes('fin')}"><i style="border-color:var(--ink)"></i>Final monthly pattern</button>`+Object.entries(IM).map(([k,o])=>`<button data-il="${k}" aria-pressed="${!v.off.includes(k)}"><i style="border-color:${o.c}"></i>${o.n}</button>`).join('')+`<span style="display:inline-flex;align-items:center"><i class="dot" style="background:var(--bg);border:1.5px solid var(--ink);box-sizing:border-box"></i>Quarter-ends</span>`;
   let t=`<thead><tr class="mh"><th class="rh">Methods</th>${Array.from({length:143},(_,i)=>`<th>${MH(i+1)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
   for(const [k,o] of Object.entries(IM))t+=`<tr><th class="rh" title="${esc(o.d)}"><span class="rl">${o.n}</span><button class="all" data-iall="${k}" aria-label="Use ${esc(o.n)} for every period">all</button></th>${F3[k].map((x,i)=>`<td class="pk${cur[qo(i+1)]===k?' on':''}" data-im="${k}" data-q="${qo(i+1)}" title="${esc(o.n)}: ${MH(i+1)}, applies to months ${3*qo(i+1)} to ${3*qo(i+1)+3}">${x.toFixed(4)}</td>`).join('')}<td class="na"></td></tr>`;
-  t+=`<tr class="selr"><th class="rh">Final monthly pattern<small>underline shows the source</small></th>${FF.map((x,i)=>`<td class="fin" style="--sc:${IM[cur[qo(i+1)]].c}" title="${MH(i+1)}: ${IM[cur[qo(i+1)]].n}">${x.toFixed(4)}</td>`).join('')}<td class="fin" style="--sc:var(--ink)">${(1/PF[144]).toFixed(4)}</td></tr>`;
+  t+=`<tr class="selr"><th class="rh">Final monthly pattern</th>${FF.map((x,i)=>`<td class="fin" style="--sc:${IM[cur[qo(i+1)]].c}" title="${MH(i+1)}: ${IM[cur[qo(i+1)]].n}">${x.toFixed(4)}</td>`).join('')}<td class="fin" style="--sc:var(--ink)">${(1/PF[144]).toFixed(4)}</td></tr>`;
   t+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:144},(_,i)=>`<td>${pc(PF[i+1])}</td>`).join('')}</tr></tbody>`;
   body.innerHTML=`<div class="chead"><div class="seg2" role="group" aria-label="Chart"><button data-ich="pct" aria-pressed="${v.ch==='pct'}">Percent developed</button><button data-ich="lr" aria-pressed="${v.ch==='lr'}">Link ratios</button></div><div class="leg" role="group" aria-label="Lines on the chart">${leg}</div></div>
-    <div class="figbox"><div class="fig" style="min-height:380px"><svg id="cI" role="img" aria-label="Interpolated monthly pattern"></svg></div></div>
+    <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="i" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" style="min-height:380px"><svg id="cI" role="img" aria-label="Interpolated monthly pattern"></svg></div></div>
     <div class="zbar" id="zbI" hidden></div>
     <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="itab"${lk?' inert':''}>${t}</table></div>`;
   ichart={y,P3,F3,PF,FF};drawIC()}
@@ -836,11 +884,11 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
     for(const k of on.filter(k=>k!=='fin').concat(on.includes('fin')?['fin']:[])){let d='';const f=k==='fin';
       if(lr)for(let mo=x0m;mo<=143;mo++)d+=(mo>x0m?'L':'M')+X(mo+.5).toFixed(1)+' '+Y(G2[k][mo-1]).toFixed(1);
       else for(let mo=x0m;mo<=144;mo++)d+=(mo>x0m?'L':'M')+X(mo).toFixed(1)+' '+Y(S2[k][mo]).toFixed(1);
-      g+=`<path d="${d}" fill="none" stroke="${f?'var(--ink)':IM[k].c}" stroke-width="${f?2.8:1.5}"${f?'':' opacity=".85"'}><title>${f?'Final monthly pattern':IM[k].n}</title></path>`}
-    if(!lr){if(xE>144&&on.includes('fin')){let d='';tail.forEach(([mo,p],i)=>d+=(i?'L':'M')+X(mo).toFixed(1)+' '+Y(p).toFixed(1));g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"><title>Tail</title></path>`}
+      g+=`<path data-ln="${k}" d="${d}" fill="none" stroke="${f?'var(--ink)':IM[k].c}" stroke-width="${f?2.8:1.5}"${f?'':' opacity=".85"'}><title>${f?'Final monthly pattern':IM[k].n}</title></path>`}
+    if(!lr){if(xE>144&&on.includes('fin')){let d='';tail.forEach(([mo,p],i)=>d+=(i?'L':'M')+X(mo).toFixed(1)+' '+Y(p).toFixed(1));g+=`<path data-ln="fin" d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"><title>Tail</title></path>`}
       for(let a=1;a*3<=144;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.3"><title>${3*a}m ${pc(y[a])}</title></circle>`}
   }
-  sv.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('i')}
+  sv.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(sv,'i');zBar('i')}
 new ResizeObserver(()=>drawIC()).observe($('#interp'));
 /* select an interpolation per quarter: click a cell, shift-click or drag along a row for a run, or "all" */
 let ianc=null,idrag=null,iskip=false;
@@ -908,6 +956,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>
 $('#fM').addEventListener('click',()=>{S.f='m';setFreq('m');mk.clear();famEdit=null;save();render()});
 $('#fQ').addEventListener('click',()=>{S.f='q';setFreq('q');mk.clear();famEdit=null;save();render()});
 $('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();save();render()});
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;const t=e.target;if(t&&(t.isContentEditable||((t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&!t.readOnly&&!['checkbox','radio','button'].includes(t.type))))return;const u=$('#undo');if(u.disabled)return;e.preventDefault();u.click()});
 $('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;mk.clear();save();render()});
 document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{chart=b.dataset.ch;render()}));
 let fanchor=null;
@@ -917,7 +966,7 @@ $('#stab').addEventListener('pointerdown',e=>{if(e.button>0||e.pointerType==='to
 document.addEventListener('pointermove',e=>{if(!sdrag)return;const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest(`#stab td.pk[data-f="${sdrag.id}"]`);if(!c)return;const j=+c.dataset.j;if(j===sdrag.b)return;sdrag.b=j;
   const[x0,x1]=[Math.min(sdrag.a,j),Math.max(sdrag.a,j)];$('#stab').querySelectorAll(`td.pk[data-f="${sdrag.id}"]`).forEach(td=>td.classList.toggle('drag',+td.dataset.j>=x0&&+td.dataset.j<=x1))});
 const sEnd=e=>{if(!sdrag)return;const d=sdrag;sdrag=null;$('#stab').querySelectorAll('td.pk.drag').forEach(td=>td.classList.remove('drag'));if(e.type==='pointercancel'||d.a===d.b)return;
-  const s=st(),id=d.id,ok=x=>FAM[id]||PVI[id]?x<=K:(x<K&&(id==='mf'?s.fman[x]>0:id==='sm'?isFinite(D.sm[x]):isFinite(D.emp[x])));push();
+  const s=st(),id=d.id,ok=x=>FAM[id]||PVI[id]||id==='emp'||id==='sm'?x<=K:(x<=K&&s.fman[x]>0);push();
   for(let x=Math.min(d.a,d.b);x<=Math.max(d.a,d.b);x++)if(ok(x))s.fsel[x]=id;fanchor={id,j:d.b};sskip=true;save();render()};
 document.addEventListener('pointerup',sEnd);document.addEventListener('pointercancel',sEnd);
 $('#stab').addEventListener('click',e=>{
@@ -926,11 +975,11 @@ $('#stab').addEventListener('click',e=>{
   if(sa){push();const s=st();s.srows=[...new Set([...s.srows,sa.dataset.sradd])];srMenu=null;save();render();return}
   if(sx&&!sx.disabled){push();const s=st();s.srows=s.srows.filter(x=>x!==sx.dataset.srx);save();render();return}
   const fe=e.target.closest('[data-fe]');if(fe){famEdit=fe.dataset.fe;mk.clear();methEdit=false;drawTri();drawStab();drawDrawer();return}
-  const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<(FAM[id]||PVI[id]?L:K);j++)if(FAM[id]||PVI[id]||isFinite(id==='sm'?D.sm[j]:D.emp[j]))s.fsel[j]=id;fanchor=null;save();render();return}
+  const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<L;j++)if(id!=='mf'||s.fman[j]>0)s.fsel[j]=id;fanchor=null;save();render();return}
   if(e.target.tagName==='INPUT')return;
   if(sskip){sskip=false;return}
   const pk=e.target.closest('td.pk[data-f]');if(!pk)return;const s=st(),id=pk.dataset.f,j=+pk.dataset.j;
-  const ok=x=>FAM[id]||PVI[id]||(x<K&&(id==='mf'?s.fman[x]>0:id==='sm'?isFinite(D.sm[x]):isFinite(D.emp[x])));if(!ok(j))return;push();
+  const ok=x=>FAM[id]||PVI[id]||id==='emp'||id==='sm'||(x<=K&&s.fman[x]>0);if(!ok(j))return;push();
   if(e.shiftKey&&fanchor&&fanchor.id===id){const x0=Math.min(fanchor.j,j),x1=Math.max(fanchor.j,j);for(let x=x0;x<=x1;x++)if(ok(x))s.fsel[x]=id}else s.fsel[j]=id;
   fanchor={id,j};save();render()});
 $('#tri').addEventListener('click',e=>{
@@ -947,7 +996,7 @@ $('#tri').addEventListener('click',e=>{
 });
 /* manual factors: type over the greyed current value; Enter or Tab moves on; paste a run from Excel; clearing restores the previous method */
 let pendF=null;
-const refocus=(attr,j)=>{const n=document.querySelector(`input[${attr}="${j}"]`);if(n){n.focus({preventScroll:false});n.select()}};
+const refocus=(attr,j)=>{const n=document.querySelector(`input[${attr}="${j}"]`);if(n){n.readOnly=false;n.tabIndex=0;n.focus({preventScroll:false});n.select()}};
 const commonSel=a=>{const c={};a.forEach(x=>{if(x!=='man'&&x!=='mf')c[x]=(c[x]||0)+1});return Object.keys(c).sort((x,y)=>c[y]-c[x])[0]};
 function setTriMan(pairs){push();const s=st();s.mprev=s.mprev||{};
   for(const[j,v]of pairs){if(v>0&&v<100){if(s.sel[j]!=='man')s.mprev[j]=s.sel[j];s.man[j]=+v.toFixed(4);s.sel[j]='man'}else{s.man[j]=null;if(s.sel[j]==='man'){const p=s.mprev[j];s.sel[j]=p&&okRow(p)?p:(commonSel(s.sel)||'vw5');if(!s.show.includes(s.sel[j]))s.show.push(s.sel[j])}delete s.mprev[j]}}
@@ -955,10 +1004,39 @@ function setTriMan(pairs){push();const s=st();s.mprev=s.mprev||{};
 const afterEdit=(attr,j0)=>setTimeout(()=>{const a=document.activeElement,fj=pendF!=null?pendF:(a&&a.dataset&&a.dataset[attr==='data-mj'?'mj':'fmj']);pendF=null;render();if(fj!=null)refocus(attr,fj)},0);
 $('#tri').addEventListener('change',e=>{const j=e.target.dataset.mj;if(j==null)return;setTriMan([[+j,parseFloat(e.target.value)]]);afterEdit('data-mj')});
 for(const [tb,attr,key] of [['#tri','data-mj','mj'],['#stab','data-fmj','fmj']]){
-  $(tb).addEventListener('keydown',e=>{const j=e.target.dataset[key];if(j==null||e.key!=='Enter')return;e.preventDefault();const nj=+j+(e.shiftKey?-1:1);
+  $(tb).addEventListener('keydown',e=>{const j=e.target.dataset[key];if(j==null)return;if(e.key==='Escape'){e.target.value=e.target.defaultValue;e.target.blur();return}if(e.key!=='Enter'&&e.key!=='Tab')return;e.preventDefault();const nj=+j+(e.shiftKey?-1:1);
     if(e.target.value===e.target.defaultValue){refocus(attr,nj);return}pendF=nj;e.target.blur()});
   $(tb).addEventListener('paste',e=>{const j=e.target.dataset[key];if(j==null)return;const vs=(e.clipboardData||window.clipboardData).getData('text').trim().split(/[\s,;]+/).map(parseFloat);if(vs.length<2)return;e.preventDefault();
-    const pairs=vs.map((v,i)=>[+j+i,v]).filter(([k])=>k<K);if(key==='mj')setTriMan(pairs);else setMan(pairs,false,true);pendF=Math.min(+j+vs.length,K-1);afterEdit(attr)})}
+    const pairs=vs.map((v,i)=>[+j+i,v]).filter(([k])=>k<K||(key==='fmj'&&k===K));if(key==='mj')setTriMan(pairs);else setMan(pairs,false,true);pendF=Math.min(+j+vs.length,K-1);afterEdit(attr)})}
+document.addEventListener('focusout',e=>{const n=e.target;if(n.tagName==='INPUT'&&(n.dataset.mj!=null||n.dataset.fmj!=null)&&n.value===n.defaultValue){n.readOnly=true;n.tabIndex=-1}});
+/* manual cells: a single click selects like any method cell; a double click edits */
+let mClk=null,mSwallow=false;
+document.addEventListener('click',e=>{if(mSwallow){mSwallow=false;e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('pointerdown',e=>{if(e.button>0)return;const td=e.target.closest&&e.target.closest('td.pk[data-s="man"],td.pk[data-f="mf"]');if(!td){mClk=null;return}
+  const inp=td.querySelector('input');if(inp&&!inp.readOnly)return;const attr=td.dataset.s?'data-mj':'data-fmj',key=attr+td.dataset.j,t=performance.now();
+  if(mClk&&mClk.key===key&&t-mClk.t<450){mClk=null;mSwallow=true;e.preventDefault();e.stopPropagation();drag=null;sdrag=null;setTimeout(()=>refocus(attr,td.dataset.j),0);return}
+  mClk={key,t}},true);
+/* bulk paste of manual factors, e.g. a row or column copied from Excel */
+function pasteBox(w){const box=$('#pbox'),s=st(),cur=w==='tri'?s.man:s.fman,fmt=v=>v>0?(+v).toFixed(4):'';
+  box.innerHTML=`<button class="x" type="button" id="pbx" aria-label="Close">×</button><h3>Manual factors</h3><p class="note">Paste a column or row from Excel into any cell: it fills downwards from there. Cells can also be typed in or cleared.</p>
+  <div class="pgw"><table class="pg"><thead><tr><th></th><th>Development period</th><th>Factor</th></tr></thead><tbody>${Array.from({length:w==='s'?L:K},(_,j)=>`<tr><td class="pn">${j+1}</td><td class="pp">${j<K?qh(j):'Tail (beyond 144m)'}</td><td><input inputmode="decimal" data-pj="${j}" value="${fmt(cur[j])}" aria-label="Manual factor ${j<K?qh(j):'tail'}"></td></tr>`).join('')}</tbody></table></div>
+  <label class="pbc"><input type="checkbox" id="pbsel" checked> Select these periods as Manual</label>
+  <div class="pbb"><button class="btn pri" type="button" id="pbok">Apply</button><span class="note" id="pbn" style="margin:0"></span></div>`;
+  box.hidden=false;const ins=[...box.querySelectorAll('input[data-pj]')],first=ins.find(n=>n.value)||ins[0];first.focus();first.select();
+  const upd=()=>{const n=ins.filter(i=>i.value.trim()!==''&&(parseFloat(i.value)>0)).length,ch=ins.filter((i,j)=>i.value.trim()!==fmt(cur[j])).length;$('#pbn').textContent=`${n} set${ch?`, ${ch} changed`:''}`};upd();
+  box.querySelector('tbody').addEventListener('input',upd);
+  box.querySelector('tbody').addEventListener('paste',e=>{const j=+e.target.dataset.pj;if(!isFinite(j))return;const t=(e.clipboardData||window.clipboardData).getData('text').replace(/[\r\n]+$/,'');const vs=t.split(/\t|\r?\n|\r/);if(vs.length<2)return;e.preventDefault();
+    vs.forEach((v,i)=>{const n=ins[j+i];if(n&&v.trim()!=='')n.value=v.trim()});const last=ins[Math.min(j+vs.length-1,ins.length-1)];last.focus();upd()});
+  box.querySelector('tbody').addEventListener('keydown',e=>{const j=+e.target.dataset.pj;if(!isFinite(j))return;const d=e.key==='Enter'||e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const n=ins[j+(e.shiftKey&&e.key==='Enter'?-1:d)];if(n){n.focus();n.select()}});
+  $('#pbx').onclick=()=>{box.hidden=true};
+  $('#pbok').onclick=()=>{const pr=[];ins.forEach((n,j)=>{const t=n.value.trim();if(t===fmt(cur[j]))return;const v=parseFloat(t);pr.push([j,t===''?NaN:(v>0&&v<100&&(j<K||v>=1)?v:NaN)])});
+    if(!pr.length){box.hidden=true;return}const sel=$('#pbsel').checked;
+    if(w==='tri'){const old=s.sel.slice();setTriMan(pr);if(!sel)for(const[j]of pr)if(s.sel[j]==='man'&&old[j]!=='man'){s.sel[j]=old[j];delete s.mprev[j]}}
+    else{const old=s.fsel.slice();setMan(pr,false,true);if(!sel)for(const[j]of pr)if(s.fsel[j]==='mf'&&old[j]!=='mf'){s.fsel[j]=old[j];delete s.fprev[j]}}
+    save();box.hidden=true;render()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-paste]');if(b){e.stopPropagation();pasteBox(b.dataset.paste)}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mclr]');if(!b||b.disabled)return;e.stopPropagation();const s=st(),tri=b.dataset.mclr==='tri',v=tri?s.man:s.fman,pr=[];v.forEach((x,j)=>{if(x>0)pr.push([j,NaN])});if(!pr.length)return;if(tri){setTriMan(pr);render()}else setMan(pr)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pbox').hidden)$('#pbox').hidden=true});
 /* pointer: drag to mark factors, drag along a method row to select a run */
 let drag=null;
 const cellAt=(x,y,sel)=>{const el=document.elementFromPoint(x,y);return el&&el.closest(sel)};
@@ -981,11 +1059,73 @@ const endDrag=e=>{if(!drag)return;const d=drag;drag=null;
   pickRun(d.id,d.a,d.b,d.shift)};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 $('#stab').addEventListener('change',e=>{const j=e.target.dataset.fmj;if(j==null)return;setMan([[+j,parseFloat(e.target.value)]],false,true);afterEdit('data-fmj')});
-function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};for(const[j,v]of pairs){if(v>0&&v<100){if(s.fsel[j]!=='mf')s.fprev[j]=s.fsel[j];s.fman[j]=+v.toFixed(4);s.fsel[j]='mf'}else{s.fman[j]=null;if(s.fsel[j]==='mf')s.fsel[j]=s.fprev[j]||s.fsel[K];delete s.fprev[j]}}
+function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};for(const[j,v]of pairs){if(j===K&&!(v>=1)&&v>0)continue;if(v>0&&v<100){if(s.fsel[j]!=='mf')s.fprev[j]=s.fsel[j];s.fman[j]=+v.toFixed(4);s.fsel[j]='mf'}else{s.fman[j]=null;if(s.fsel[j]==='mf')s.fsel[j]=s.fprev[j]||(j===K||s.fsel[K]==='mf'?'ll':s.fsel[K]);delete s.fprev[j]}}
   save();if(noRender)return;if(typed)setTimeout(()=>{render()},0);else render()}
+/* click a line (or its points) to highlight it: thicker, in front, the rest faded; click it again or empty space to clear */
+const HL={s:null,i:null},HV={s:null,i:null}; /* HV: a key entry being hovered, shown over any clicked highlight */
+function hlFix(sv,k){const NS='http://www.w3.org/2000/svg',hd=sv.querySelector('circle.h'),host=hd?hd.parentNode:sv.querySelector('g[clip-path]');if(!host)return;
+  const els=[...sv.querySelectorAll('[data-ln]')];
+  if(HL[k]&&!els.some(el=>el.dataset.ln===HL[k]))HL[k]=null;
+  /* wide invisible hit areas, above the drawn lines and below the drag handles */
+  for(const el of els){if(el.tagName==='text'||el.tagName==='g')continue;const h=el.cloneNode(true);h.removeAttribute('style');h.classList.add('hit');h.setAttribute('stroke','transparent');h.removeAttribute('stroke-dasharray');h.removeAttribute('opacity');
+    if(el.tagName==='circle'){h.setAttribute('fill','transparent');h.setAttribute('r',Math.max(6,+el.getAttribute('r')+3))}else h.setAttribute('stroke-width',12);host.insertBefore(h,hd)}
+  const E=HV[k]&&els.some(el=>el.dataset.ln===HV[k])?HV[k]:HL[k];
+  sv.classList.toggle('hl',!!E);
+  if(E)for(const el of els){if(el.dataset.ln!==E)continue;el.classList.add('hlon');
+    if(el.tagName==='circle')el.setAttribute('r',+el.getAttribute('r')*1.6);else if(el.tagName!=='text'&&el.tagName!=='g')el.setAttribute('stroke-width',Math.max(3.5,(+el.getAttribute('stroke-width')||1)*2));
+    if(el.parentNode===host)host.insertBefore(el,host.querySelector('.hit')||hd)}
+  hlLeg(k)}
+function hlLeg(k){const id=HV[k]||HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
+  else{const bs=document.querySelectorAll('#ibody [data-il]');bs.forEach(b=>b.classList.toggle('hlc',!!id&&b.dataset.il===id));if(bs[0])bs[0].parentNode.classList.toggle('hlk',!!id)}}
+const hvKey=e=>{const b=e.target.closest&&e.target.closest('#leg button[data-ln],#yrs button.y[data-y],#ibody button[data-il]');if(!b||b.getAttribute('aria-pressed')!=='true')return null;return{k:b.dataset.il?'i':'s',id:b.dataset.ln||b.dataset.il||('y'+b.dataset.y)}};
+document.addEventListener('mouseover',e=>{const h=hvKey(e);if(!h)return;if(HV[h.k]===h.id)return;HV[h.k]=h.id;hlAll(h.k)});
+document.addEventListener('mouseout',e=>{const h=hvKey(e);if(!h)return;const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('button');if(to&&to===e.target.closest('button'))return;HV[h.k]=null;hlAll(h.k)});
+function hlAll(k){if(k==='s'){drawA();drawB()}else drawIC()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const k of ['s','i'])if(HL[k]){HL[k]=null;hlAll(k)}});
+/* export a chart as a report-ready PNG: fixed 16 cm-ish width (800 px drawn at 2x), light theme, title and active key; current zoom and highlight kept */
+const XW=800,XS=2;
+function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
+  let sv,redraw,title,chips=[];const nm=cls().name+', '+bn().toLowerCase();
+  if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
+    else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
+  else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern interpolation, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
+  const ow=sv.style.width;sv.style.width=XW+'px';redraw();
+  const H=Math.round(sv.getBoundingClientRect().height),cl=sv.cloneNode(true),src=[sv,...sv.querySelectorAll('*')],dst=[cl,...cl.querySelectorAll('*')];
+  const P=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','fill-opacity','stroke-opacity','font-size','font-family','font-weight','text-anchor','paint-order','visibility','display'];
+  src.forEach((el,i)=>{const cs=getComputedStyle(el);dst[i].setAttribute('style',P.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'))});
+  const lg=chips.map(b=>{const i=b.querySelector('i'),cs=i?getComputedStyle(i):null,dot=i&&i.classList.contains('dot');return{t:b.textContent.trim(),dot,ud:!!(i&&i.classList.contains('ud')),hol:!!(i&&i.classList.contains('h')),c:cs?(dot?cs.backgroundColor:cs.borderTopColor):'#000',st:cs?cs.borderTopStyle:'solid',w:cs?parseFloat(cs.borderTopWidth)||2:2,ring:dot&&cs&&cs.backgroundColor==='rgba(0, 0, 0, 0)'}});
+  const font=getComputedStyle(document.body).fontFamily;
+  sv.style.width=ow;if(oldT==null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',oldT);redraw();
+  cl.querySelectorAll('.hit,circle.h,#zband,rect.xz').forEach(n=>n.remove());cl.removeAttribute('class');
+  cl.setAttribute('xmlns','http://www.w3.org/2000/svg');cl.setAttribute('width',XW);cl.setAttribute('height',H);if(!cl.getAttribute('viewBox'))cl.setAttribute('viewBox',`0 0 ${XW} ${H}`);
+  cl.style.position='static';cl.style.background='#fff';
+  return{svg:new XMLSerializer().serializeToString(cl),H,title,lg,font}}
+async function xpPng(k){const x=xpSnap(k),pad=16,cv=document.createElement('canvas'),g=cv.getContext('2d');
+  g.font=`13px ${x.font}`;const rows=[[]];let rw=0;for(const l of x.lg){const w=28+g.measureText(l.t).width+18;if(rw+w>XW-2*pad&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push([l,rw]);rw+=w}
+  const tH=26,lH=x.lg.length?rows.length*20+6:0,top=pad+tH+lH,Ht=top+x.H+pad/2;
+  cv.width=XW*XS;cv.height=Ht*XS;g.scale(XS,XS);g.fillStyle='#fff';g.fillRect(0,0,XW,Ht);
+  g.fillStyle='#14110f';g.font=`600 15px ${x.font}`;g.textBaseline='middle';g.fillText(x.title,pad,pad+tH/2-4);
+  g.font=`13px ${x.font}`;rows.forEach((row,ri)=>row.forEach(([l,x0])=>{const y=pad+tH+ri*20+8,X0=pad+x0;g.strokeStyle=l.c;g.fillStyle=l.c;
+    if(l.ud){g.lineWidth=1.5;g.setLineDash([6,3]);g.beginPath();g.moveTo(X0,y);g.lineTo(X0+20,y);g.stroke();g.setLineDash([]);g.beginPath();g.arc(X0+10,y,3.2,0,7);if(l.hol){g.fillStyle='#fff';g.fill();g.lineWidth=1.5;g.stroke()}else g.fill()}else if(l.dot){g.beginPath();g.arc(X0+9,y,4,0,7);l.ring?(g.lineWidth=1.5,g.stroke()):g.fill()}else{g.lineWidth=Math.max(2,l.w);g.setLineDash(l.st==='dashed'?[5,3]:l.st==='dotted'?[1.5,3]:[]);g.beginPath();g.moveTo(X0,y);g.lineTo(X0+20,y);g.stroke();g.setLineDash([])}
+    g.fillStyle='#14110f';g.fillText(l.t,X0+28,y)}));
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.svg)});g.drawImage(img,0,top,XW,x.H);
+  return{cv,name:x.title.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}}
+/* inside the claude.ai viewer, files go through its downloads capability; on the live page a plain link works */
+let xpDL=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{xpDL=d}).catch(()=>{});
+const xpBlob=cv=>new Promise(ok=>cv.toBlob(ok,'image/png'));
+async function xpDo(k,how,btn){try{const{cv,name}=await xpPng(k);
+  if(how==='copy'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':xpBlob(cv)})]);btn.textContent='Copied';return}catch(e){btn.textContent='Copy blocked, downloading';how='dl'}}
+  const b=await xpBlob(cv);if(xpDL){try{await xpDL.save({filename:name+'.png',data:b})}catch(e){btn.textContent=e&&e.code==='declined'?'Cancelled':'Download not available here'}return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  catch(e){btn.textContent='Export failed';console.error(e)}}
+document.addEventListener('click',e=>{const open=document.querySelector('.xpm');const b=e.target.closest('[data-xp]');const it=e.target.closest('[data-xpd]');
+  if(it){const m=it.closest('.xpm'),k=m.dataset.k;xpDo(k,it.dataset.xpd,it).then(()=>setTimeout(()=>m.remove(),900));return}
+  if(open&&!e.target.closest('.xpm'))open.remove();
+  if(b&&!(open&&open.dataset.k===b.dataset.xp)){const m=document.createElement('div');m.className='xpm';m.dataset.k=b.dataset.xp;m.innerHTML=`<button type="button" data-xpd="dl">Download PNG</button>${window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write?'<button type="button" data-xpd="copy">Copy image</button>':''}<span class="note">Report width, current view</span>`;b.parentNode.appendChild(m)}});
 /* drag the final line on either chart to set manual factors */
 let cd=null;
-function zClick(sv,k,e){if(zPanned){zPanned=false;return}if(!sv._zx||(e.target.closest&&e.target.closest('circle.h')))return;const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
+function zClick(sv,k,e){if(zPanned){zPanned=false;return}if(!sv._zx||(e.target.closest&&e.target.closest('circle.h')))return;
+  const ln=e.target.closest&&e.target.closest('[data-ln]');if(ln){HL[k]=HL[k]===ln.dataset.ln?null:ln.dataset.ln;hlAll(k);return}
+  if(HL[k]&&ZP[k]==null){HL[k]=null;hlAll(k);return}const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
   if(ZP[k]==null)ZP[k]=mo;else{const a=Math.min(ZP[k],mo),b=Math.max(ZP[k],mo);ZP[k]=null;if(b-a>=(k==='s'?2*P:2))ZS[k]=[a,b]}zRedraw(k)}
 /* drag-to-zoom: press at one end, drag to the other and release (a point handle still drags the point) */
 let zPan=null,zPanned=false;
@@ -1005,8 +1145,8 @@ for(const sv of [cA,cB])sv.addEventListener('pointerdown',e=>{const h=e.target.c
   const k=+h.dataset.k,lab=document.createElementNS('http://www.w3.org/2000/svg','text');lab.setAttribute('style','fill:var(--acc);font-weight:600');sv.appendChild(lab);cd={sv,h,k,lab,v:null};h.classList.add('on')});
 const cdVal=(sv,k,y)=>{const r=sv._iy(y);if(sv===cA)return Math.max(1.0001,r);const a=k+1,lo=a>1?1/D.cdf[a-1]:.001,hi=Math.min(1/D.cdf[a+1],1);return Math.max(lo,Math.min(hi,r))};
 for(const sv of [cA,cB]){sv.addEventListener('pointermove',e=>{if(!cd||cd.sv!==sv)return;const y=e.clientY-sv.getBoundingClientRect().top,v=cdVal(sv,cd.k,y);cd.v=v;
-  const yy=sv===cA?y:(1-v)*(sv.clientHeight-14-30)+14;cd.h.setAttribute('cy',sv===cA?Math.max(0,y):yy);cd.lab.setAttribute('x',+cd.h.getAttribute('cx')+10);cd.lab.setAttribute('y',(sv===cA?y:yy)-10);cd.lab.textContent=sv===cA?v.toFixed(4):pc(v)});
-  const up=()=>{if(!cd||cd.sv!==sv)return;const {k,v}=cd;cd=null;if(v==null){drawA();drawB();return}
+  const yy=sv===cA?y:sv._fy(v);cd.h.setAttribute('cy',sv===cA?Math.max(0,y):yy);cd.lab.setAttribute('x',+cd.h.getAttribute('cx')+10);cd.lab.setAttribute('y',(sv===cA?y:yy)-10);cd.lab.textContent=sv===cA?v.toFixed(4):pc(v)});
+  const up=()=>{if(!cd||cd.sv!==sv)return;const {k,v}=cd;cd=null;if(v==null){HL.s=HL.s==='fin'?null:'fin';zPanned=true;setTimeout(()=>zPanned=false,0);drawA();drawB();return}
     if(sv===cA)setMan([[k,v]]);else{const a=k+1,c=1/v,pr=[[a-1,c/D.cdf[a+1]]];if(a>1)pr.push([a-2,D.cdf[a-1]/c]);setMan(pr)}};
   sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{cd=null;drawA();drawB()})}
 const dr=$('#drawer');
@@ -1016,7 +1156,7 @@ dr.addEventListener('input',e=>{if(e.target.id!=='smw')return;const s=st(),v=+e.
 let smDirty=false;
 dr.addEventListener('change',e=>{if(e.target.id==='smw')smDirty=false});
 dr.addEventListener('click',e=>{if(e.target.id==='close'){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
-dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo','fT'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;if(e.target.id==='fT')c.T=v;else{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
+dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
 dr.addEventListener('click',e=>{if(e.target.id!=='rall')return;const ids=new Set(marked().filter(([i,k])=>D.ex(i,k)).map(([i,k])=>entryFor(i,k).id));push();const s=st();s.log=s.log.filter(x=>!ids.has(x.id));save();render()});
 const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();const g=b.dataset.del;s.log=s.log.filter(x=>x.id!==g&&x.grp!==g);save();render()};
 dr.addEventListener('click',del);$('#log').addEventListener('click',del);
@@ -1033,6 +1173,77 @@ dr.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('tr
   if(!ok){el.value=el.dataset.up!=null?upr()[+el.dataset.up]:el.dataset.lr!=null?t.lr[+el.dataset.lr]:el.id==='trBf'?t.bf:t.cl;return}save();render(true)});
 dr.addEventListener('click',e=>{if(e.target.id!=='trReset')return;S.tr[S.cls]=JSON.parse(JSON.stringify(TR0[S.cls]));save();render()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(mk.size||famEdit||methEdit)){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
+/* showcase tour: a guided walk-through that drives the page, then puts the user's view and selections back */
+const TOUR=(()=>{
+  const q=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const ch=c=>{chart=c;render()};
+  const lnOn=id=>{const l=LN();if(!l.key.includes(id)&&!LDEF.includes(id))l.key.push(id);if(!l.on.includes(id))l.on.push(id)};
+  const EI=9,EK=8;
+  /* keep a tour highlight in place for the whole step, whatever the pointer or a stray click does */
+  const hold=id=>{const me=TOUR._i=(TOUR._i||0)+1;HL.s=id;render();(async()=>{for(;;){await wait(250);if(TOUR._i!==me)return;if(HL.s==null&&!HV.s){HL.s=id;hlAll('s')}}})()};
+  const keyOnly=ids=>{const l=LN();l.key=ids.filter(x=>!LDEF.includes(x));l.on=['emp',...ids.filter(x=>x!=='fin'&&x!=='emp')];l.finOff=false;HL.s=null;ch('pct')};
+  const S1=[
+    {t:'Overview',b:`<p>This tour showcases our new pattern fitting tool for use in the new reserving app. It is currently using dummy data.</p><p>Throughout the tour, you can still interact with the app to try out the features being shown.</p>`},
+    {t:'Principles',b:`<ul><li><b>Keep it simple.</b> The tool should be intuitive for any reasonably competent reserving actuary, with a focus on practicality.</li><li><b>Exclusions should be used for data anomalies</b>, such as a large loss, a bordereau catch-up or a reserving change, not for smoothing. Each one should have a "Reason" and "Detail", which are logged. Smoothing is a separate step, after the unsmoothed selection.</li><li><b>Focus on financial impact.</b> Changes show their effect on the ultimate, so that effort goes where it is material.</li></ul>`},
+    {t:'Demo controls',el:()=>q('header.top'),b:`<p>The blue band is not part of the app. It lets the demo switch between classes, bases and monthly or quarterly development.</p><p>In the real tool, the class, basis and frequency are set when a pattern selection is created or opened, and the page below relates to that one pattern. Each pattern is reviewed and submitted separately.</p>`},
+    {t:'The triangle',el:()=>q('#tw'),on:()=>{if(S.v!=='lr'){S.v='lr';render()}},b:`<p>Link ratios by year of account, shaded <b>above or below the plain column median</b>, with cells <b>beyond 3σ</b> outlined. This shows unusual factors to focus on.</p><p>The "Cumulative" and "Incremental" views carry the same shading, flags and exclusions, so a factor can be checked against the underlying amounts.</p>`},
+    {t:'Excluding a factor',el:()=>q(`#tri td[data-i="${EI}"][data-k="${EK}"]`),pad:12,on:()=>{if(S.v!=='lr'){S.v='lr';render()}mk.clear();mk.add(EI+','+EK);drawTri();drawStab();drawDrawer()},b:()=>`<p>Clicking a factor marks it and opens the drawer. Dragging marks several, and the year and development-period headers mark a whole row or column, in any of the three views.</p><p>We are going to go through an example of excluding a factor: ${Y0+EI}, ${EK+1}–${EK+2} months.</p>`},
+    {t:'Impact on the ultimate',el:()=>q('#impx'),b:()=>{const c=q('#impx tr.tot td:nth-child(3)');return `<p>The top of the drawer shows the <b>impact on the ultimate</b> of excluding the factor, in £m, for ${YN()}, ${YN1()}, ${YP()}, and in total. This uses the standard BF-to-chain-ladder transitions and the previous exercise's ultimate premiums and ELRs.</p><p>${c?`Here excluding it would change the total ultimate by <b style="white-space:nowrap">${(t=>(t[0]==='−'||t[0]==='+'?t[0]:'')+'£'+t.replace(/^[−+]/,''))(c.textContent.trim())}m</b>.`:''}</p>`}},
+    {t:'Reason and Detail',el:()=>q('#af'),on:()=>{const c=q('#cat'),n=q('#nt');if(c&&n){c.value='0';n.value='Large loss notified in the month, reserved separately (sample).';q('#drawer').dispatchEvent(new Event('input',{bubbles:true}))}},b:`<p>To exclude it, select a <b>"Reason"</b> from the list and write the <b>"Detail"</b>. Both are required: the button stays disabled until they are filled in.</p><p>The scope can be this factor alone or the whole calendar diagonal, for an event such as a system migration.</p>`},
+    {t:'Excluded',el:()=>q(`#tri td[data-i="${EI}"][data-k="${EK}"]`),pad:12,on:()=>{if(!mk.size){mk.add(EI+','+EK);drawTri();drawDrawer()}const f=q('#af');if(f)f.requestSubmit()},b:`<p><b>"Log anomaly and exclude"</b> applies it. The factor is now hatched in the triangle and drops out of the averages, so the selection and ultimates update.</p>`},
+    {t:'Logged exclusions',el:()=>q('#exlog'),on:()=>{mk.clear();drawTri();drawStab();drawDrawer();const x=q('#exlog');if(x)x.open=true},off:()=>{const x=q('#exlog');if(x)x.open=false},b:`<p>Every exclusion is listed under <b>"Logged exclusions"</b>, below the triangle, with its scope, reason, detail and date.</p>`},
+    {t:'Methods',el:()=>q('#tw2'),b:`<p>Volume-weighted or simple averages over all years or the last N years, with − and + to change N. <b>"Add a row"</b> adds a method and × removes one.</p><p>The method is selected per period by clicking, shift-clicking, dragging along a row, or with <b>"all"</b>.</p>`},
+    {t:'Bespoke patterns: the Manual row',el:()=>q('#tri [data-s="man"]')?.closest('tr')||q('#tw2'),on:()=>{const a=q('#tri [data-avadd="man"]');if(a)a.click()},b:`<p>External or benchmark patterns can be entered by hand. <b>"Add a row" → "Manual"</b> adds an empty "Manual" row.</p>`},
+    {t:'Typing factors',el:()=>q('#tri td[data-s="man"][data-j="11"]'),pad:12,on:()=>{const s=st(),j=11,v=(D.vals[s.sel[j]]||[])[j];setTriMan([[j,(v>0?v:1.05)*1.01]]);render()},b:`<p>A double click edits a cell; Tab and Enter move along the row as you type. A single click selects a cell.</p><p>A typed factor is used for that period straight away, as here at 12–13 months, and the selection and ultimates update. Clearing the cell returns the period to its previous method.</p>`},
+    {t:'Pasting from Excel',el:()=>q('#pbox'),on:()=>{pasteBox('tri');const s=st(),ins=[...q('#pbox').querySelectorAll('input[data-pj]')];for(let j=12;j<24&&j<ins.length;j++){const v=(D.vals[s.sel[j]]||[])[j];ins[j].value=((v>0?v:1.02)*1.005).toFixed(4)}ins[12].dispatchEvent(new Event('input',{bubbles:true}));ins[12].scrollIntoView({block:'center'})},off:()=>{if(TOUR._dir<0)q('#pbox').hidden=true},b:`<p><b>"Paste…"</b> opens a grid laid out like a spreadsheet column. A column copied from Excel and pasted into any cell fills downwards from there.</p><p>Here twelve factors have been pasted for 13 to 25 months. <b>"Apply"</b> sets them, and selects those periods as "Manual".</p>`},
+    {t:'Applied',el:()=>q('#tri [data-s="man"]')?.closest('tr')||q('#tw2'),on:()=>{const b=q('#pbox');if(b&&!b.hidden)q('#pbok').click()},b:`<p>The pasted factors now feed the selection for those periods.</p><p><b>"all"</b> uses the "Manual" row for every period, and <b>"Clear"</b> removes every manual factor, returning each period to its previous method.</p>`},
+    {t:'Moving on: smoothing and tail factor',el:()=>q('#smooth h2')||q('#smooth'),pad:12,on:()=>{q('#smooth').scrollIntoView({block:'start'})},b:`<p>That completes the unsmoothed selection. The tour now moves on to the <b>"Smoothing and tail factor"</b> section, where the unsmoothed selection is smoothed and the tail is set, to give the final pattern.</p>`},
+    {t:'Smoothing',el:()=>q('#stab').closest('.tw'),on:()=>{q('#smooth').scrollIntoView({block:'start'})},b:`<p>The unsmoothed selection is shown at the top as <b>"Data"</b>, followed by various choices to update the curve.</p><p>The <b>"Final pattern"</b> takes a source per period, selected by dragging along a row, or with <b>"all"</b> for every period and the tail.</p>`},
+    {t:'Parametric curves',el:()=>q('#stab .srm')||q('#stab'),on:()=>{srMenu='fam';drawStab()},off:()=>{srMenu=null;drawStab()},b:`<p>"Exponential decay", "Weibull", "Loglogistic" and "Inverse power", in order of tail weight, each with a note on when it is suitable.</p><p>Each curve is fitted to the data, and you can select which portion of the data to fit to. Every curve runs to 240 months, and the development it would still have after that is added as a single step at 240 months, so nothing is lost by truncation.</p>`},
+    {t:'Local smoother',pos:'bl',el:()=>[q('#drawer'),q('#smooth .figbox')],on:()=>{if(q('#stab [data-sradd="sm"]'))q('#stab [data-sradd="sm"]').click();famEdit='sm';keyOnly(['sm']);LN().finOff=true;ch('pct');drawDrawer();const me=TOUR._i=(TOUR._i||0)+1,sl=q('#smw');if(!sl)return;const v0=+sl.value,seq=[v0,9,15,21,29,37,29,21,15,9,5,3,5];(async()=>{for(let n=0;;n++){await wait(800);const e=q('#smw');if(TOUR._i!==me||!e)return;e.value=seq[n%seq.length];e.dispatchEvent(new Event('input',{bubbles:true}))}})()},off:()=>{TOUR._i=(TOUR._i||0)+1;LN().finOff=false;famEdit=null;drawStab();drawDrawer()},b:`<p>The "Local smoother" smooths the curve locally, by averaging each factor with its neighbours.</p><p>The slider sets how wide the averaging window is. Here you can see as it moves back and forth, and the smoothed line on the chart follows the unsmoothed curve more or less closely.</p>`},
+    {t:'Prior patterns',el:()=>q('#stab .srm')||q('#stab'),on:()=>{q('#smooth').scrollIntoView({block:'start'});srMenu='pv';drawStab()},off:()=>{srMenu=null;drawStab()},b:`<p><b>"Prior patterns"</b> adds the final patterns selected at earlier exercises, such as the previous quarter, as rows in the table. They can be compared on the chart or used directly in the "Final pattern".</p>`},
+    {t:'Manual factors in smoothing',el:()=>q('#stab [data-paste="s"]')?.closest('tr')||q('#stab'),on:()=>{q('#smooth').scrollIntoView({block:'start'});const a=q('#stab [data-sradd="mf"]');if(a)a.click()},b:`<p>The smoothing table has a similar "Manual" row to the triangle section.</p>`},
+    {t:'The chart',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{lmOpen=false;keyOnly([])},b:`<p>By default the chart shows the "Final" pattern against the "Unsmoothed selection".</p><p>You can hide lines by clicking them in the key.</p>`},
+    {t:'More lines',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;keyOnly(['noex',...mLines().slice(0,4).map(l=>l.id)])},b:`<p><b>"More lines"</b> sets which lines are in the key, by group.</p><p><b>"Unsmoothed"</b> lets you show the raw data driven patterns.</p>`},
+    {t:'More lines: curves',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;keyOnly(['ex','wb','ll','ip','sm'])},b:`<p><b>"Curves"</b> adds the parametric curves or the "Local smoother".</p>`},
+    {t:'More lines: previous patterns and other',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;keyOnly(['pv0','pv1','cp'])},b:`<p><b>"Previous patterns"</b> adds the final patterns from earlier exercises.</p><p><b>"Other"</b> adds the other basis's final pattern, here paid against incurred, as a check that paid stays behind incurred.</p>`},
+    {t:'More lines: data',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;LN().yrs=null;keyOnly(['yr'])},b:`<p>"Data" adds the actual development of each year of account.</p>`},
+    {t:'More lines: excluded factors',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;LN().yrs=null;keyOnly(['yr','exd']);const me=TOUR._i=(TOUR._i||0)+1;(async()=>{for(;;){await wait(1000);if(TOUR._i!==me)return;const l=LN();l.on=l.on.includes('exd')?l.on.filter(x=>x!=='exd'):[...l.on,'exd'];ch('pct')}})()},off:()=>{TOUR._i=(TOUR._i||0)+1;lmOpen=false},b:`<p>You can also highlight "Excluded factors".</p>`},
+    {t:'Highlighting lines',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{keyOnly(['ex','wb','ll','ip']);hold('wb')},off:()=>{TOUR._i=(TOUR._i||0)+1;HL.s=null;hlAll('s')},b:`<p>Hovering over a key entry highlights its line and fades the rest. Clicking a line on the chart highlights the line and makes its key entry bold.</p><p>Here the "Weibull" curve is highlighted.</p>`},
+    {t:'Comparing curves by eye',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{keyOnly(['ex','wb','ll','ip']);hold('ll')},off:()=>{TOUR._i=(TOUR._i||0)+1;HL.s=null;hlAll('s')},b:`<p>When a smoothing curve is highlighted, the other smoothing curves fade almost completely, but the unsmoothed lines only slightly fade. This makes it easy to judge by eye which smoothing curve fits best.</p><p>Try hovering your mouse over items in the key at the top of the graph.</p>`},
+    {t:'Zoom and export',el:()=>q('#smooth .figbox'),on:()=>{keyOnly([]);ZS.s=[3,60];zRedraw('s');setTimeout(()=>{const b=q('[data-xp="s"]');if(b&&!q('.xpm'))b.click()},450)},off:()=>{const m=q('.xpm');if(m)m.remove();ZS.s=null;ZP.s=null;zRedraw('s')},b:`<p>Dragging across the chart zooms in, and the y-axis rescales.</p><p>Each chart has an <b>"Export"</b> button. It saves the chart as shown, including zoom, highlighting, key and title. It is automatically resized to be perfect to paste into a word document or slide.</p>`},
+    {t:'Link ratios: actual factors',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{const l=LN();lnOn('yr');l.sch='rain';ch('lr')},b:`<p>On the link ratio chart, <b>"Actual by year of account"</b> shows every year's factors as dots, in "Grey" or, as here, "Rainbow" from oldest to newest.</p><p>This shows how the selection compares with the individual factors, and whether recent years differ from older ones.</p>`},
+    {t:'Link ratios: box and whisker',el:()=>q('#smooth .figbox'),on:()=>{const l=LN();TOUR._sch=l.sch;lnOn('yr');l.sch='box';ch('lr')},off:()=>{const l=LN();l.sch=TOUR._sch||'grey';l.on=l.on.filter(x=>x!=='yr');l.key=l.key.filter(x=>x!=='yr')},b:`<p>The same factors can be shown as "Box and whisker" instead.</p>`},
+    {t:'Adjusting on the chart',el:()=>q('#smooth .figbox'),on:()=>{ch('pct');const j=Math.round(24/P)-1,f0=D.fin[j],me=TOUR._i=(TOUR._i||0)+1;if(!(f0>0))return;(async()=>{for(const m of [1.01,1.02,1.03,1.04]){await wait(700);if(TOUR._i!==me)return;setMan([[j,f0*m]])}})()},off:()=>{TOUR._i=(TOUR._i||0)+1},b:`<p>The "Final" line can be dragged on either chart to manually adjust factors. Here the point at 24 months is moved up.</p><p>A dragged point becomes a manual factor in the smoothing table, and can be undone with Ctrl+Z.</p>`},
+    {t:'Actual vs expected',el:()=>q('#figC'),on:()=>{ch('ave')},b:`<p>Emergence over the last eight calendar quarters, back-tested against the new pattern, by year of account. This shows whether the pattern would have given reasonable expected claims amounts.</p>`},
+    {t:'Analysis of change',el:()=>q('#figC'),on:()=>{ch('aoc')},b:`<p>Shows the impact of the change in pattern on ultimate claims, relative to the previous pattern.</p>`},
+    {t:'Monthly pattern interpolation',el:()=>q('#interp'),on:()=>{ch('pct');if(S.f!=='q')q('#fQ').click()},b:`<p>Patterns are submitted monthly. When calibrating quarterly, the interpolation is selected per quarter ("Straight line", "Constant monthly link ratio" or "Monotone cubic (PCHIP)") in the same way as the smoothing table, with its own chart.</p>`},
+    {t:'Review and submit',el:()=>q('#review'),b:`<p>Each basis is reviewed and submitted separately, with four checks to stop silly errors: paid faster than incurred, signed faster than written, no pattern above 100%, and no patterns decreasing. Each warning is accepted with a comment. The basis is then submitted for review.</p><p>End of tour.</p>`}
+  ];
+  let i=-1,snap=null,box,spot,card;
+  function build(){box=document.createElement('div');box.id='tour';box.innerHTML='<div class="tspot"></div><div class="tcard" role="dialog" aria-live="polite"></div>';document.body.appendChild(box);spot=box.firstChild;card=box.lastChild;
+    card.addEventListener('click',e=>{const b=e.target.closest('[data-tn]');if(!b)return;const d=b.dataset.tn;d==='x'?end():go(i+(+d))});
+    addEventListener('resize',place);addEventListener('scroll',place,true)}
+  function rectOf(st){const e=st.el&&st.el();if(!e)return null;const es=(Array.isArray(e)?e:[e]).filter(Boolean);if(!es.length)return null;const rs=es.map(x=>x.getBoundingClientRect()).filter(r=>r.width||r.height);if(!rs.length)return null;
+    const p=st.pad||8;return{l:Math.max(4,Math.min(...rs.map(r=>r.left))-p),t:Math.min(...rs.map(r=>r.top))-p,r:Math.min(innerWidth-4,Math.max(...rs.map(r=>r.right))+p),b:Math.max(...rs.map(r=>r.bottom))+p}}
+  function place(){if(i<0||!box)return;const st=S1[i],r=rectOf(st),vw=innerWidth,vh=innerHeight,cw=Math.min(440,vw-24);card.style.width=cw+'px';
+    if(!r){spot.style.cssText='left:50%;top:50%;width:0;height:0';card.style.left=(vw-cw)/2+'px';card.style.top=Math.max(12,(vh-card.offsetHeight)/2)+'px';return}
+    const t=Math.max(r.t,-4),b=Math.min(r.b,vh+4);spot.style.cssText=`left:${r.l}px;top:${t}px;width:${r.r-r.l}px;height:${Math.max(0,b-t)}px`;
+    const ch2=card.offsetHeight;let top=b+12<=vh-ch2-12?b+12:t-ch2-12>=12?t-ch2-12:null,left=Math.min(Math.max(12,r.l),vw-cw-12);
+    if(top==null){top=Math.max(12,vh-ch2-16);left=r.r+12+cw<=vw?r.r+12:r.l-cw-12>=12?r.l-cw-12:vw-cw-16}
+    if(st.pos==='bl'){left=16;top=Math.max(12,vh-ch2-16)}
+    card.style.left=left+'px';card.style.top=top+'px'}
+  async function go(n){if(n<0||n>=S1.length)return;TOUR._dir=n-i;if(i>=0&&S1[i].off)S1[i].off();i=n;const st=S1[i];if(st.on)st.on();await wait(120);
+    const e=st.el&&st.el(),f=Array.isArray(e)?e[0]:e;if(f){const r=f.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-40)f.scrollIntoView({block:r.height>innerHeight*.6?'start':'center'})}
+    card.innerHTML=`<div class="tc">${i+1} of ${S1.length}</div><h3>${st.t}</h3>${typeof st.b==='function'?st.b():st.b}<div class="tb"><button class="btn" type="button" data-tn="-1" ${i?'':'disabled'}>Back</button><button class="btn pri" type="button" data-tn="${i<S1.length-1?1:'x'}">${i<S1.length-1?'Next':'Finish'}</button><button class="tx" type="button" data-tn="x">Exit tour</button></div>`;
+    await wait(250);place();setTimeout(place,350);card.querySelector('.pri').focus()}
+  function start(){if(box)return;snap={S:JSON.stringify(S),chart,h:hist.length,ud:$('#undo').disabled};TOUR._f=S.f;S.cls='pdf';S.b='inc';S.v='lr';if(S.f==='q'){S.f='m';setFreq('m')}S.m[skey()]=def(cls(),S.b);mk.clear();famEdit=null;render();build();i=-1;go(0)}
+  function end(){if(!box)return;if(i>=0&&S1[i].off)S1[i].off();box.remove();box=null;removeEventListener('resize',place);removeEventListener('scroll',place,true);
+    const p=q('#pbox');if(p)p.hidden=true;const m=q('.xpm');if(m)m.remove();
+    S=JSON.parse(snap.S);setFreq(S.f);chart=snap.chart;hist.length=snap.h;$('#undo').disabled=snap.ud;mk.clear();srMenu=null;famEdit=null;methEdit=false;HL.s=HL.i=HV.s=HV.i=null;ZS.s=ZS.i=null;ZP.s=ZP.i=null;lmOpen=false;save();render();i=-1;scrollTo({top:0})}
+  document.addEventListener('keydown',e=>{if(!box)return;if(e.key==='Escape'){e.stopImmediatePropagation();end()}else if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1)},true);
+  return{start,end,steps:S1}})();
+$('#tourBtn').addEventListener('click',()=>TOUR.start());
 render();
 }
 </script>
