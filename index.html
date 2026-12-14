@@ -209,7 +209,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 #cI{width:100%;height:100%;display:block}#cI text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
 .wt input[data-wc]{width:100%;min-width:180px;font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .wt input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}.wt td.k{font-weight:600;white-space:nowrap}.wt .btn{min-height:32px;padding:0 10px;font-size:14px}
-.wt tr.opt td.k::after{content:' (optional)';font-weight:400;color:var(--mute);font-size:13px}
+.wt td.dt{white-space:nowrap}@media(max-width:600px){.wt td.dt{white-space:normal}}
 #lockb{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#lockb[hidden]{display:none}#lockb .ghost{min-height:34px}
 body.locked #tri,body.locked #stab{opacity:.8}
 .uh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.uh .fn{font-size:14px}
@@ -237,7 +237,7 @@ body.locked #tri,body.locked #stab{opacity:.8}
   <p class="lede" id="ilede" hidden></p>
   <div id="ibody"></div>
 </div></section>
-<section class="band" id="review"><div class="wrap">
+<section class="band" id="review"><div class="wrap" style="max-width:none">
   <h2>Review and submit</h2>
   <div class="scroll boxw"><table class="logt wt"><thead><tr><th>Check</th><th>Basis</th><th>Detail</th><th>Accept</th><th>Comment</th></tr></thead><tbody id="wtb"></tbody></table></div>
   <div class="acts" style="margin-top:16px;align-items:center;gap:14px"><button class="btn pri" id="submit" type="button">Submit for review</button><span class="note" id="subnote" style="margin:0"></span></div>
@@ -809,28 +809,21 @@ const spans=(ag,u=P)=>{const r=[];for(const a of ag){const l=r[r.length-1];if(l&
 function warnings(){
   const out=[],B={};for(const b of ['inc','paid','wp','sp']){B[b]=basisD(b);B[b].M=monthlyOf(B[b].d,b)}const pd=(b,mo)=>B[b].M.p[mo];
   const faster=(f,sl,id,t)=>{const ag=[];let mx=0,am=0;for(let a=1;a<=LM;a++){const g=pd(f,a)-pd(sl,a);if(g>5e-4){ag.push(a);if(g>mx){mx=g;am=a}}}
-    if(ag.length)out.push({id:id+'|'+f,b:f,t,d:`${BNM[f]} % developed is ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag,1)}). Largest gap ${(mx*100).toFixed(1)} points at ${am} months: ${pc(pd(f,am))} against ${pc(pd(sl,am))}.`})};
+    if(ag.length)out.push({id:id+'|'+f,b:f,t,d:`Ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag,1)}); largest gap ${(mx*100).toFixed(1)} points at ${am}m (${pc(pd(f,am))} against ${pc(pd(sl,am))}).`})};
   faster('paid','inc','pvi','Paid faster than incurred');faster('sp','wp','svw','Signed faster than written');
   for(const b of ['inc','paid','wp','sp']){const d=B[b].d,sb=B[b].s,M=B[b].M;
-    if(M.q&&!ipick(b))out.push({id:'ip|'+b,b,t:'Monthly interpolation not chosen',d:'Calibrated quarterly and no interpolation method selected; straight line will be submitted.'});
     const hi=[];let pk=0;for(let a=1;a<=LM;a++)if(M.p[a]>1+1e-9){hi.push(a);pk=Math.max(pk,M.p[a])}
     if(hi.length)out.push({id:'gt100|'+b,b,t:'Pattern above 100%',d:`% developed exceeds 100% at ${hi.length} age${hi.length>1?'s':''} (${spans(hi,1)}), peaking at ${pc(pk)}.`});
     const dn=[];let lo=Infinity;for(let j=0;j<M.f.length;j++)if(M.f[j]<1-1e-9){dn.push(j+2);lo=Math.min(lo,M.f[j])}const tl=M.tail<1-1e-9;
     if(dn.length||tl)out.push({id:'dec|'+b,b,t:'Pattern decreasing',d:(dn.length?`${dn.length} monthly factor${dn.length>1?'s':''} below 1, so % developed falls (to ${spans(dn,1)}); lowest ${lo.toFixed(4)}.`:'')+(tl?` Tail ${M.tail.toFixed(4)} is below 1.`:'')});
-    const t=TRI[S.cls][S.f][b];let nf=0;d.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++)if(!d.ex(i,k)){const m=isFinite(d.med[k])?d.med[k]:d.emp[k],r=(t[i][k+1]/t[i][k]-m)*Math.sqrt(t[i][k]/d.s2[k]);if(Math.abs(r)>=3)nf++}});
-    if(nf)out.push({id:'sig|'+b,b,t:'Unexplained factors beyond 3σ',opt:1,d:`${nf} factor${nf>1?'s':''} beyond 3σ of their column median kept in the data with no logged cause.`});
-    if(d.tail>1.05)out.push({id:'tail|'+b,b,t:'Large tail',opt:1,d:`Tail ${d.tail.toFixed(4)} adds more than 5% beyond 144 months.`});
-    const b0=S.b;S.b=b;let R;try{R=tornado(d,'pv0')}finally{S.b=b0}
-    const grp=[[YN(),[NY-1]],[YN1(),[NY-2]],[YP(),Array.from({length:NY-2},(_,i)=>i)],['Total',Array.from({length:NY},(_,i)=>i)]].map(([n,ix])=>{const u0=ix.reduce((z,i)=>z+R[i].U0,0),u1=ix.reduce((z,i)=>z+R[i].U1,0);return{n,u0,u1,c:u1/u0-1}});
-    const big=grp.filter(x=>x.n==='Total'?Math.abs(x.c)>.05:Math.abs(x.c)>.1);
-    if(big.length)out.push({id:'chg|'+b,b,t:'Large change from previous ultimate',opt:1,d:`Against the ${PV[0].name.replace(' selection','')} exercise: ${big.map(x=>`${x.n} ${fm(x.u0)} → ${fm(x.u1)} (${x.c>=0?'+':'−'}${Math.abs(x.c*100).toFixed(1)}%)`).join('; ')}. Thresholds 5% in total, 10% for ${YN()}, ${YN1()} or ${YP()}.`})}
-  return out.filter(w=>!w.opt).concat(out.filter(w=>w.opt))}
+  }
+  return out}
 let WL=[];
 function drawReview(){
   const rv=RV(),lk=!!rv.lock;WL=warnings();
   document.body.classList.toggle('locked',lk);for(const x of ['#tri','#stab','#cA','#cB'])$(x).inert=lk;$('#reset').disabled=lk;if(lk)$('#undo').disabled=true;
   const lb=$('#lockb');lb.hidden=!lk;if(lk)lb.innerHTML=`<span><b>Submitted for review</b> ${esc(rv.lock.date)}. ${esc(cls().name)} is locked.</span><button class="ghost" id="reopen" type="button">Reopen</button>`;
-  $('#wtb').innerHTML=WL.length?WL.map(w=>{const a=rv.ack[w.id]||{};return `<tr class="${w.opt?'opt':''}"><td class="k">${esc(w.t)}</td><td><button class="btn" type="button" data-gob="${w.b}">${BNM[w.b]}</button></td><td>${esc(w.d)}</td><td><input type="checkbox" data-ack="${esc(w.id)}" aria-label="Accept: ${esc(w.t)}, ${BNM[w.b]}" ${a.ok?'checked':''} ${lk?'disabled':''}></td><td><input data-wc="${esc(w.id)}" placeholder="Why it is acceptable" aria-label="Comment: ${esc(w.t)}, ${BNM[w.b]}" value="${esc(a.c||'')}" ${lk?'disabled':''}></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">No warnings on any basis.</td></tr>`;
+  $('#wtb').innerHTML=WL.length?WL.map(w=>{const a=rv.ack[w.id]||{};return `<tr class="${w.opt?'opt':''}"><td class="k">${esc(w.t)}</td><td><button class="btn" type="button" data-gob="${w.b}">${BNM[w.b]}</button></td><td class="dt">${esc(w.d)}</td><td><input type="checkbox" data-ack="${esc(w.id)}" aria-label="Accept: ${esc(w.t)}, ${BNM[w.b]}" ${a.ok?'checked':''} ${lk?'disabled':''}></td><td><input data-wc="${esc(w.id)}" placeholder="Why it is acceptable" aria-label="Comment: ${esc(w.t)}, ${BNM[w.b]}" value="${esc(a.c||'')}" ${lk?'disabled':''}></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">No warnings on any basis.</td></tr>`;
   subState();
   $('#sublog').innerHTML=rv.subs.length?rv.subs.map(x=>`<li><b>${esc(x.t)}</b> ${esc(x.date)}${x.f?`, ${x.f==='q'?`calibrated quarterly, submitted monthly (${x.monthly?['inc','paid','wp','sp'].map(b=>`${BNM[b].toLowerCase()} ${x.monthly[b].method==='lin'?'straight line':x.monthly[b].method==='geo'?'constant link':x.monthly[b].method==='pc'?'monotone cubic':x.monthly[b].method}`).join(', '):'straight line'})`:'monthly'}`:''}${x.w?`, ${x.w.length} warning${x.w.length===1?'':'s'} accepted${x.w.length?': '+x.w.map(w=>`${w.t} (${BNM[w.b].toLowerCase()}): “${w.c}”`).join('; '):''}`:''}.</li>`).join(''):'<li>Not yet submitted.</li>'}
 function subState(){const rv=RV(),lk=!!rv.lock,left=WL.filter(w=>{const a=rv.ack[w.id];return !(a&&a.ok&&(a.c||'').trim().length>=3)}).length;
