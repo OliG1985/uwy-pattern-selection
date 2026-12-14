@@ -173,6 +173,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .xpm{position:absolute;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column;min-width:150px}.xpm button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--ink);white-space:nowrap}.xpm button:hover{background:var(--panel)}.xpm .note{margin:4px 8px;font-size:12px}
 #tour{position:fixed;inset:0;z-index:200;pointer-events:none}#tour .tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 2px var(--acc),0 0 0 9999px rgba(10,12,30,.55);transition:all .3s ease}
 #tour .tcard{position:fixed;pointer-events:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:16px 18px 14px;font-size:14.5px;line-height:1.5;transition:top .3s ease,left .3s ease}
+#tourAsk{position:fixed;inset:0;z-index:210;background:rgba(10,12,30,.55);display:flex;align-items:center;justify-content:center}#tourAsk .tcard{position:static;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 20px 16px;font-size:14.5px;line-height:1.5}#tourAsk h3{margin:2px 0 8px;font-size:19px}#tourAsk p{margin:0 0 10px}#tourAsk .tan{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}#tourAsk .tb{display:flex;gap:8px;margin-top:14px}
 #tour .tcard h3{margin:2px 0 8px;font-size:18px}#tour .tcard p{margin:0 0 8px}#tour .tcard ul{margin:0 0 8px;padding-left:18px}#tour .tcard li{margin:0 0 6px}#tour .tc{font-size:12px;color:var(--mute);letter-spacing:.02em}#tour .tb{display:flex;gap:8px;align-items:center;margin-top:12px}#tour .tx{all:unset;cursor:pointer;margin-left:auto;font-size:13px;color:var(--mute)}#tour .tx:hover{color:var(--acc)}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
@@ -1244,6 +1245,12 @@ const TOUR=(()=>{
   document.addEventListener('keydown',e=>{if(!box)return;if(e.key==='Escape'){e.stopImmediatePropagation();end()}else if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1)},true);
   return{start,end,steps:S1}})();
 $('#tourBtn').addEventListener('click',()=>TOUR.start());
+/* on opening, offer the showcase tour (unless the visitor asked not to be asked again) */
+(()=>{const NK='uwy-pattern-selection-tour-offer';let off=false;try{off=localStorage.getItem(NK)==='off'}catch(e){}if(off)return;
+  const w=document.createElement('div');w.id='tourAsk';w.innerHTML=`<div class="tcard" role="dialog" aria-modal="true" aria-labelledby="taH"><h3 id="taH">Would you like the showcase tour?</h3><p>A guided walk through the pattern selection tool, about ten minutes. You can leave it at any time, and your selections are put back when it ends.</p><label class="tan"><input type="checkbox" id="taNo"> Don't ask again</label><div class="tb"><button class="btn pri" type="button" id="taGo">Start the tour</button><button class="btn" type="button" id="taSkip">No thanks</button></div></div>`;
+  document.body.appendChild(w);const close=()=>{try{if(w.querySelector('#taNo').checked)localStorage.setItem(NK,'off')}catch(e){}w.remove()};
+  w.querySelector('#taGo').onclick=()=>{close();TOUR.start()};w.querySelector('#taSkip').onclick=close;
+  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});w.querySelector('#taGo').focus()})();
 render();
 }
 </script>
