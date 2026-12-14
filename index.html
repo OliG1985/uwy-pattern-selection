@@ -657,7 +657,7 @@ function drawA(){
   let g='',yl='',zo;
   for(const pass of z?[0,1]:[1]){if(!pass)rec=[];else if(rec){if(rec.length){lo=Math.max(-6,Math.floor(Math.min(...rec)));hi=Math.min(1,Math.ceil(Math.max(...rec)));if(hi<=lo)lo=hi-1}rec=null}
   g='';yl='';zo=zOver(cA,'s',m,W,H,X,xa,xb,P);
-  if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">Tail</text>`;
+  if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">No data</text>`;
   for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   {const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
   D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
@@ -683,7 +683,7 @@ function drawB(){
   for(const pass of z?[0,1]:[1]){if(!pass)rec=[];else if(rec){if(rec.length){const a=Math.min(...rec),b=Math.max(...rec),st=niceStep(Math.max(b-a,.002));yl0=Math.max(0,Math.floor(a/st)*st);yh0=Math.ceil(b/st)*st;if(yh0<=yl0)yh0=yl0+st}rec=null}
   g='';yl='';zo=zOver(cB,'s',m,W,H,X,xa,xb,P);
   {const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
-  if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">Tail</text>`;
+  if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">No data</text>`;
   {const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
   const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
@@ -812,7 +812,7 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
     g='';yl='';zo=zOver(sv,'i',m,W,H,X,xa,xb,1);
     if(lr)for(let e=lo;e<=hi;e++){const yy=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${yy+4}" text-anchor="end">${e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1'}</text>`}
     else{const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
-    if(xE>144)g+=`<rect x="${X(144)}" y="${m.t}" width="${X(xE)-X(144)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(144)+6}" y="${H-m.b-10}">Tail</text>`;
+    if(xE>144)g+=`<rect x="${X(144)}" y="${m.t}" width="${X(xE)-X(144)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(144)+6}" y="${H-m.b-10}">No data</text>`;
     {const tk=zTicks(xa,xb,1,W);tk.forEach((mo,i)=>g+=`<text x="${X(mo)}" y="${H-8}" text-anchor="${i===tk.length-1&&mo>xb-(xb-xa)*.04?'end':'middle'}">${mo}m</text>`)}
     for(const k of [...on,'fin']){let d='';const f=k==='fin';
       if(lr)for(let mo=x0m;mo<=143;mo++)d+=(mo>x0m?'L':'M')+X(mo+.5).toFixed(1)+' '+Y(G2[k][mo-1]).toFixed(1);
