@@ -121,7 +121,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <div class="tools"><div class="seg2" role="group" aria-label="Triangle view"><button data-v="lr" aria-pressed="true">Link ratios</button><button data-v="cum" aria-pressed="false">Cumulative</button><button data-v="inc" aria-pressed="false">Incremental</button></div><span class="hint" id="hint" hidden style="margin-left:0"></span></div>
   <div class="tw" id="tw"><table class="tri" id="tri"></table></div>
   <div class="key"><span><i style="background:color-mix(in srgb,var(--pos) 40%,var(--cell))"></i><span style="margin:0 4px 0 -2px">/</span><i style="background:color-mix(in srgb,var(--acc) 40%,var(--cell))"></i>Above/Below the column median</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>Beyond 3σ</span><span><i style="background:repeating-linear-gradient(135deg,var(--pos) 0 2px,var(--cell) 2px 6px)"></i>Excluded</span></div>
-  <details class="exlog" id="exlog"><summary>Logged exclusions <span id="exn"></span></summary><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Cause</th><th>Note</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></details>
+  <details class="exlog" id="exlog"><summary>Logged exclusions <span id="exn"></span></summary><div class="scroll boxw"><table class="logt"><thead><tr><th>Scope</th><th>Reason</th><th>Detail</th><th>Logged</th><th></th></tr></thead><tbody id="log"></tbody></table></div></details>
 </section>
 <style>
 .drawer{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border:1px solid var(--ink);border-radius:12px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:20}
@@ -257,7 +257,7 @@ const setFreq=f=>{P=f==='q'?3:1;PY=12/P;L=LM/P;K=L-1};
 const ml=a=>`${a*P}m`;
 const qlab=c=>P===3?`${Y0+Math.floor(c/4)} Q${c%4+1}`:`${MON[c%12]} ${Y0+Math.floor(c/12)}`;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly','Adjustment premium','Binder EPI true-up'];
+const CATS=['Large or catastrophe loss, reserved separately','System or data migration','Reclassification between classes','Commutation or reinsurance recovery','Bordereau or reporting backlog','Other known data anomaly','Adjustment premium','Binder EPI true-up','Smoothing'];
 const CLASSES=[
  {id:'pdf',name:'Property D&F',seed:11,base:120,pr:{base:200,bw:.5,adj:0,jan:.15},inc:[6,2.1],paid:[10,1.8],vol:{ulr:.15,spd:.2,cv:.5,rq:.035,ls:.25,rep:3,bq:.35,pz:.25,fx:.3},
   ev:[{y:2017,m:9,sev:.35},{y:2020,m:3,sev:.05},{y:2021,m:2,sev:.08},{y:2021,m:9,sev:.1},{y:2022,m:9,sev:.2},{y:2024,m:10,sev:.15},{y:2025,m:1,sev:.12}],
