@@ -516,15 +516,16 @@ function drawTri(){
     }
     h+='</tr>';
   });
-  const mt=`<button class="fn${methEdit?' on':''}" id="methBtn" aria-label="Methods: choose which to show">Methods</button>`;
-  h+=v==='lr'?`<tr class="sec"><th class="rh">${mt}</th><td colspan="${L}" style="text-align:left">Click Methods to choose rows</td></tr>`:`<tr class="sec">${lrRow(mt)}</tr>`;
+  const mt='Methods';
+  h+=v==='lr'?`<tr class="sec"><th class="rh">${mt}</th><td colspan="${L}"></td></tr>`:`<tr class="sec">${lrRow(mt)}</tr>`;
   const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
       if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?s.man[j]:''}"></td>`;
       else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
     return r+trail+'</tr>'};
-  const addRow=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span><button class="ns add" data-avadd="vw">+ <span class="lg">Volume-weighted</span><span class="sh">VW</span></button><button class="ns add" data-avadd="sa">+ Simple<span class="lg"> average</span></button></span></td></tr>`;
-  ordRows(s.show).forEach(r=>h+=prow(r.id,r.n&&r.n<99?`${r.sim?'Simple':'<span class="lg">Volume-weighted</span><span class="sh">VW</span>'}, last <span class="nstep"><button class="ns" data-avn="${r.id}" data-d="-1" aria-label="Fewer years" ${r.n<=2||s.show.includes(r.id.slice(0,2)+(r.n-1))?'disabled':''}>−</button><b>${r.n}</b><button class="ns" data-avn="${r.id}" data-d="1" aria-label="More years" ${r.n>=NY-1||s.show.includes(r.id.slice(0,2)+(r.n+1))?'disabled':''}>+</button></span><button class="ns x2" data-avx="${r.id}" aria-label="Remove this row" ${s.sel.includes(r.id)?'disabled title="In use"':''}>×</button>`:r.name.replace('Volume-weighted','<span class="lg">Volume-weighted</span><span class="sh">VW</span>')));
+  const ab2=(id,lg,sh)=>s.show.includes(id)?'':`<button class="ns add" data-avadd="${id}">+ <span class="lg">${lg}</span><span class="sh">${sh}</span></button>`;
+  const addRow=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span>${ab2('vw','Volume-weighted, last N','VW N')}${ab2('sa','Simple, last N','Simple N')}${ab2('vw0','Volume-weighted, all years','VW all')}${ab2('sa0','Simple, all years','Simple all')}${ab2('man','Manual','Manual')}</span></td></tr>`;
+  ordRows(s.show).forEach(r=>h+=prow(r.id,r.n&&r.n<99?`${r.sim?'Simple':'<span class="lg">Volume-weighted</span><span class="sh">VW</span>'}, last <span class="nstep"><button class="ns" data-avn="${r.id}" data-d="-1" aria-label="Fewer years" ${r.n<=2||s.show.includes(r.id.slice(0,2)+(r.n-1))?'disabled':''}>−</button><b>${r.n}</b><button class="ns" data-avn="${r.id}" data-d="1" aria-label="More years" ${r.n>=NY-1||s.show.includes(r.id.slice(0,2)+(r.n+1))?'disabled':''}>+</button></span><button class="ns x2" data-avx="${r.id}" aria-label="Remove this row" ${s.sel.includes(r.id)?'disabled title="In use"':''}>×</button>`:r.name.replace('Volume-weighted','<span class="lg">Volume-weighted</span><span class="sh">VW</span>')+`<button class="ns x2" data-avx="${r.id}" aria-label="Remove this row" ${s.sel.includes(r.id)?'disabled title="In use"':''}>×</button>`));
   h+=addRow;
   h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${lead}${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}${trail}</tr>`;
   const ab=new Proxy({},{get:(o,id)=>RW(id).ab});
@@ -573,9 +574,6 @@ function drawBatch(p){
 }
 function drawDrawer(){
   const p=$('#drawer');
-  if(methEdit){const s=st(),inUse=new Set(s.sel.filter((x,j)=>!D.fb[j]));let h=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show under the triangle. A method in use in the unsmoothed selection stays shown. Change a last-N row's years with − and +, and add more rows from the bar under the triangle; unticking a last-N row removes it.</p>`;
-    for(const g of ['Volume-weighted','Simple average','Manual'])h+=`<div class="fld">${g}<div class="radios" style="flex-direction:column;align-items:flex-start">${ordRows([...(g==='Volume-weighted'?['vw0']:g==='Simple average'?['sa0']:['man']),...s.show]).filter(r=>r.g===g).map(r=>`<label><input type="checkbox" data-show="${r.id}" ${s.show.includes(r.id)?'checked':''} ${inUse.has(r.id)?'disabled':''}>${r.name}${inUse.has(r.id)?' <span class="note" style="margin:0">in use</span>':''}</label>`).join('')}</div></div>`;
-    p.hidden=false;p.innerHTML=h;return}
   if(famEdit==='smeth'){const s=st(),inUse=new Set(s.fsel),G=[['Diagnostics',[['se','Standard error'],['cdf','CDF to ultimate']]],['Fitted curves',Object.keys(FAM).map(id=>[id,FAM[id].name])],['Other smoothing',[['sm','Local smoother'],['mf','Manual']]],['Previous patterns',PV.map(v=>[v.id,v.name])]];p.hidden=false;
     p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Methods</h3><p class="note">Choose which rows to show in the table. A method in use in the final pattern stays shown. Click a value to use it for that period, shift-click or "all" for a run; click a curve's or the smoother's name to set its fit range, tail or window. Drag the final line on the chart to set a manual point.</p>`+G.map(([g,rs])=>`<div class="fld">${g}<div class="radios" style="flex-direction:column;align-items:flex-start">${rs.map(([id,n])=>{const u=inUse.has(id);return `<label><input type="checkbox" data-srow="${id}" ${u||s.srows.includes(id)?'checked':''} ${u?'disabled':''}>${n}${u?' <span class="note" style="margin:0">in use</span>':''}</label>`}).join('')}</div></div>`).join('');return}
   if(famEdit==='pv'){const s=st(),inUse=new Set(s.fsel.filter(x=>PVI[x]));p.hidden=false;
@@ -858,8 +856,7 @@ $('#tri').addEventListener('click',e=>{
   const an=e.target.closest('[data-avn]'),ax=e.target.closest('[data-avx]'),aa=e.target.closest('[data-avadd]');
   if(an&&!an.disabled){const s=st(),id=an.dataset.avn,nid=id.slice(0,2)+(+id.slice(2)+ +an.dataset.d);if(!okRow(nid)||s.show.includes(nid))return;push();s.show=s.show.map(x=>x===id?nid:x);s.sel=s.sel.map(x=>x===id?nid:x);anchor=null;save();render();return}
   if(ax&&!ax.disabled){const s=st(),id=ax.dataset.avx;if(s.sel.includes(id))return;push();s.show=s.show.filter(x=>x!==id);save();render();return}
-  if(aa){const s=st(),t=aa.dataset.avadd;let n=0;for(const c of [7,3,10,6,4,8,9,2,11,5])if(!s.show.includes(t+c)&&c<NY){n=c;break}if(!n)return;push();s.show.push(t+n);save();render();return}
-  if(e.target.closest('#methBtn')){methEdit=true;famEdit=null;mk.clear();drawTri();drawStab();drawDrawer();return}
+  if(aa){const s=st(),t=aa.dataset.avadd;if(t.length>2||t==='man'){if(s.show.includes(t))return;push();s.show.push(t);save();render();return}let n=0;for(const c of [7,3,10,6,4,8,9,2,11,5])if(!s.show.includes(t+c)&&c<NY){n=c;break}if(!n)return;push();s.show.push(t+n);save();render();return}
   const all=e.target.closest('[data-all]');
   if(all){push();const s=st(),id=all.dataset.all;for(let j=0;j<K;j++)if(isFinite(D.vals[id][j]))s.sel[j]=id;anchor=null;save();render();return}
   const hy=e.target.closest('[data-yr]'),hc=e.target.closest('[data-col]');
@@ -912,7 +909,7 @@ dr.addEventListener('change',e=>{if(e.target.id==='smw')smDirty=false;const j=e.
 dr.addEventListener('click',e=>{const b=e.target.closest('[data-fmdel]');if(b)setMan([[+b.dataset.fmdel,NaN]])});
 let smDirty=false;
 dr.addEventListener('click',e=>{if(e.target.id==='close'){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
-dr.addEventListener('change',e=>{const sh=e.target.dataset.show;if(sh){push();const s=st();if(e.target.checked){if(!s.show.includes(sh))s.show.push(sh)}else s.show=s.show.filter(x=>x!==sh);save();render();return}if(!famEdit||!['fFrom','fTo','fT'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;if(e.target.id==='fT')c.T=v;else{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
+dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo','fT'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;if(e.target.id==='fT')c.T=v;else{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
 dr.addEventListener('click',e=>{if(e.target.id!=='rall')return;const ids=new Set(marked().filter(([i,k])=>D.ex(i,k)).map(([i,k])=>entryFor(i,k).id));push();const s=st();s.log=s.log.filter(x=>!ids.has(x.id));save();render()});
 const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();const g=b.dataset.del;s.log=s.log.filter(x=>x.id!==g&&x.grp!==g);save();render()};
 dr.addEventListener('click',del);$('#log').addEventListener('click',del);
