@@ -503,7 +503,7 @@ function drawTri(){
   const fullC=k=>D.n.every((ni,i)=>k+1>=ni||mk.has(i+','+k)),fullR=i=>{for(let k=0;k+1<D.n[i];k++)if(!mk.has(i+','+k))return false;return D.n[i]>1};
   const off=v!=='lr',lead=off?'<td></td>':'',trail=off?'':'<td></td>';
   const lrRow=(first,hb)=>`<th class="rh">${first}</th>${off?'<th></th>':''}`+Array.from({length:K},(_,k)=>`<th>${hb?`<button class="hb${fullC(k)?' on':''}" data-col="${k}" aria-label="Mark every factor for ${qh(k)}">${qh(k)}</button>`:qh(k)}</th>`).join('')+(off?'':'<th></th>');
-  let h=`<thead><tr>${v==='lr'?lrRow('Year of account',true):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>${a?`<button class="hb${fullC(a-1)?' on':''}" data-col="${a-1}" aria-label="Mark every factor for ${qh(a-1)}">${ml(a+1)}</button>`:ml(a+1)}</th>`).join('')}</tr></thead><tbody>`;
+  let h=`<thead><tr class="mh">${v==='lr'?lrRow('Year of account',true):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>${a?`<button class="hb${fullC(a-1)?' on':''}" data-col="${a-1}" aria-label="Mark every factor for ${qh(a-1)}">${ml(a+1)}</button>`:ml(a+1)}</th>`).join('')}</tr></thead><tbody>`;
   D.n.forEach((ni,i)=>{
     h+=`<tr><th class="rh">${ni>1?`<button class="hb${fullR(i)?' on':''}" data-yr="${i}" aria-label="Mark every factor for ${Y0+i}">${Y0+i}</button>`:Y0+i}</th>`;
     for(let j=0;j<L;j++){
