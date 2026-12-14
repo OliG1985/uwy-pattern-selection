@@ -31,6 +31,7 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.aek{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);margin-left:6px}.aek i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -784,22 +785,28 @@ const cdfP=(pt,a)=>{let c=pt.tail;for(let j=K-1;j>=Math.max(a-1,0);j--)c*=pt.f[j
 const bandOf=a=>Math.floor((a*P-1)/3); /* band of the factor ending at age a periods */
 function tornado(Dx=D,pid=tpv()){
   const t=tri(),pr=isPrem(),tc=trc(),up=pr?null:upr(),v=PVI[pid],prev=Dx.pvs[v.id],cur={f:Dx.fin.slice(0,K),tail:Dx.tail};
-  const uF=(i,l,c,am)=>{if(pr)return l*c;const w=clw(am,tc),ep=tc.lr[i]/100*up[i];return w*l*c+(1-w)*(l+(1-1/c)*ep)};
+  const uF=(i,l,c,am,U=up)=>{if(pr)return l*c;const w=clw(am,tc),ep=tc.lr[i]/100*U[i];return w*l*c+(1-w)*(l+(1-1/c)*ep)};
+  /* the comparison exercise's ultimate signed premium: signed premium as it stood then, developed with that exercise's signed pattern (chain ladder) */
+  let upC=up;if(!pr){const b0=S.b;let pvS;try{S.b='sp';pvS=priors()[v.id]}finally{S.b=b0}const ts=TRI[S.cls][S.f].sp;
+    upC=up.map((x,i)=>{const am=v.cm+1-12*i,a=am/P;if(!(a>=1)||!pvS||!ts[i]||!(ts[i][a-1]>0))return x;return ts[i][a-1]*cdfP(pvS,a)})}
   return Dx.n.map((n1,i)=>{
     const a0m=v.cm+1-12*i,a0=a0m>=1?a0m/P:0,a1m=n1*P,l1=t[i][n1-1],l0=a0>=1?t[i][a0-1]:0;
-    const U0=a0>=1?uF(i,l0,cdfP(prev,a0),a0m):pr?(S.b==='sp'||S.b==='wp'?upr()[i]:0):tc.lr[i]/100*up[i];
-    const ave=Array(NB).fill(0),q0=a0>=1?1-1/cdfP(cur,a0):1,ib=U0-l0;let A=0,E=0;
-    for(let a=a0+1;a<=n1;a++){const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q0;ave[Math.floor((12*i+a*P-1)/3)]+=ac-ex;A+=ac;E+=ex}
+    /* rolling back-test of the NEW pattern: at the start of each calendar quarter the IBNR is recalculated as if valuing then, from the amount then, the current final pattern, the standard transitions (so the BF/CL weight ages), the ELRs and the comparison exercise's ultimate premium */
+    const Ua=s=>s>=1?uF(i,t[i][s-1],cdfP(cur,s),s*P,upC):pr?(S.b==='sp'||S.b==='wp'?upr()[i]:0):tc.lr[i]/100*upC[i];
+    const U0=Ua(a0),ave=Array(NB).fill(0),aA=Array(NB).fill(0),aE=Array(NB).fill(0);let A=0,E=0,bq0=-1,ib=0,q=1;
+    for(let a=a0+1;a<=n1;a++){const bq=Math.floor((12*i+a*P-1)/3);
+      if(bq!==bq0){const s0=a-1;bq0=bq;ib=Ua(s0)-(s0>=1?t[i][s0-1]:0);q=s0>=1?1-1/cdfP(cur,s0):1}
+      const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=q>1e-9?ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q:0;ave[bq]+=ac-ex;aA[bq]+=ac;aE[bq]+=ex;A+=ac;E+=ex}
     /* analysis of change: pattern only. Current data and current BF/CL weight, previous pattern swapped for the final one quarter by quarter, then the tail */
     const pU0=uF(i,l1,cdfP(prev,n1),a1m);let last=pU0;const bands=Array(NB).fill(0),mix={f:prev.f.slice(),tail:prev.tail};
     for(let b=0;b<NB;b++){let ch=false;for(let j=0;j<K;j++)if(bandOf(j+2)===b){mix.f[j]=cur.f[j];ch=true}if(!ch)continue;const u=uF(i,l1,cdfP(mix,n1),a1m);bands[b]=u-last;last=u}
     const u=uF(i,l1,cdfP(cur,n1),a1m),tl=u-last;
-    return{ave,A,E,bands,tail:tl,U0,pU0,U1:u,minB:bandOf(n1+1)}})}
+    return{ave,aA,aE,A,E,bands,tail:tl,U0,pU0,U1:u,minB:bandOf(n1+1)}})}
 function drawTn(){
   const box=$('#tnc');box.hidden=!TNC();if(!TNC())return;const ts=TNS(),ave=chart==='ave',pr=isPrem();
-  box.innerHTML=`<span>Compare with</span>${PV.map(v=>`<button type="button" class="y" data-tpv="${v.id}" aria-pressed="${tpv()===v.id}">${v.name.replace(' selection','')}</button>`).join('')}${ave?'':`<span class="sep"></span><button type="button" class="y" data-tall="1" aria-pressed="${!!ts.all}">All quarters</button>`}<span class="sep"></span><span>Show</span>${TG.map(g=>`<button type="button" class="y" data-tg="${g[0]}" aria-pressed="${ts.g.includes(g[0])}">${g[2]}</button>`).join('')}`;
+  box.innerHTML=`<span>Compare with</span>${PV.map(v=>`<button type="button" class="y" data-tpv="${v.id}" aria-pressed="${tpv()===v.id}">${v.name.replace(' selection','')}</button>`).join('')}${ave?`<span class="sep"></span><button type="button" class="y" data-tae="1" aria-pressed="${!!ts.ae}">Actual and expected</button>${ts.ae?'<span class="aek"><i style="background:var(--ink);opacity:.8"></i>Actual <i style="background:var(--mute);opacity:.5"></i>Expected</span>':''}`:`<span class="sep"></span><button type="button" class="y" data-tall="1" aria-pressed="${!!ts.all}">All quarters</button>`}<span class="sep"></span><span>Show</span>${TG.map(g=>`<button type="button" class="y" data-tg="${g[0]}" aria-pressed="${ts.g.includes(g[0])}">${g[2]}</button>`).join('')}`;
   const R=tornado(),gs=TG.filter(g=>ts.g.includes(g[0])),sv=$('#cC'),W=Math.max(320,sv.clientWidth||900);
-  const agg=g=>{const ix=g[1](),o={ave:Array(NB).fill(0),bands:Array(NB).fill(0),A:0,E:0,tail:0,U0:0,pU0:0,U1:0,minB:Math.min(...ix.map(i=>R[i].minB))};for(const i of ix){const r=R[i];for(let b=0;b<NB;b++){o.ave[b]+=r.ave[b];o.bands[b]+=r.bands[b]}for(const k of ['A','E','tail','U0','pU0','U1'])o[k]+=r[k]}return o};
+  const agg=g=>{const ix=g[1](),o={ave:Array(NB).fill(0),aA:Array(NB).fill(0),aE:Array(NB).fill(0),bands:Array(NB).fill(0),A:0,E:0,tail:0,U0:0,pU0:0,U1:0,minB:Math.min(...ix.map(i=>R[i].minB))};for(const i of ix){const r=R[i];for(let b=0;b<NB;b++){o.ave[b]+=r.ave[b];o.aA[b]+=r.aA[b];o.aE[b]+=r.aE[b];o.bands[b]+=r.bands[b]}for(const k of ['A','E','tail','U0','pU0','U1'])o[k]+=r[k]}return o};
   const G=gs.map(g=>({g,r:agg(g)}));
   /* AvE rows: calendar quarters since the comparison point. AoC rows: per tornado, from the youngest age in it, first 8 quarters then Later */
   const mkRows=r=>{const lo=ave?Math.floor(PVI[tpv()].cm/3)+1:Math.min(r.minB,NB-1),hi=ave?Math.floor(CMN/3):NB-1,cut=!ave&&!ts.all&&hi-lo+1>8?lo+7:hi,rows=[];
@@ -808,13 +815,23 @@ function drawTn(){
     if(!ave){rows.push({k:'tail',l:'Tail'});rows.push({k:'tot',l:'Total change'})}return rows};
   G.forEach(x=>x.rows=mkRows(x.r));const cutAny=G.some(x=>x.rows.some(r=>r.k==='later'));
   const v=PVI[tpv()],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by calendar quarter of emergence. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the ${PV[0].name.replace(' selection','')} premiums. £m; red is adverse.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
+  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected, by calendar quarter of emergence. Each quarter’s expected is the IBNR at the start of that quarter × change in % developed over the quarter ÷ % remaining at its start, on the current final pattern. The IBNR is recalculated every quarter as if valuing then with the current final pattern: ${pr?'premium':(S.b==='paid'?'paid':'incurred')} at that date${pr?'':`, the standard transitions, the ELRs and the ${v.name.replace(' selection','')} ultimate premium`}. A back-test of the pattern you are selecting. £m${ts.ae?'':'; red is adverse'}.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   /* one panel per tornado, wrapped into as many columns as fit (one on a phone) */
-  const rh=Math.max(...G.map(x=>x.rows.length))>20?14:20,top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
+  const rh=Math.max(...G.map(x=>x.rows.length))>20?(ave&&ts.ae?20:14):(ave&&ts.ae?28:20),top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
   sv.style.height=H+'px';sv.setAttribute('viewBox',`0 0 ${W} ${H}`);let g='';
   G.forEach(({g:gg,r,rows},c)=>{const px=(c%cols)*pw,py=Math.floor(c/cols)*ph,x0=px+lw,bw=pw-lw-12,cx=x0+bw/2,y1=py+top+rows.length*rh;
     const val=row=>row.k==='later'?r.bands.slice(row.from).reduce((a,b)=>a+b,0):row.k==='b'?(ave?r.ave[row.b]:r.bands[row.b]):row.k==='tail'?r.tail:ave?r.A-r.E:r.U1-r.pU0;
+    const AE=ave&&ts.ae,pair=row=>row.k==='tot'?[r.A,r.E]:[r.aA[row.b],r.aE[row.b]];
+    if(AE){const vs=rows.flatMap(pair),neg=vs.some(x=>x<-1e-6),z=neg?x0+bw/2:x0+4,mx=Math.max(1e-9,...vs.map(Math.abs)),sc=Math.max(10,(neg?bw/2:bw-4)-46)/mx;
+      g+=`<text x="${px+8}" y="${py+18}" class="h">${esc(gg[2])}</text><text x="${px+8}" y="${py+36}" class="m">Actual ${fm(r.A)}   Expected ${fm(r.E)}</text>`;
+      rows.forEach((row,j)=>{const y=py+top+j*rh,sum=row.k==='tot',[a,e]=pair(row),hh=(rh-6)/2;
+        g+=`<text x="${x0-8}" y="${y+rh/2+4}" text-anchor="end" class="${sum?'':'m'}"${sum?' style="font-weight:600"':''}>${sum?'Total':row.l}</text>`;
+        if(sum)g+=`<line x1="${px+4}" x2="${px+pw-4}" y1="${y+rh}" y2="${y+rh}" stroke="var(--line)"/>`;
+        [[a,'Actual','var(--ink)',.8,y+3],[e,'Expected','var(--mute)',.5,y+3+hh]].forEach(([x,nm,col,op,yy])=>{if(Math.abs(x)<=1e-6)return;const w=Math.abs(x)*sc;
+          g+=`<rect x="${x>0?z:z-w}" y="${yy}" width="${Math.max(w,1)}" height="${hh-.5}" rx="1" fill="${col}" opacity="${op}"><title>${esc(gg[2])}, ${sum?'total':row.l}, ${nm.toLowerCase()}: ${fm(x)}</title></rect>`;
+          if(sum||rh>=18)g+=`<text x="${x>0?z+w+4:z-w-4}" y="${yy+hh-1}" text-anchor="${x>0?'start':'end'}" style="font-size:9.5px">${fm(x)}</text>`})});
+      g+=`<line x1="${z}" x2="${z}" y1="${py+top}" y2="${y1}" stroke="var(--ink)" stroke-width="1"/>`;return}
     const mx=Math.max(1e-9,...rows.map(row=>Math.abs(val(row)))),sc=Math.max(10,bw/2-46)/mx;
     if(c%cols)g+=`<line x1="${px}" x2="${px}" y1="${py+4}" y2="${y1}" stroke="var(--line)"/>`;
     g+=`<text x="${px+8}" y="${py+18}" class="h">${esc(gg[2])}</text><text x="${px+8}" y="${py+36}" class="m">${ave?`Actual ${fm(r.A)}   Expected ${fm(r.E)}`:`Ultimate ${fm(r.pU0)} → ${fm(r.U1)}`}</text>`;
@@ -826,7 +843,7 @@ function drawTn(){
         if(sum||rh>=18)g+=`<text x="${x>0?cx+w+4:cx-w-4}" y="${y+rh/2+4}" text-anchor="${x>0?'start':'end'}" style="font-size:11px">${sg(x)}</text>`}});
     g+=`<line x1="${cx}" x2="${cx}" y1="${py+top}" y2="${y1}" stroke="var(--ink)" stroke-width="1"/>`});
   sv.innerHTML=g}
-$('#tnc').addEventListener('click',e=>{const ts=TNS(),a=e.target.closest('[data-tpv]'),b=e.target.closest('[data-tg]');if(e.target.closest('[data-tall]'))ts.all=!ts.all;else if(a)ts.cmp[chart==='aoc'?'aoc':'ave']=a.dataset.tpv;else if(b){const id=b.dataset.tg;ts.g=ts.g.includes(id)?ts.g.filter(x=>x!==id):TG.map(g=>g[0]).filter(x=>x===id||ts.g.includes(x))}else return;save();drawTn()});
+$('#tnc').addEventListener('click',e=>{const ts=TNS(),a=e.target.closest('[data-tpv]'),b=e.target.closest('[data-tg]');if(e.target.closest('[data-tall]'))ts.all=!ts.all;else if(e.target.closest('[data-tae]'))ts.ae=!ts.ae;else if(a)ts.cmp[chart==='aoc'?'aoc':'ave']=a.dataset.tpv;else if(b){const id=b.dataset.tg;ts.g=ts.g.includes(id)?ts.g.filter(x=>x!==id):TG.map(g=>g[0]).filter(x=>x===id||ts.g.includes(x))}else return;save();drawTn()});
 const roC=new ResizeObserver(()=>{if(TNC())drawTn()});roC.observe($('#figC'));
 /* quarter-to-month interpolation of % developed for submission: straight line, constant monthly link ratio, monotone cubic (Fritsch–Carlson) */
 const IM={lin:{n:'Straight line',d:'Linear in % developed between quarter-ends.',c:'#8a8f98'},geo:{n:'Constant monthly link ratio',d:'Each quarterly factor split into three equal monthly factors.',c:'var(--acc)'},pc:{n:'Monotone cubic (PCHIP)',d:'Smooth curve through the quarter-ends; never overshoots between them.',c:'var(--pos)'}};
