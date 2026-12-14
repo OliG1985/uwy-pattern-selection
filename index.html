@@ -625,12 +625,12 @@ function drawDrawer(){
 const cA=$('#cA'),cB=$('#cB');
 /* chart lines: Final always on; the rest toggled from the legend, saved with the page state */
 const CC={pv0:'light-dark(#9a6b00,#e3b341)',pv1:'light-dark(#2b6f8f,#7cc4e4)',pv2:'light-dark(#7a4f8a,#c9a3d8)',pv3:'light-dark(#55703a,#a8c98a)',ll:'light-dark(#0f7d72,#4fd1c1)',wb:'light-dark(#b45f06,#f6ad55)',ip:'light-dark(#8a3ffc,#be95ff)',ex:'light-dark(#6b4f2a,#c8a97e)'};
-const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="d" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="d" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},{id:'fin0',name:'Final, no exclusions',sw:'<i class="d" style="color:var(--pos);opacity:.6"></i>'},
+const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="d" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="d" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},
   ...Object.keys(FAM).map(id=>({id,name:FAM[id].name,sw:`<i class="d" style="color:${CC[id]}"></i>`})),{id:'sm',name:'Local smoother',sw:'<i class="d" style="color:var(--ink);border-top-style:dotted"></i>'},...PV.map(v=>({id:v.id,name:v.name,pv:1,sw:`<i style="color:${CC[v.id]};border-top-width:2px"></i>`})),
   {id:'yr',name:'Actual by year of account',sw:'<i style="color:var(--mute)"></i>',lr:'<i class="dot" style="background:var(--mute)"></i>'},{id:'exd',name:'Excluded factors',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
-const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp','noex'],yrs:null,sch:'grey'};if(S.ln.on.includes('one')){S.ln.on=S.ln.on.filter(x=>x!=='one');if(!S.ln.on.includes('yr'))S.ln.on.push('yr')}return S.ln};
-const lon=id=>id==='fin'?!LN().finOff:LN().on.includes(id);
-const LDEF=['fin','emp','noex'],LGRP=[['Unsmoothed',['emp','noex','fin0']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Data',['yr','exd']]];let lmOpen=false;
+const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp','noex'],yrs:null,sch:'grey'};if(S.ln.on.includes('fin0'))S.ln.on=S.ln.on.filter(x=>x!=='fin0');if(S.ln.on.includes('one')){S.ln.on=S.ln.on.filter(x=>x!=='one');if(!S.ln.on.includes('yr'))S.ln.on.push('yr')}return S.ln};
+const lon=id=>id==='fin0'?false:id==='fin'?!LN().finOff:LN().on.includes(id);
+const LDEF=['fin','emp','noex'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Data',['yr','exd']]];let lmOpen=false;
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
 const yrCol=i=>LN().sch==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
 function drawLeg(){
