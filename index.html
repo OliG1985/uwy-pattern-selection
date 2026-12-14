@@ -53,7 +53,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .src{font-size:14px;margin:0;opacity:.85}
 </style>
 <header class="band top"><div class="wrap">
-  <div class="tline"><h1>UWY pattern selection</h1><p class="src">Sample data standing in for Reserving.dbo: years of account 2015 to 2026, monthly development to September 2026 (switchable to quarterly), USD m.</p></div>
+  <div class="tline"><h1>UWY pattern selection</h1><p class="src">Sample data standing in for Reserving.dbo: years of account 2015 to 2026, monthly development to September 2026 (switchable to quarterly), GBP (£m).</p></div>
   <p class="find" id="find">Fitting the development pattern…</p>
   <p class="pnote" id="lockb" hidden></p>
   <p class="pnote" id="pnote" hidden>Premium triangles exclude reinstatement premiums (RIPs) and profit commissions.</p>
@@ -219,6 +219,7 @@ body.locked #tri,body.locked #stab{opacity:.8}
 .imp th,.imp td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}.imp th:first-child,.imp td:first-child{text-align:left}
 .imp th{font-weight:600;color:var(--mute);font-size:13px}.imp tr.tot td{font-weight:600;border-top:1px solid var(--ink)}.imp td.up{color:var(--pos)}
 .impx{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.impx h4{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 2px}
+.drawer h3+.impx{border-top:0;margin:6px 0 12px;padding:0 0 10px;border-bottom:1px solid var(--line)}
 .lrg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;margin-top:4px}.lrg label{font-size:13px;display:flex;flex-direction:column}
 .drawer input.tr{width:100%;font:inherit;font-size:15px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 .logt{width:100%;border-collapse:collapse;font-size:14px}
@@ -315,7 +316,7 @@ function sim(c){
   for(const a of c.an)if(a.t==='shock'){const i=a.uwy-Y0;inc.inc[i][3*(a.dev-1)+2]+=a.amt*U[i];inc.paid[i][3*(a.dev+1)+2]+=.8*a.amt*U[i]}
   const cum={};
   for(const b of ['inc','paid'])cum[b]=inc[b].map(row=>{let s=0;return row.map(v=>s+=v)});
-  /* currency: the non-USD share of case reserves is revalued at each month-end rate */
+  /* currency: the non-GBP share of case reserves is revalued at each month-end rate */
   cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*12+t<NC)row[t]=v+V.fx*Math.max(0,v-cum.paid[i][t])*fxl[i*12+t]}));
   for(const a of c.an){
     if(a.t==='migr'){const c0=(a.y-Y0)*12+(a.q-1)*3+2;cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*12+t>=c0)row[t]=v*a.m}))}
@@ -470,7 +471,7 @@ const YN=()=>`${Y0+NY-1}`,YN1=()=>`${Y0+NY-2}`,YP=()=>`${Y0+NY-3} and prior`;
 const BK=()=>[YN(),YN1(),YP(),'Total'];
 const sg=v=>(v>=0?'+':'−')+fm(Math.abs(v));
 function impHtml(s2,verb){const a=bucket(ults(D)),b=bucket(ults(compute(tri(),s2,false,true)));
-  return `<h4>Impact on ${isPrem()?'ultimate premium':'the ultimate'} if ${verb}, USD m</h4><table class="imp"><thead><tr><th>Years of account</th><th>Ultimate now</th><th>Change</th><th>%</th></tr></thead><tbody>${BK().map((n,j)=>{const d=b[j]-a[j];return `<tr${j===3?' class="tot"':''}><td>${n}</td><td>${fm(a[j])}</td><td class="${d>.05?'up':''}">${sg(d)}</td><td>${a[j]?(d>=0?'+':'−')+Math.abs(d/a[j]*100).toFixed(2)+'%':'–'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin:0">${isPrem()?'Chain ladder on the premium pattern.':'BF on the prior exercise’s loss ratios moving to chain ladder by the standard transition. Flows through the whole selection, curves and tail included.'}</p>`}
+  return `<h4>Impact on ${isPrem()?'ultimate premium':'the ultimate'} if ${verb}, £m</h4><table class="imp"><thead><tr><th>Years of account</th><th>Ultimate now</th><th>Change</th><th>%</th></tr></thead><tbody>${BK().map((n,j)=>{const d=b[j]-a[j];return `<tr${j===3?' class="tot"':''}><td>${n}</td><td>${fm(a[j])}</td><td class="${d>.05?'up':''}">${sg(d)}</td><td>${a[j]?(d>=0?'+':'−')+Math.abs(d/a[j]*100).toFixed(2)+'%':'–'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin:0">${isPrem()?'Chain ladder on the premium pattern.':'BF on the prior exercise’s loss ratios moving to chain ladder by the standard transition. Flows through the whole selection, curves and tail included.'}</p>`}
 let impT=null,impF=null;
 const schedImp=f=>{if(f!==undefined)impF=f;clearTimeout(impT);impT=setTimeout(()=>{const el=$('#impx');if(!el||!impF)return;const r=impF();if(!r){el.hidden=true;return}el.hidden=false;el.innerHTML=impHtml(r[0],r[1])},40)};
 const withLog=lg=>({...st(),log:lg});
@@ -555,13 +556,13 @@ function spanLabel(cells){const ys=[...new Set(cells.map(c=>c[0]))].sort((a,b)=>
 function drawBatch(p){
   const cells=marked(),inc=cells.filter(([i,k])=>!D.ex(i,k)),exd=cells.filter(([i,k])=>D.ex(i,k)),b3=inc.filter(([i,k])=>Math.abs(resid(i,k))>=3).length;
   const ents=[...new Set(exd.map(([i,k])=>entryFor(i,k)))],dg=ents.filter(e=>e.scope==='diag');
-  let h=`<button class="x" id="close" aria-label="Close and clear the marks">×</button><h3>${cells.length} factors marked</h3><p class="cellhd">${esc(spanLabel(cells))}. <b>${inc.length}</b> in the data${exd.length?`, <b>${exd.length}</b> already excluded`:''}.${b3?` ${b3} of them beyond 3σ.`:''}</p>`;
+  let h=`<button class="x" id="close" aria-label="Close and clear the marks">×</button><h3>${cells.length} factors marked</h3>${IMPX}<p class="cellhd">${esc(spanLabel(cells))}. <b>${inc.length}</b> in the data${exd.length?`, <b>${exd.length}</b> already excluded`:''}.${b3?` ${b3} of them beyond 3σ.`:''}</p>`;
   if(exd.length)h+=`<p class="note">${exd.length} marked factor${exd.length>1?'s are':' is'} already excluded under ${new Set(ents.map(e=>e.grp||e.id)).size} logged cause${new Set(ents.map(e=>e.grp||e.id)).size>1?'s':''}.${dg.length?` Reinstating also brings back the rest of diagonal${dg.length>1?'s':''} ${dg.map(e=>qlab(e.c)).join(', ')}.`:''}</p><div class="acts"><button class="btn" id="rall">Reinstate ${exd.length>1?'these '+exd.length:'it'}</button></div>`;
   if(inc.length)h+=`<form id="af"><p class="note" style="margin-top:0">One cause and note will be logged against all ${inc.length} factor${inc.length>1?'s':''} still in the data.</p>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
     <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
     <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>Log anomaly and exclude ${inc.length}</button></div></form>`;
-  h+=IMPX+`<p class="note">Click, drag or use the headings to change the marks. Esc clears them.</p>`;
+  h+=`<p class="note">Click, drag or use the headings to change the marks. Esc clears them.</p>`;
   p.hidden=false;p.innerHTML=h;
   const ids=new Set(exd.map(([i,k])=>entryFor(i,k).id));
   schedImp(inc.length?()=>[withLog([...st().log,...inc.map(([i,k])=>({scope:'cell',i,k}))]),`these ${inc.length} are excluded`]:()=>[withLog(st().log.filter(x=>!ids.has(x.id))),`${exd.length>1?'these are':'it is'} reinstated`]);
@@ -587,7 +588,7 @@ function drawDrawer(){
     p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>Standard transitions, ${cls().name}</h3><p class="note">Sample assumptions. Each year of account is pure BF up to the first age, pure chain ladder from the second, and a straight-line blend in between, by its age in months. BF applies the prior exercise’s loss ratio to the previous quarter’s (${PV[0].name.replace(' selection','')}) ultimate signed premium. Used for incurred and paid; premium is chain ladder only.</p>
     <div class="fld">Ages, months<div class="radios"><span>BF until</span><input class="tr" id="trBf" inputmode="numeric" value="${t.bf}" style="width:70px" aria-label="BF until, months"><span>chain ladder from</span><input class="tr" id="trCl" inputmode="numeric" value="${t.cl}" style="width:70px" aria-label="Chain ladder from, months"></div></div>
     <div class="fld">Prior-exercise loss ratios, %<div class="lrg">${t.lr.map((v,i)=>`<label>${Y0+i}<input class="tr" data-lr="${i}" inputmode="decimal" value="${v}" aria-label="Prior-exercise loss ratio ${Y0+i}, %"></label>`).join('')}</div></div>
-    <div class="fld">Ultimate signed premium at ${PV[0].name.replace(' selection','')}, USD m<div class="lrg">${upr().map((v,i)=>`<label>${Y0+i}<input class="tr" data-up="${i}" inputmode="decimal" value="${v}" aria-label="${PV[0].name.replace(' selection','')} ultimate signed premium ${Y0+i}, USD m"></label>`).join('')}</div></div>
+    <div class="fld">Ultimate signed premium at ${PV[0].name.replace(' selection','')}, £m<div class="lrg">${upr().map((v,i)=>`<label>${Y0+i}<input class="tr" data-up="${i}" inputmode="decimal" value="${v}" aria-label="${PV[0].name.replace(' selection','')} ultimate signed premium ${Y0+i}, £m"></label>`).join('')}</div></div>
     <div class="acts"><button class="btn" id="trReset" type="button">Reset to standard</button></div>`;return}
   if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option value="${i+lo}"${i+lo===v?' selected':''}>${(i+lo)*P}</option>`).join('');
     p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
@@ -599,13 +600,13 @@ function drawDrawer(){
   if(mk.size>1){drawBatch(p);return}
   p.hidden=false;const [i,k]=[...mk][0].split(',').map(Number),t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*PY+k+1,e=entryFor(i,k);
   const nd=D.n.filter((ni,j)=>c-j*PY-1>=0&&c-j*PY<ni).length;
-  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, ${(k+1)*P} to ${(k+2)*P} months</h3><p class="cellhd"><b>${v.toFixed(4)}</b> against a column median of ${fx(D.med[k])}, residual <b>${r>=0?'+':''}${r.toFixed(1)}σ</b>. Calendar ${P===3?'quarter':'month'} ${qlab(c)}.</p>`;
+  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, ${(k+1)*P} to ${(k+2)*P} months</h3>${IMPX}<p class="cellhd"><b>${v.toFixed(4)}</b> against a column median of ${fx(D.med[k])}, residual <b>${r>=0?'+':''}${r.toFixed(1)}σ</b>. Calendar ${P===3?'quarter':'month'} ${qlab(c)}.</p>`;
   if(e)h+=`<p class="note">Excluded: ${esc(CATS[e.cat])}. ${esc(e.note)}</p><div class="acts"><button class="btn" data-del="${esc(e.id)}">Reinstate${e.scope==='diag'?' the diagonal':''}</button></div>`;
   else h+=`<form id="af"><div class="fld">Scope<div class="radios"><label><input type="radio" name="sc" value="cell" checked>This factor</label><label><input type="radio" name="sc" value="diag">Diagonal ${qlab(c)}, ${nd} factors</label></div></div>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
     <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
     <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>Log anomaly and exclude</button></div></form>`;
-  p.innerHTML=h+IMPX;
+  p.innerHTML=h;
   schedImp(e?()=>[withLog(st().log.filter(x=>x.id!==e.id)),e.scope==='diag'?'the diagonal is reinstated':'it is reinstated']:()=>{const d=(document.querySelector('input[name=sc]:checked')||{}).value==='diag';return[withLog([...st().log,d?{scope:'diag',c}:{scope:'cell',i,k}]),d?`diagonal ${qlab(c)} is excluded`:'it is excluded']});
 }
 
@@ -717,7 +718,7 @@ function drawTn(){
     if(!ave){rows.push({k:'tail',l:'Tail'});rows.push({k:'tot',l:'Total change'})}return rows};
   G.forEach(x=>x.rows=mkRows(x.r));const cutAny=G.some(x=>x.rows.some(r=>r.k==='later'));
   const v=PVI[tpv()],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by calendar quarter of emergence. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the ${PV[0].name.replace(' selection','')} premiums. USD m; red is adverse.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. USD m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
+  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by calendar quarter of emergence. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the ${PV[0].name.replace(' selection','')} premiums. £m; red is adverse.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   /* one panel per tornado, wrapped into as many columns as fit (one on a phone) */
   const rh=Math.max(...G.map(x=>x.rows.length))>20?14:20,top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
