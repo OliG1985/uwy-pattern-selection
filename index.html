@@ -61,7 +61,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
     <label for="cls">Class <select id="cls"></select></label>
     <div class="seg" role="group" aria-label="Basis"><button id="bInc" aria-pressed="true">Incurred</button><button id="bPaid" aria-pressed="false">Paid</button><button id="bWp" aria-pressed="false">Written</button><button id="bSp" aria-pressed="false">Signed</button></div>
     <div class="seg" role="group" aria-label="Development period"><button id="fM" aria-pressed="true">Monthly</button><button id="fQ" aria-pressed="false">Quarterly</button></div>
-    <button class="ghost" id="undo" disabled>Undo</button>
+    <button class="ghost" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
     <button class="ghost" id="trBtn" type="button">Standard transitions</button>
     <button class="ghost" id="reset">Reset this class</button>
   </div>
@@ -921,6 +921,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>
 $('#fM').addEventListener('click',()=>{S.f='m';setFreq('m');mk.clear();famEdit=null;save();render()});
 $('#fQ').addEventListener('click',()=>{S.f='q';setFreq('q');mk.clear();famEdit=null;save();render()});
 $('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();save();render()});
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;const t=e.target;if(t&&(t.isContentEditable||((t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&!t.readOnly&&!['checkbox','radio','button'].includes(t.type))))return;const u=$('#undo');if(u.disabled)return;e.preventDefault();u.click()});
 $('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;mk.clear();save();render()});
 document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{chart=b.dataset.ch;render()}));
 let fanchor=null;
