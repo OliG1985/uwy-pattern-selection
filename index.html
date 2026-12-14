@@ -549,6 +549,7 @@ function drawStab(){
   const sec=(t)=>`<tr class="sec"><th class="rh">${t}</th><td colspan="${L}"></td></tr>`;
   const fixed=id=>inUse.has(id)||(id==='mf'&&s.fman.some(x=>x>0)),xb=id=>`<button class="ns x2" data-srx="${id}" aria-label="Remove this row" ${fixed(id)?`disabled title="${inUse.has(id)?'In use':'Has manual points'}"`:''}>×</button>`;
   let h=`<thead><tr class="mh"><th class="rh">Methods</th>${Array.from({length:K},(_,k)=>`<th>${qh(k)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
+  h+=sec('Data');
   h+=`<tr><th class="rh">Unsmoothed selection<button class="all" data-fall="emp" aria-label="Use unsmoothed for every period">all</button></th>${D.emp.map((x,j)=>cell('emp',j,x)).join('')}<td class="na"></td></tr>`;
   const fams=Object.keys(FAM).filter(vis);if(fams.length)h+=sec('Parametric distributions');
   for(const id of fams){const F=D.fits[id];
