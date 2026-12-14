@@ -1203,7 +1203,7 @@ const TOUR=(()=>{
     {t:'Actual vs expected',el:()=>q('#figC'),on:()=>{ch('ave')},b:`<p>Emergence over the last eight calendar quarters, back-tested against the new pattern, by year of account. This shows whether the pattern would have given reasonable expected claims amounts.</p>`},
     {t:'Analysis of change',el:()=>q('#figC'),on:()=>{ch('aoc')},b:`<p>Shows the impact of the change in pattern on ultimate claims.</p>`},
     {t:'Monthly pattern interpolation',el:()=>q('#interp'),on:()=>{ch('pct');if(S.f!=='q')q('#fQ').click()},b:`<p>Patterns are submitted monthly. When calibrating quarterly, the interpolation is selected per quarter (straight line, constant monthly link ratio or monotone cubic) in the same way as the smoothing table, with its own chart.</p>`},
-    {t:'Review and submit',el:()=>q('#review'),b:`<p>Each basis is reviewed and submitted separately, with four checks: paid faster than incurred, signed faster than written, above 100%, and decreasing. Each warning is accepted with a comment. The basis is then submitted and locked, and can be reopened.</p><p>End of tour.</p>`}
+    {t:'Review and submit',el:()=>q('#review'),b:`<p>Each basis is reviewed and submitted separately, with four checks to stop silly errors: paid faster than incurred, signed faster than written, no pattern above 100%, and no patterns decreasing. Each warning is accepted with a comment. The basis is then submitted for review.</p><p>End of tour.</p>`}
   ];
   let i=-1,snap=null,box,spot,card;
   function build(){box=document.createElement('div');box.id='tour';box.innerHTML='<div class="tspot"></div><div class="tcard" role="dialog" aria-live="polite"></div>';document.body.appendChild(box);spot=box.firstChild;card=box.lastChild;
