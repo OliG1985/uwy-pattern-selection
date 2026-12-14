@@ -219,7 +219,8 @@ body.locked #tri,body.locked #stab{opacity:.8}
 .imp th,.imp td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}.imp th:first-child,.imp td:first-child{text-align:left}
 .imp th{font-weight:600;color:var(--mute);font-size:13px}.imp tr.tot td{font-weight:600;border-top:1px solid var(--ink)}.imp td.up{color:var(--pos)}
 .impx{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.impx h4{font:600 14px/1.3 Inter,system-ui,sans-serif;margin:0 0 2px}
-.drawer h3+.impx{border-top:0;margin:6px 0 12px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+.drawer .dsub{font-size:14px;color:var(--mute);margin:2px 0 0}
+.drawer h3+.impx,.drawer .dsub+.impx{border-top:0;margin:6px 0 12px;padding:0 0 10px;border-bottom:1px solid var(--line)}
 .lrg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;margin-top:4px}.lrg label{font-size:13px;display:flex;flex-direction:column}
 .drawer input.tr{width:100%;font:inherit;font-size:15px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 .logt{width:100%;border-collapse:collapse;font-size:14px}
@@ -556,7 +557,7 @@ function spanLabel(cells){const ys=[...new Set(cells.map(c=>c[0]))].sort((a,b)=>
 function drawBatch(p){
   const cells=marked(),inc=cells.filter(([i,k])=>!D.ex(i,k)),exd=cells.filter(([i,k])=>D.ex(i,k)),b3=inc.filter(([i,k])=>Math.abs(resid(i,k))>=3).length;
   const ents=[...new Set(exd.map(([i,k])=>entryFor(i,k)))],dg=ents.filter(e=>e.scope==='diag');
-  let h=`<button class="x" id="close" aria-label="Close and clear the marks">×</button><h3>${cells.length} factors marked</h3>${IMPX}<p class="cellhd">${esc(spanLabel(cells))}. <b>${inc.length}</b> in the data${exd.length?`, <b>${exd.length}</b> already excluded`:''}.${b3?` ${b3} of them beyond 3σ.`:''}</p>`;
+  let h=`<button class="x" id="close" aria-label="Close and clear the marks">×</button><h3>${cells.length} factors marked</h3><p class="dsub">${esc(spanLabel(cells))}</p>${IMPX}<p class="cellhd"><b>${inc.length}</b> in the data${exd.length?`, <b>${exd.length}</b> already excluded`:''}.${b3?` ${b3} of them beyond 3σ.`:''}</p>`;
   if(exd.length)h+=`<p class="note">${exd.length} marked factor${exd.length>1?'s are':' is'} already excluded under ${new Set(ents.map(e=>e.grp||e.id)).size} logged cause${new Set(ents.map(e=>e.grp||e.id)).size>1?'s':''}.${dg.length?` Reinstating also brings back the rest of diagonal${dg.length>1?'s':''} ${dg.map(e=>qlab(e.c)).join(', ')}.`:''}</p><div class="acts"><button class="btn" id="rall">Reinstate ${exd.length>1?'these '+exd.length:'it'}</button></div>`;
   if(inc.length)h+=`<form id="af"><p class="note" style="margin-top:0">One cause and note will be logged against all ${inc.length} factor${inc.length>1?'s':''} still in the data.</p>
     <label class="fld" for="cat">Reason<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
@@ -600,7 +601,7 @@ function drawDrawer(){
   if(mk.size>1){drawBatch(p);return}
   p.hidden=false;const [i,k]=[...mk][0].split(',').map(Number),t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*PY+k+1,e=entryFor(i,k);
   const nd=D.n.filter((ni,j)=>c-j*PY-1>=0&&c-j*PY<ni).length;
-  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, ${(k+1)*P} to ${(k+2)*P} months · Calendar ${P===3?'quarter':'month'} ${qlab(c)}</h3>${IMPX}`;
+  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i} · ${(k+1)*P}–${(k+2)*P} months</h3><p class="dsub">Calendar ${P===3?'quarter':'month'} ${qlab(c)}</p>${IMPX}`;
   if(e)h+=`<p class="note">Excluded: ${esc(CATS[e.cat])}. ${esc(e.note)}</p><div class="acts"><button class="btn" data-del="${esc(e.id)}">Reinstate${e.scope==='diag'?' the diagonal':''}</button></div>`;
   else h+=`<form id="af"><div class="fld">Scope<div class="radios"><label><input type="radio" name="sc" value="cell" checked>This factor</label><label><input type="radio" name="sc" value="diag">Diagonal ${qlab(c)}, ${nd} factors</label></div></div>
     <label class="fld" for="cat">Reason<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
