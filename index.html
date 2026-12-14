@@ -167,7 +167,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .drawer input[data-fn]{width:100%;font:inherit;font-size:16px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .fig svg.hl [data-ln]:not(.hlon):not(.hit){opacity:.12!important}.fig svg .hit{cursor:pointer}.fig svg .hlon{opacity:1!important}.hlk button:not(.hlc),.hlk label:not(.hlc){opacity:.4}.hlc{font-weight:700;color:var(--ink)!important;opacity:1!important}.leg .hlc i{border-top-width:5px!important;width:22px}.leg .hlc i.dot{transform:scale(1.5)}
 .pbox{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;width:min(460px,92vw);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:16px 18px}.pbox[hidden]{display:none}.pbox h3{margin:0 0 6px;font-size:16px}
-.pbox textarea{width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin:6px 0 10px}.pbox label{display:block;font-size:14px;margin:6px 0}.pbox select{font:inherit;margin-left:6px}.pbox .pbb{display:flex;gap:8px;margin-top:10px}
+.pbox .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mute);padding:4px 8px;border-radius:6px}.pbox .x:hover{color:var(--ink);background:var(--panel)}.pbox{padding-top:14px}.pgw{max-height:320px;overflow:auto;border:1px solid #c8c8c8;margin:8px 0 10px}.pg{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}.pg th,.pg td{border:1px solid #d4d4d4;padding:0;height:24px}.pg thead th{position:sticky;top:0;background:color-mix(in srgb,var(--panel) 80%,#ddd);font-weight:600;padding:2px 8px;text-align:left;z-index:1}.pg td.pn{background:color-mix(in srgb,var(--panel) 80%,#ddd);color:var(--mute);text-align:center;width:34px}.pg td.pp{padding:0 8px;white-space:nowrap}.pg input{all:unset;box-sizing:border-box;width:100%;height:24px;padding:0 8px;text-align:right}.pg input:focus{box-shadow:inset 0 0 0 2px #217346;background:var(--bg)}.pbox label{display:block;font-size:14px;margin:6px 0}.pbox select{font:inherit;margin-left:6px}.pbox .pbb{display:flex;gap:8px;margin-top:10px}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
 .leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}
@@ -981,19 +981,20 @@ document.addEventListener('pointerdown',e=>{if(e.button>0)return;const td=e.targ
   if(mClk&&mClk.key===key&&t-mClk.t<450){mClk=null;mSwallow=true;e.preventDefault();e.stopPropagation();drag=null;sdrag=null;setTimeout(()=>refocus(attr,td.dataset.j),0);return}
   mClk={key,t}},true);
 /* bulk paste of manual factors, e.g. a row or column copied from Excel */
-function pasteBox(w){const box=$('#pbox'),lab=j=>qh(j);
-  box.innerHTML=`<h3>Paste manual factors</h3><p class="note">Paste a row or column of link ratios, e.g. copied from Excel. Tabs, new lines or commas separate them; a blank entry skips that period.</p>
-  <textarea id="pbt" rows="5" placeholder="1.2345&#9;1.1020&#9;1.0510"></textarea>
-  <label>Starting at <select id="pbs">${Array.from({length:K},(_,j)=>`<option value="${j}">${lab(j)}</option>`).join('')}</select></label>
+function pasteBox(w){const box=$('#pbox'),s=st(),cur=w==='tri'?s.man:s.fman,fmt=v=>v>0?(+v).toFixed(4):'';
+  box.innerHTML=`<button class="x" type="button" id="pbx" aria-label="Close">×</button><h3>Manual factors</h3><p class="note">Paste a column or row from Excel into any cell: it fills downwards from there. Cells can also be typed in or cleared.</p>
+  <div class="pgw"><table class="pg"><thead><tr><th></th><th>Development period</th><th>Factor</th></tr></thead><tbody>${Array.from({length:K},(_,j)=>`<tr><td class="pn">${j+1}</td><td class="pp">${qh(j)}</td><td><input inputmode="decimal" data-pj="${j}" value="${fmt(cur[j])}" aria-label="Manual factor ${qh(j)}"></td></tr>`).join('')}</tbody></table></div>
   <label class="pbc"><input type="checkbox" id="pbsel" checked> Select these periods as Manual</label>
-  <p class="note" id="pbn"></p>
-  <div class="pbb"><button class="btn" type="button" id="pbok">Apply</button><button class="btn ghost" type="button" id="pbx">Cancel</button></div>`;
-  box.hidden=false;box.dataset.w=w;$('#pbt').focus();
-  const parse=()=>{const t=$('#pbt').value.replace(/\s+$/,''),parts=/[\t\n\r]/.test(t)?t.split(/\t|\r?\n|\r/):t.split(/[,;]/),j0=+$('#pbs').value,out=[];parts.forEach((x,i)=>{const v=parseFloat(x.trim());if(x.trim()!==''&&isFinite(v)&&j0+i<K)out.push([j0+i,v])});return out};
-  const upd=()=>{const pr=parse(),bad=pr.filter(([,v])=>!(v>0&&v<100)).length;$('#pbn').textContent=pr.length?`${pr.length} factor${pr.length>1?'s':''}, ${qh(pr[0][0])} to ${qh(pr[pr.length-1][0])}${bad?`; ${bad} out of range will be ignored`:''}.`:''};
-  $('#pbt').addEventListener('input',upd);$('#pbs').addEventListener('change',upd);
+  <div class="pbb"><button class="btn pri" type="button" id="pbok">Apply</button><span class="note" id="pbn" style="margin:0"></span></div>`;
+  box.hidden=false;const ins=[...box.querySelectorAll('input[data-pj]')],first=ins.find(n=>n.value)||ins[0];first.focus();first.select();
+  const upd=()=>{const n=ins.filter(i=>i.value.trim()!==''&&(parseFloat(i.value)>0)).length,ch=ins.filter((i,j)=>i.value.trim()!==fmt(cur[j])).length;$('#pbn').textContent=`${n} set${ch?`, ${ch} changed`:''}`};upd();
+  box.querySelector('tbody').addEventListener('input',upd);
+  box.querySelector('tbody').addEventListener('paste',e=>{const j=+e.target.dataset.pj;if(!isFinite(j))return;const t=(e.clipboardData||window.clipboardData).getData('text').replace(/[\r\n]+$/,'');const vs=t.split(/\t|\r?\n|\r/);if(vs.length<2)return;e.preventDefault();
+    vs.forEach((v,i)=>{const n=ins[j+i];if(n&&v.trim()!=='')n.value=v.trim()});const last=ins[Math.min(j+vs.length-1,K-1)];last.focus();upd()});
+  box.querySelector('tbody').addEventListener('keydown',e=>{const j=+e.target.dataset.pj;if(!isFinite(j))return;const d=e.key==='Enter'||e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const n=ins[j+(e.shiftKey&&e.key==='Enter'?-1:d)];if(n){n.focus();n.select()}});
   $('#pbx').onclick=()=>{box.hidden=true};
-  $('#pbok').onclick=()=>{const pr=parse().filter(([,v])=>v>0&&v<100);if(!pr.length){box.hidden=true;return}const sel=$('#pbsel').checked,s=st();
+  $('#pbok').onclick=()=>{const pr=[];ins.forEach((n,j)=>{const t=n.value.trim();if(t===fmt(cur[j]))return;const v=parseFloat(t);pr.push([j,t===''?NaN:(v>0&&v<100?v:NaN)])});
+    if(!pr.length){box.hidden=true;return}const sel=$('#pbsel').checked;
     if(w==='tri'){const old=s.sel.slice();setTriMan(pr);if(!sel)for(const[j]of pr)if(s.sel[j]==='man'&&old[j]!=='man'){s.sel[j]=old[j];delete s.mprev[j]}}
     else{const old=s.fsel.slice();setMan(pr,false,true);if(!sel)for(const[j]of pr)if(s.fsel[j]==='mf'&&old[j]!=='mf'){s.fsel[j]=old[j];delete s.fprev[j]}}
     save();box.hidden=true;render()}}
