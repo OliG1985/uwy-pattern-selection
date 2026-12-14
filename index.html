@@ -410,14 +410,13 @@ const PVI=Object.fromEntries(PV.map(v=>[v.id,v]));
 const PC={};let inPV=false;
 function priors(){const key=S.cls+'|'+S.b;if(!PC[key]){const f0=S.f;setFreq('m');const t=TRI[S.cls].m[S.b],prem=S.b==='wp'||S.b==='sp',r=rng([...key].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%2147483646,7)+1),o={};
   inPV=true;for(const v of PV){const tt=t.map((row,i)=>row.slice(0,Math.max(0,Math.min(row.length,v.cm-i*12+1)))).filter(row=>row.length>0);
-    const st0=def(cls(),S.b),Dv=compute(tt.concat(Array.from({length:NY-tt.length},()=>[])),st0,true),F=Dv.fits.ll,cut=prem?24:12,T=prem?L:240,d=v.dr*Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
+    const st0=def(cls(),S.b),Dv=compute(tt.concat(Array.from({length:NY-tt.length},()=>[])),st0,true),F=Dv.fits.ll,cut=prem?24:12,T=240,d=v.dr*Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
     const pf=Array.from({length:K},(_,k)=>{const x=k<cut&&isFinite(Dv.emp[k])?Dv.emp[k]:F.fh(k+1);return 1+(x-1)*Math.exp(d*(1+k/K))});
     o[v.id]={m:pf,tail:1+(F.tail-1)*Math.exp(d),T}}
   inPV=false;
   setFreq(f0);PC[key]=o}
   const o=PC[key],res={};for(const id in o){const x=o[id],f=P===1?x.m:Array.from({length:K},(_,k)=>x.m[3*k+2]*x.m[3*k+3]*x.m[3*k+4]),T=x.T/P,g=T>L?Math.pow(x.tail,1/(T-L)):1;
     res[id]={f,tail:x.tail,T,J:1,fh:a=>a<L?f[a-1]:g}}return res}
-const isPrem2=st=>S.b==='wp'||S.b==='sp';
 function compute(tri,st,noEx,lite){
   const n=tri.map(r=>r.length);
   const ex=(i,k)=>!noEx&&st.log.some(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*PY+k+1);
@@ -446,7 +445,7 @@ function compute(tri,st,noEx,lite){
     for(let j=Math.max(0,k-hw);j<=Math.min(K-1,k+hw);j++){if(!(isFinite(emp[j])&&emp[j]>0&&seE[j]>0))continue;const u=Math.abs(j-k)/(hw+1),w=(1-u*u*u)**3*emp[j]/seE[j],x=Math.log(j+1)-Math.log(k+1),y=Math.log(emp[j]);s0+=w;s1+=w*x;s2x+=w*x*x;t0+=w*y;t1+=w*x*y}
     const det=s0*s2x-s1*s1;sm[k]=s0>0?Math.exp(Math.abs(det)>1e-12*s0*s0?(s2x*t0-s1*t1)/det:t0/s0):emp[k]}
   const fits={},used=new Set([...st.fsel.filter(x=>FAM[x]),'ll']),pvs=inPV?{}:priors();
-  for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});const TH=isPrem2(st)?L:HZ/P;fits[id]=fitFam(id,pts,TH);fits[id].T=TH}
+  for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});const TH=HZ/P;fits[id]=fitFam(id,pts,TH);fits[id].T=TH}
   const tid=st.fsel[K],NT=tid==='emp'||tid==='sm',tf=PVI[tid]?pvs[tid]:NT?{...fits.ll,tail:1,T:L,J:1}:tid==='mf'&&st.fman&&st.fman[K]>=1?manTail(fits.ll,+st.fman[K]):fits[tid]||fits.ll,fin=[],src=[];
   for(let k=0;k<K;k++){const id=st.fsel[k];if(id==='emp'){fin[k]=isFinite(emp[k])?emp[k]:1;src[k]='emp'}else if(id==='sm'){fin[k]=isFinite(sm[k])?sm[k]:isFinite(emp[k])?emp[k]:1;src[k]='sm'}else if(id==='mf'&&st.fman&&st.fman[k]>0){fin[k]=st.fman[k];src[k]='mf'}else if(PVI[id]){fin[k]=pvs[id].f[k];src[k]=id}else{const u=FAM[id]?id:FAM[tid]?tid:'ll';fin[k]=fits[u].fh(k+1);src[k]=u}}
   fin[K]=tf.tail;src[K]=tid;
