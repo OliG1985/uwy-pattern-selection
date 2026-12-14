@@ -434,7 +434,7 @@ function compute(tri,st,noEx,lite){
     const det=s0*s2x-s1*s1;sm[k]=s0>0?Math.exp(Math.abs(det)>1e-12*s0*s0?(s2x*t0-s1*t1)/det:t0/s0):emp[k]}
   const fits={},used=new Set([...st.fsel.filter(x=>FAM[x]),'ll']),pvs=inPV?{}:priors();
   for(const id in FAM){if((noEx||lite)&&!used.has(id))continue;const c=st.cfg[id],pts=[];for(let k=c.from-1;k<=c.to-1;k++)if(isFinite(emp[k])&&emp[k]>0&&isFinite(seE[k])&&seE[k]>0)pts.push({a:k+1,f:emp[k],se:seE[k],w:(emp[k]/seE[k])**2});fits[id]=fitFam(id,pts,c.T);fits[id].T=c.T}
-  const tid=st.fsel[K],NT=tid==='emp'||tid==='sm',tf=PVI[tid]?pvs[tid]:NT?{...fits.ll,tail:1,T:L}:fits[tid]||fits.ll,fin=[],src=[];
+  const tid=st.fsel[K],NT=tid==='emp'||tid==='sm',tf=PVI[tid]?pvs[tid]:NT?{...fits.ll,tail:1,T:L}:tid==='mf'&&st.fman&&st.fman[K]>=1?manTail(fits.ll,+st.fman[K]):fits[tid]||fits.ll,fin=[],src=[];
   for(let k=0;k<K;k++){const id=st.fsel[k];if(id==='emp'){fin[k]=isFinite(emp[k])?emp[k]:1;src[k]='emp'}else if(id==='sm'){fin[k]=isFinite(sm[k])?sm[k]:isFinite(emp[k])?emp[k]:1;src[k]='sm'}else if(id==='mf'&&st.fman&&st.fman[k]>0){fin[k]=st.fman[k];src[k]='mf'}else if(PVI[id]){fin[k]=pvs[id].f[k];src[k]=id}else{const u=FAM[id]?id:FAM[tid]?tid:'ll';fin[k]=fits[u].fh(k+1);src[k]=u}}
   fin[K]=tf.tail;src[K]=tid;
   const cdf=[],cdfU=[];cdf[L]=cdfU[L]=tf.tail;
@@ -442,6 +442,9 @@ function compute(tri,st,noEx,lite){
   return{n,ex,f,cnt,s2,med,vals,emp,seE,fb,sm,pvs,fits,fin,src,cdf,cdfU,tail:tf.tail,tf};
 }
 
+/* a manual tail factor, spread beyond 144 months in the shape of the loglogistic tail (or evenly over ten years if that has none) */
+function manTail(base,m){if(m<=1.000001)return{...base,tail:1,T:L};const T=base.T>L?base.T:L+120/P;let lb=0;for(let a=L;a<T;a++)lb+=Math.log(base.fh(a));
+  const k=Math.log(m),fh=lb>1e-9?(a=>a>=L&&a<T?Math.exp(Math.log(base.fh(a))*k/lb):base.fh(a)):(a=>a>=L&&a<T?Math.exp(k/(T-L)):base.fh(a));return{...base,tail:m,T,fh}}
 const KEY='uwy-pattern-selection-v4';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};
@@ -501,7 +504,7 @@ function render(keepDr){
   document.querySelectorAll('[data-ch]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ch===chart));
   $('#figA').hidden=chart!=='lr';$('#figB').hidden=chart!=='pct';$('#figC').hidden=!TNC();drawLeg();drawTn();
   const p4=1/D.cdf[12/P],p12=1/D.cdf[36/P],imp=D.cdf[12/P]/D0.cdf[12/P]-1,nEx=exCount(),fl=flags(),nc=s.fsel.slice(0,K).filter((x,j)=>FAM[x]||D.src[j]==='sm').length,nm=nFm(s),tn=PVI[s.fsel[K]]?PVI[s.fsel[K]].name:s.fsel[K]==='wb'?'Weibull':FAM[s.fsel[K]]?FAM[s.fsel[K]].name.toLowerCase():'';
-  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`tail ${D.tail.toFixed(3)} from the ${tn}${PVI[s.fsel[K]]?'':' curve'}`}.`;
+  $('#find').textContent=`${cls().name}, ${bn().toLowerCase()}: ${pc(p4)} developed at 12 months and ${pc(p12)} at 36 months. ${nc} of ${K} factors smoothed${nm?`, ${nm} manual`:''}; ${D.tf.T<=L?'no tail beyond 144 months':`${s.fsel[K]==='mf'?`manual tail ${D.tail.toFixed(3)}`:`tail ${D.tail.toFixed(3)} from the ${tn}${PVI[s.fsel[K]]?'':' curve'}`}`}.`;
   $('#hint').textContent=fl.length?`${fl.length} factor${fl.length>1?'s':''} beyond 3σ of their column median with no logged cause.`:'No unexplained factors beyond 3σ.';
   let tot=0;D.n.forEach((ni,i)=>{const l=tri()[i][ni-1];tot+=l*D.cdf[ni]-l});
   drawTri();drawStab();if(!keepDr)drawDrawer();drawA();drawB();drawLog();$('#trBtn').hidden=isPrem();drawInterp();drawReview();
@@ -566,7 +569,7 @@ function drawStab(){
     h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small>${xb(id)}<button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every period">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, 144 to ${s.cfg[id].T*P} months`)}</tr>`}
   if(vis('sm')||vis('mf'))h+=sec('Other smoothing');
   if(vis('sm'))h+=`<tr><th class="rh"><button class="fn${famEdit==='sm'?' on':''}" data-fe="sm">Local smoother</button><small>window ${s.smw*P} months</small>${xb('sm')}<button class="all" data-fall="sm" aria-label="Use the local smoother for every period">all</button></th>${D.sm.map((x,j)=>ndc('sm',j,x)).join('')}${ntc('sm')}</tr>`;
-  if(vis('mf'))h+=`<tr><th class="rh">Manual<small>${nFm(s)} set</small>${xb('mf')}<button class="all" data-paste="s" title="Paste a run of factors, e.g. copied from Excel">Paste…</button><button class="all" data-mclr="s" ${s.fman.some(x=>x>0)?'':'disabled'} title="Remove every manual factor">Clear</button><button class="all" data-fall="mf" aria-label="Use manual for every period that has a manual factor">all</button></th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" readonly tabindex="-1" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?(+s.fman[j]).toFixed(4):''}"></td>`).join('')}<td class="na"></td></tr>`;
+  if(vis('mf'))h+=`<tr><th class="rh">Manual<small>${nFm(s)} set</small>${xb('mf')}<button class="all" data-paste="s" title="Paste a run of factors, e.g. copied from Excel">Paste…</button><button class="all" data-mclr="s" ${s.fman.some(x=>x>0)?'':'disabled'} title="Remove every manual factor">Clear</button><button class="all" data-fall="mf" aria-label="Use manual for every period that has a manual factor">all</button></th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" readonly tabindex="-1" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?(+s.fman[j]).toFixed(4):''}"></td>`).join('')}<td class="pk mf${s.fsel[K]==='mf'&&s.fman[K]>=1?' on':''}" data-f="mf" data-j="${K}" title="Manual tail factor beyond 144 months"><input inputmode="decimal" readonly tabindex="-1" data-fmj="${K}" aria-label="Manual tail factor" value="${s.fman[K]>=1?(+s.fman[K]).toFixed(4):''}"></td></tr>`;
   const pvv=TORD().filter(id=>PVI[id]&&vis(id)).map(id=>PVI[id]);if(pvv.length)h+=sec('Prior patterns');
   for(const v of pvv){const x=D.pvs[v.id];h+=`<tr><th class="rh">${v.name}<small>tail ${x.tail.toFixed(3)}</small>${xb(v.id)}<button class="all" data-fall="${v.id}" aria-label="Use the ${v.name} for every period">all</button></th>${x.f.map((y,j)=>cell(v.id,j,y)).join('')}${cell(v.id,K,x.tail,`Tail of the ${v.name}`)}</tr>`}
   const SN=id=>PVI[id]?PVI[id].name:id==='emp'?'Unsmoothed':id==='sm'?'Local smoother':id==='mf'?'Manual':FAM[id].name,SC=id=>CC[id]||(id==='emp'?'var(--ink)':id==='mf'?'var(--acc)':'var(--mute)');
@@ -935,7 +938,7 @@ $('#stab').addEventListener('pointerdown',e=>{if(e.button>0||e.pointerType==='to
 document.addEventListener('pointermove',e=>{if(!sdrag)return;const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest(`#stab td.pk[data-f="${sdrag.id}"]`);if(!c)return;const j=+c.dataset.j;if(j===sdrag.b)return;sdrag.b=j;
   const[x0,x1]=[Math.min(sdrag.a,j),Math.max(sdrag.a,j)];$('#stab').querySelectorAll(`td.pk[data-f="${sdrag.id}"]`).forEach(td=>td.classList.toggle('drag',+td.dataset.j>=x0&&+td.dataset.j<=x1))});
 const sEnd=e=>{if(!sdrag)return;const d=sdrag;sdrag=null;$('#stab').querySelectorAll('td.pk.drag').forEach(td=>td.classList.remove('drag'));if(e.type==='pointercancel'||d.a===d.b)return;
-  const s=st(),id=d.id,ok=x=>FAM[id]||PVI[id]||id==='emp'||id==='sm'?x<=K:(x<K&&s.fman[x]>0);push();
+  const s=st(),id=d.id,ok=x=>FAM[id]||PVI[id]||id==='emp'||id==='sm'?x<=K:(x<=K&&s.fman[x]>0);push();
   for(let x=Math.min(d.a,d.b);x<=Math.max(d.a,d.b);x++)if(ok(x))s.fsel[x]=id;fanchor={id,j:d.b};sskip=true;save();render()};
 document.addEventListener('pointerup',sEnd);document.addEventListener('pointercancel',sEnd);
 $('#stab').addEventListener('click',e=>{
@@ -944,11 +947,11 @@ $('#stab').addEventListener('click',e=>{
   if(sa){push();const s=st();s.srows=[...new Set([...s.srows,sa.dataset.sradd])];srMenu=null;save();render();return}
   if(sx&&!sx.disabled){push();const s=st();s.srows=s.srows.filter(x=>x!==sx.dataset.srx);save();render();return}
   const fe=e.target.closest('[data-fe]');if(fe){famEdit=fe.dataset.fe;mk.clear();methEdit=false;drawTri();drawStab();drawDrawer();return}
-  const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<L;j++)if(id!=='mf'||(j<K&&s.fman[j]>0))s.fsel[j]=id;fanchor=null;save();render();return}
+  const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<L;j++)if(id!=='mf'||s.fman[j]>0)s.fsel[j]=id;fanchor=null;save();render();return}
   if(e.target.tagName==='INPUT')return;
   if(sskip){sskip=false;return}
   const pk=e.target.closest('td.pk[data-f]');if(!pk)return;const s=st(),id=pk.dataset.f,j=+pk.dataset.j;
-  const ok=x=>FAM[id]||PVI[id]||id==='emp'||id==='sm'||(x<K&&s.fman[x]>0);if(!ok(j))return;push();
+  const ok=x=>FAM[id]||PVI[id]||id==='emp'||id==='sm'||(x<=K&&s.fman[x]>0);if(!ok(j))return;push();
   if(e.shiftKey&&fanchor&&fanchor.id===id){const x0=Math.min(fanchor.j,j),x1=Math.max(fanchor.j,j);for(let x=x0;x<=x1;x++)if(ok(x))s.fsel[x]=id}else s.fsel[j]=id;
   fanchor={id,j};save();render()});
 $('#tri').addEventListener('click',e=>{
@@ -976,7 +979,7 @@ for(const [tb,attr,key] of [['#tri','data-mj','mj'],['#stab','data-fmj','fmj']])
   $(tb).addEventListener('keydown',e=>{const j=e.target.dataset[key];if(j==null)return;if(e.key==='Escape'){e.target.value=e.target.defaultValue;e.target.blur();return}if(e.key!=='Enter'&&e.key!=='Tab')return;e.preventDefault();const nj=+j+(e.shiftKey?-1:1);
     if(e.target.value===e.target.defaultValue){refocus(attr,nj);return}pendF=nj;e.target.blur()});
   $(tb).addEventListener('paste',e=>{const j=e.target.dataset[key];if(j==null)return;const vs=(e.clipboardData||window.clipboardData).getData('text').trim().split(/[\s,;]+/).map(parseFloat);if(vs.length<2)return;e.preventDefault();
-    const pairs=vs.map((v,i)=>[+j+i,v]).filter(([k])=>k<K);if(key==='mj')setTriMan(pairs);else setMan(pairs,false,true);pendF=Math.min(+j+vs.length,K-1);afterEdit(attr)})}
+    const pairs=vs.map((v,i)=>[+j+i,v]).filter(([k])=>k<K||(key==='fmj'&&k===K));if(key==='mj')setTriMan(pairs);else setMan(pairs,false,true);pendF=Math.min(+j+vs.length,K-1);afterEdit(attr)})}
 document.addEventListener('focusout',e=>{const n=e.target;if(n.tagName==='INPUT'&&(n.dataset.mj!=null||n.dataset.fmj!=null)&&n.value===n.defaultValue){n.readOnly=true;n.tabIndex=-1}});
 /* manual cells: a single click selects like any method cell; a double click edits */
 let mClk=null,mSwallow=false;
@@ -988,17 +991,17 @@ document.addEventListener('pointerdown',e=>{if(e.button>0)return;const td=e.targ
 /* bulk paste of manual factors, e.g. a row or column copied from Excel */
 function pasteBox(w){const box=$('#pbox'),s=st(),cur=w==='tri'?s.man:s.fman,fmt=v=>v>0?(+v).toFixed(4):'';
   box.innerHTML=`<button class="x" type="button" id="pbx" aria-label="Close">×</button><h3>Manual factors</h3><p class="note">Paste a column or row from Excel into any cell: it fills downwards from there. Cells can also be typed in or cleared.</p>
-  <div class="pgw"><table class="pg"><thead><tr><th></th><th>Development period</th><th>Factor</th></tr></thead><tbody>${Array.from({length:K},(_,j)=>`<tr><td class="pn">${j+1}</td><td class="pp">${qh(j)}</td><td><input inputmode="decimal" data-pj="${j}" value="${fmt(cur[j])}" aria-label="Manual factor ${qh(j)}"></td></tr>`).join('')}</tbody></table></div>
+  <div class="pgw"><table class="pg"><thead><tr><th></th><th>Development period</th><th>Factor</th></tr></thead><tbody>${Array.from({length:w==='s'?L:K},(_,j)=>`<tr><td class="pn">${j+1}</td><td class="pp">${j<K?qh(j):'Tail (beyond 144m)'}</td><td><input inputmode="decimal" data-pj="${j}" value="${fmt(cur[j])}" aria-label="Manual factor ${j<K?qh(j):'tail'}"></td></tr>`).join('')}</tbody></table></div>
   <label class="pbc"><input type="checkbox" id="pbsel" checked> Select these periods as Manual</label>
   <div class="pbb"><button class="btn pri" type="button" id="pbok">Apply</button><span class="note" id="pbn" style="margin:0"></span></div>`;
   box.hidden=false;const ins=[...box.querySelectorAll('input[data-pj]')],first=ins.find(n=>n.value)||ins[0];first.focus();first.select();
   const upd=()=>{const n=ins.filter(i=>i.value.trim()!==''&&(parseFloat(i.value)>0)).length,ch=ins.filter((i,j)=>i.value.trim()!==fmt(cur[j])).length;$('#pbn').textContent=`${n} set${ch?`, ${ch} changed`:''}`};upd();
   box.querySelector('tbody').addEventListener('input',upd);
   box.querySelector('tbody').addEventListener('paste',e=>{const j=+e.target.dataset.pj;if(!isFinite(j))return;const t=(e.clipboardData||window.clipboardData).getData('text').replace(/[\r\n]+$/,'');const vs=t.split(/\t|\r?\n|\r/);if(vs.length<2)return;e.preventDefault();
-    vs.forEach((v,i)=>{const n=ins[j+i];if(n&&v.trim()!=='')n.value=v.trim()});const last=ins[Math.min(j+vs.length-1,K-1)];last.focus();upd()});
+    vs.forEach((v,i)=>{const n=ins[j+i];if(n&&v.trim()!=='')n.value=v.trim()});const last=ins[Math.min(j+vs.length-1,ins.length-1)];last.focus();upd()});
   box.querySelector('tbody').addEventListener('keydown',e=>{const j=+e.target.dataset.pj;if(!isFinite(j))return;const d=e.key==='Enter'||e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const n=ins[j+(e.shiftKey&&e.key==='Enter'?-1:d)];if(n){n.focus();n.select()}});
   $('#pbx').onclick=()=>{box.hidden=true};
-  $('#pbok').onclick=()=>{const pr=[];ins.forEach((n,j)=>{const t=n.value.trim();if(t===fmt(cur[j]))return;const v=parseFloat(t);pr.push([j,t===''?NaN:(v>0&&v<100?v:NaN)])});
+  $('#pbok').onclick=()=>{const pr=[];ins.forEach((n,j)=>{const t=n.value.trim();if(t===fmt(cur[j]))return;const v=parseFloat(t);pr.push([j,t===''?NaN:(v>0&&v<100&&(j<K||v>=1)?v:NaN)])});
     if(!pr.length){box.hidden=true;return}const sel=$('#pbsel').checked;
     if(w==='tri'){const old=s.sel.slice();setTriMan(pr);if(!sel)for(const[j]of pr)if(s.sel[j]==='man'&&old[j]!=='man'){s.sel[j]=old[j];delete s.mprev[j]}}
     else{const old=s.fsel.slice();setMan(pr,false,true);if(!sel)for(const[j]of pr)if(s.fsel[j]==='mf'&&old[j]!=='mf'){s.fsel[j]=old[j];delete s.fprev[j]}}
@@ -1028,7 +1031,7 @@ const endDrag=e=>{if(!drag)return;const d=drag;drag=null;
   pickRun(d.id,d.a,d.b,d.shift)};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 $('#stab').addEventListener('change',e=>{const j=e.target.dataset.fmj;if(j==null)return;setMan([[+j,parseFloat(e.target.value)]],false,true);afterEdit('data-fmj')});
-function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};for(const[j,v]of pairs){if(v>0&&v<100){if(s.fsel[j]!=='mf')s.fprev[j]=s.fsel[j];s.fman[j]=+v.toFixed(4);s.fsel[j]='mf'}else{s.fman[j]=null;if(s.fsel[j]==='mf')s.fsel[j]=s.fprev[j]||s.fsel[K];delete s.fprev[j]}}
+function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};for(const[j,v]of pairs){if(j===K&&!(v>=1)&&v>0)continue;if(v>0&&v<100){if(s.fsel[j]!=='mf')s.fprev[j]=s.fsel[j];s.fman[j]=+v.toFixed(4);s.fsel[j]='mf'}else{s.fman[j]=null;if(s.fsel[j]==='mf')s.fsel[j]=s.fprev[j]||(j===K||s.fsel[K]==='mf'?'ll':s.fsel[K]);delete s.fprev[j]}}
   save();if(noRender)return;if(typed)setTimeout(()=>{render()},0);else render()}
 /* click a line (or its points) to highlight it: thicker, in front, the rest faded; click it again or empty space to clear */
 const HL={s:null,i:null};
