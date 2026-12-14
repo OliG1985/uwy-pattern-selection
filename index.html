@@ -199,7 +199,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tbl tr.tot td{font-weight:600;border-top:1px solid var(--ink)}
 .tbl td.up{color:var(--pos)}
 .exlog{margin-top:14px}.exlog summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}.exlog summary span{color:var(--mute);font-weight:400}
-.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb,#stab .addb{position:sticky;left:12px;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100vw - 72px)}#stab .rh{white-space:nowrap}#tri .rl,#tri .rh{white-space:nowrap}.sh{display:none}tr.addr td{text-align:left}tr.addr th,tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
+.nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb,#stab .addb{position:sticky;left:12px;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100vw - 72px)}#stab .rh{white-space:nowrap}#stab .addb.srm{display:flex;margin-top:6px;padding:6px 0 0 12px;border-top:1px dashed var(--line)}.ns.add.on{background:color-mix(in srgb,var(--acc) 12%,var(--bg))}#tri .rl,#tri .rh{white-space:nowrap}.sh{display:none}tr.addr td{text-align:left}tr.addr th,tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
 .lmore{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}.lmore[hidden]{display:none}.lmore fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.lmore legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:2px}.lmore label{display:flex;align-items:center;gap:6px;cursor:pointer}.lmore input{accent-color:var(--acc)}
 #leg button.more{border-style:solid;color:var(--acc);font-weight:600}
 #stab td.fin{box-shadow:inset 0 -3px 0 var(--sc)}
@@ -442,10 +442,10 @@ const DESC={ll:'Loglogistic growth curve, G(t) = tʷ / (tʷ + θʷ). S-shaped wi
 const AB={emp:'Unsm.',ll:'LL',wb:'Wbl',ip:'IP',ex:'Exp',sm:'Smth',mf:'Man.',pv0:'Q2 26',pv1:'YE 25',pv2:'Q3 25',pv3:'Q3 24'};
 const nFm=s=>s.fsel.slice(0,K).filter((x,j)=>x==='mf'&&s.fman[j]>0).length,nNoR=s=>s.fsel.slice(0,K).filter((x,j)=>x==='mf'&&s.fman[j]>0&&!s.fnote[j]).length;
 const skey=()=>S.cls+'|'+S.b+(S.f==='q'?'':'|m');
-const st=()=>{const x=S.m[skey()]||(S.m[skey()]=def(cls(),S.b));if(x.log.some(e=>/^Reinstatement premiums on HIM/.test(e.note||'')))x.log=x.log.filter(e=>!/^Reinstatement premiums on HIM/.test(e.note||''));if(!x.show)x.show=SHOW0.slice();if(!x.v5){x.v5=1;if(x.sel.every(id=>id==='vw0'))x.sel=Array(K).fill('vw5');x.show=[...new Set(['vw5',...x.sel])].filter(okRow)}if(!x.fman)x.fman=Array(K).fill(null);if(!x.fnote)x.fnote={};if(!(x.smw>=3))x.smw=P===1?25:9;if(!x.pvs)x.pvs=['pv0','pv1'];if(!x.srows)x.srows=[];return x};
+const st=()=>{const x=S.m[skey()]||(S.m[skey()]=def(cls(),S.b));if(x.log.some(e=>/^Reinstatement premiums on HIM/.test(e.note||'')))x.log=x.log.filter(e=>!/^Reinstatement premiums on HIM/.test(e.note||''));if(!x.show)x.show=SHOW0.slice();if(!x.v5){x.v5=1;if(x.sel.every(id=>id==='vw0'))x.sel=Array(K).fill('vw5');x.show=[...new Set(['vw5',...x.sel])].filter(okRow)}if(!x.fman)x.fman=Array(K).fill(null);if(!x.fnote)x.fnote={};if(!(x.smw>=3))x.smw=P===1?25:9;if(!x.pvs)x.pvs=['pv0','pv1'];if(!x.srows)x.srows=[];x.srows=x.srows.filter(id=>id!=='se'&&id!=='cdf');return x};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const hist=[];const push=()=>{hist.push(JSON.stringify(S.m));if(hist.length>60)hist.shift();$('#undo').disabled=false};
-const mk=new Set();let D=null,D0=null,anchor=null,famEdit=null,mfFocus=null,methEdit=false,chart='pct';
+const mk=new Set();let srMenu=null,D=null,D0=null,anchor=null,famEdit=null,mfFocus=null,methEdit=false,chart='pct';
 const tri=()=>TRI[S.cls][S.f][S.b];
 const bn=()=>({inc:'Incurred',paid:'Paid',wp:'Written premium',sp:'Signed premium'})[S.b];
 const fx=(v,d=4)=>isFinite(v)?v.toFixed(d):'–';
@@ -539,20 +539,20 @@ function drawStab(){
   const fixed=id=>inUse.has(id)||(id==='mf'&&s.fman.some(x=>x>0)),xb=id=>`<button class="ns x2" data-srx="${id}" aria-label="Remove this row" ${fixed(id)?`disabled title="${inUse.has(id)?'In use':'Has manual points'}"`:''}>×</button>`;
   let h=`<thead><tr><th class="rh">Methods</th>${Array.from({length:K},(_,k)=>`<th>${qh(k)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
   h+=`<tr><th class="rh">Unsmoothed selection<button class="all" data-fall="emp" aria-label="Use unsmoothed for every period">all</button></th>${D.emp.map((x,j)=>cell('emp',j,x)).join('')}<td class="na"></td></tr>`;
-  if(vis('se'))h+=`<tr class="res"><th class="rh">Standard error${xb('se')}</th>${D.seE.map(x=>`<td>${fx(x)}</td>`).join('')}<td></td></tr>`;
-  const fams=Object.keys(FAM).filter(vis);if(fams.length)h+=sec('Fitted curves');
+  const fams=Object.keys(FAM).filter(vis);if(fams.length)h+=sec('Parametric distributions');
   for(const id of fams){const F=D.fits[id];
     h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small>${xb(id)}<button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every period">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, 144 to ${s.cfg[id].T*P} months`)}</tr>`}
   if(vis('sm')||vis('mf'))h+=sec('Other smoothing');
   if(vis('sm'))h+=`<tr><th class="rh"><button class="fn${famEdit==='sm'?' on':''}" data-fe="sm">Local smoother</button><small>window ${s.smw*P} months</small>${xb('sm')}<button class="all" data-fall="sm" aria-label="Use the local smoother for every period">all</button></th>${D.sm.map((x,j)=>cell('sm',j,x)).join('')}<td class="na" title="The smoother does not extrapolate: the tail comes from a curve"></td></tr>`;
   if(vis('mf'))h+=`<tr><th class="rh"><button class="fn${famEdit==='mf'?' on':''}" data-fe="mf">Manual</button><small>${nFm(s)} set${nNoR(s)?`, ${nNoR(s)} without a reason`:''}</small>${xb('mf')}</th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?s.fman[j]:''}"${s.fman[j]>0&&!s.fnote[j]?' class="nr" title="No reason given"':''}></td>`).join('')}<td class="na"></td></tr>`;
-  const pvv=PV.filter(v=>vis(v.id));if(pvv.length)h+=sec('Previous patterns');
+  const pvv=PV.filter(v=>vis(v.id));if(pvv.length)h+=sec('Prior patterns');
   for(const v of pvv){const x=D.pvs[v.id];h+=`<tr><th class="rh">${v.name}<small>tail ${x.tail.toFixed(3)}</small>${xb(v.id)}<button class="all" data-fall="${v.id}" aria-label="Use the ${v.name} for every period">all</button></th>${x.f.map((y,j)=>cell(v.id,j,y)).join('')}${cell(v.id,K,x.tail,`Tail of the ${v.name}`)}</tr>`}
   const SN=id=>PVI[id]?PVI[id].name:id==='emp'?'Unsmoothed':id==='sm'?'Local smoother':id==='mf'?'Manual':FAM[id].name,SC=id=>CC[id]||(id==='emp'?'var(--ink)':id==='mf'?'var(--acc)':'var(--mute)');
-  const OPT=[['se','Standard error'],...Object.keys(FAM).map(id=>[id,FAM[id].name]),['sm','Local smoother'],['mf','Manual'],...PV.map(v=>[v.id,v.name]),['cdf','CDF to ultimate']].filter(([id])=>!vis(id));
-  if(OPT.length)h+=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span>${OPT.map(([id,n])=>`<button class="ns add" data-sradd="${id}">+ ${n}</button>`).join('')}</span></td></tr>`;
+  const fo=Object.keys(FAM).filter(id=>!vis(id)).map(id=>[id,FAM[id].name]),po=PV.filter(v=>!vis(v.id)).map(v=>[v.id,v.name]);
+  const gb=(g,n,o)=>o.length?`<button class="ns add${srMenu===g?' on':''}" data-srg="${g}" aria-expanded="${srMenu===g}">+ ${n} ▾</button>`:'',ob=id=>vis(id)?'':`<button class="ns add" data-sradd="${id}">+ ${id==='sm'?'Local smoother':'Manual'}</button>`;
+  const menu=srMenu==='fam'?fo:srMenu==='pv'?po:[];
+  if(fo.length||po.length||!vis('sm')||!vis('mf'))h+=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span>${gb('fam','Parametric distributions',fo)}${ob('sm')}${ob('mf')}${gb('pv','Prior patterns',po)}</span>${menu.length?`<span class="addb srm">${menu.map(([id,n])=>`<button class="ns add" data-sradd="${id}">+ ${n}</button>`).join('')}</span>`:''}</td></tr>`;
   h+=`<tr class="selr"><th class="rh">Final pattern<small>underline shows the source</small></th>${D.fin.map((x,j)=>{const id=D.src[j];return `<td class="fin" style="--sc:${SC(id)}" title="${j<K?qh(j):'Tail'}: ${esc(SN(id))}${id==='mf'&&!s.fnote[j]?', no reason given':''}">${x.toFixed(4)}${id==='mf'&&!s.fnote[j]?'*':''}</td>`}).join('')}</tr>`;
-  if(vis('cdf'))h+=`<tr class="res"><th class="rh">CDF to ultimate${xb('cdf')}</th>${Array.from({length:L},(_,j)=>`<td>${D.cdf[j+1].toFixed(4)}</td>`).join('')}</tr>`;
   h+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:L},(_,j)=>`<td>${pc(1/D.cdf[j+1])}</td>`).join('')}</tr></tbody>`;
   $('#stab').innerHTML=h;
 }
@@ -846,7 +846,8 @@ document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=
 let fanchor=null;
 $('#stab').addEventListener('click',e=>{
   const sa=e.target.closest('[data-sradd]'),sx=e.target.closest('[data-srx]');
-  if(sa){push();const s=st();s.srows=[...new Set([...s.srows,sa.dataset.sradd])];save();render();return}
+  const sg=e.target.closest('[data-srg]');if(sg){srMenu=srMenu===sg.dataset.srg?null:sg.dataset.srg;drawStab();return}
+  if(sa){push();const s=st();s.srows=[...new Set([...s.srows,sa.dataset.sradd])];srMenu=null;save();render();return}
   if(sx&&!sx.disabled){push();const s=st();s.srows=s.srows.filter(x=>x!==sx.dataset.srx);save();render();return}
   const fe=e.target.closest('[data-fe]');if(fe){famEdit=fe.dataset.fe;mk.clear();methEdit=false;drawTri();drawStab();drawDrawer();return}
   const all=e.target.closest('[data-fall]');if(all){push();const s=st(),id=all.dataset.fall;for(let j=0;j<(FAM[id]||PVI[id]?L:K);j++)if(FAM[id]||PVI[id]||isFinite(id==='sm'?D.sm[j]:D.emp[j]))s.fsel[j]=id;fanchor=null;save();render();return}
