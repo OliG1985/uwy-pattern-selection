@@ -663,20 +663,21 @@ const lOrd=id=>{if(id==='fin')return -1;if(id==='cp')return -0.9;if(id==='noex')
 const allL=()=>LINES.concat(mLines()).map((l,i)=>[l,i]).sort((a,b)=>lOrd(a[0].id)-lOrd(b[0].id)||a[1]-b[1]).map(x=>x[0]);
 const mOn=()=>mLines().filter(l=>lon(l.id)).map(l=>({...l,Dx:l.ex?D:D0}));
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
-const yrCol=i=>LN().sch==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
+const ycs=()=>LN().sch==='box'?(LN().col||'grey'):LN().sch;
+const yrCol=i=>ycs()==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
 function drawLeg(){
   $('#leg').hidden=TNC();if(TNC()){$('#yrs').hidden=true;return}
   $('#lmore').hidden=TNC()||!lmOpen;
   $('#leg').innerHTML=allL().filter(l=>(!l.only||l.only===chart)&&inKey(l.id)).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('')+`<button type="button" class="more" id="lmBtn" aria-expanded="${lmOpen}">More lines ${lmOpen?'▴':'▾'}</button>`;
   if(lmOpen){const ML=mLines(),LI=Object.fromEntries(LINES.concat(ML).map(l=>[l.id,l]));$('#lmore').innerHTML=LGRP.map(([g,ids])=>g==='Unsmoothed'?[g,[...ids,...ML.map(l=>l.id)]]:[g,ids]).map(([g,ids])=>`<fieldset><legend>${g}</legend>${ids.slice().sort((a,b)=>lOrd(a)-lOrd(b)).filter(id=>LI[id]&&(!LI[id].only||LI[id].only===chart)).map(id=>`<label><input type="checkbox" data-lnc="${id}" ${inKey(id)?'checked':''} ${LDEF.includes(id)?'disabled title="Always in the key"':''}>${LI[id].name}</label>`).join('')}</fieldset>`).join('')}
   const y=$('#yrs');y.hidden=!lon('yr');if(y.hidden)return;
-  y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch!=='rain'}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button>`;
+  y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch==='grey'||!LN().sch}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button><button type="button" class="sc" data-sc="box" aria-pressed="${LN().sch==='box'}" title="Link ratios view: one box per development period from the selected years' factors; the percent developed view keeps the lines">Box and whisker</button>`;
 }
 $('#lmore').addEventListener('change',e=>{const id=e.target.dataset.lnc;if(!id)return;const l=LN();if(e.target.checked){l.key=[...new Set([...l.key,id])];l.on=[...new Set([...l.on,id])]}else{l.key=l.key.filter(x=>x!==id);l.on=l.on.filter(x=>x!==id)}save();drawLeg();chart==='lr'?drawA():drawB()});
 $('#leg').addEventListener('click',e=>{if(e.target.closest('#lmBtn')){lmOpen=!lmOpen;drawLeg();return}const b=e.target.closest('button[data-ln]');if(!b||b.disabled)return;const l=LN(),id=b.dataset.ln;if(id==='fin'){l.finOff=!l.finOff;save();drawLeg();chart==='lr'?drawA():drawB();return}l.on=l.on.includes(id)?l.on.filter(x=>x!==id):[...l.on,id];save();drawLeg();chart==='lr'?drawA():drawB()});
 $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]'),a=e.target.closest('[data-ya]'),c=e.target.closest('[data-sc]');
   if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
-  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c)l.sch=c.dataset.sc;else return;save();drawLeg();chart==='lr'?drawA():drawB()});
+  else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c){l.sch=c.dataset.sc;if(l.sch!=='box')l.col=l.sch}else return;save();drawLeg();chart==='lr'?drawA():drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
 /* x-axis zoom: click the axis strip once for the left edge, again for the right; y rescales to what is visible */
 const ZS={s:null,i:null},ZP={s:null,i:null};
@@ -704,7 +705,13 @@ function drawA(){
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">No data</text>`;
   for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
   {g+=vGrid(X,xa,xb,P,m,H);const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
-  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle data-ln="exd" cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle data-ln="y${i}" cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
+  D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle data-ln="exd" cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i)&&LN().sch!=='box')g+=`<circle data-ln="y${i}" cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
+  if(lon('yr')&&LN().sch==='box'){const bw=Math.max(3,Math.min(14,(W-m.l-m.r)/(xb-xa)*.6)),q=(a,p)=>{const h=(a.length-1)*p,lo2=Math.floor(h);return a[lo2]+(a[Math.min(lo2+1,a.length-1)]-a[lo2])*(h-lo2)};
+    for(let k=0;k<K;k++){const v=[];D.n.forEach((ni,i)=>{if(k+1<ni&&yrOn(i)&&!D.ex(i,k)){const f=t[i][k+1]/t[i][k];if(isFinite(f))v.push(f)}});if(!v.length)continue;v.sort((a,b)=>a-b);
+      const q1=q(v,.25),md=q(v,.5),q3=q(v,.75),iq=q3-q1,wl=v.find(x=>x>=q1-1.5*iq),wh=[...v].reverse().find(x=>x<=q3+1.5*iq),x=X(k+1),c='var(--mute)',tt=`${qh(k)}: median ${md.toFixed(4)}, interquartile range ${q1.toFixed(4)} to ${q3.toFixed(4)}, ${v.length} years`;
+      g+=`<g data-ln="yr"><line x1="${x}" x2="${x}" y1="${Y(wh)}" y2="${Y(q3)}" stroke="${c}" stroke-width="1"/><line x1="${x}" x2="${x}" y1="${Y(q1)}" y2="${Y(wl)}" stroke="${c}" stroke-width="1"/><line x1="${x-bw/4}" x2="${x+bw/4}" y1="${Y(wh)}" y2="${Y(wh)}" stroke="${c}"/><line x1="${x-bw/4}" x2="${x+bw/4}" y1="${Y(wl)}" y2="${Y(wl)}" stroke="${c}"/>`+
+        `<rect x="${x-bw/2}" y="${Math.min(Y(q3),Y(q1))}" width="${bw}" height="${Math.max(1,Math.abs(Y(q1)-Y(q3)))}" fill="color-mix(in srgb,var(--mute) 14%,var(--bg))" stroke="${c}" stroke-width="1"><title>${tt}</title></rect><line x1="${x-bw/2}" x2="${x+bw/2}" y1="${Y(md)}" y2="${Y(md)}" stroke="var(--ink)" stroke-width="1.6"/>`+
+        v.filter(f=>f<wl||f>wh).map(f=>`<circle cx="${x}" cy="${Y(f)}" r="2" fill="none" stroke="${c}" stroke-width="1"><title>${qh(k)}: ${f.toFixed(4)}, outlier</title></circle>`).join('')+`</g>`}}
   for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
   if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path data-ln="sm" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   if(lon('fin0')){let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D0.fin[a-1]:D0.tf.fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--pos)" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`}
@@ -714,7 +721,7 @@ function drawA(){
   let pf='';for(let a=1;a<xm;a++)pf+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D.fin[a-1]:D.tf.fh(a)).toFixed(1);
   if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<Math.min(xm,C.tf.T>L?xm:L);a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?C.fin[a-1]:C.tf.fh(a)).toFixed(1);g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
   if(lon('fin'))g+=`<path data-ln="fin" d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"><title>Final</title></path>`;
-  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line class="ug" data-ln="emp" x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle class="ug" data-ln="emp" cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
+  if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<circle class="ug" data-ln="emp" cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(D.src[k]==='mf')g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
   }
   cA._iy=y=>1+10**(hi-(y-m.t)/(H-m.t-m.b)*(hi-lo));
@@ -1047,12 +1054,12 @@ function hlFix(sv,k){const NS='http://www.w3.org/2000/svg',hd=sv.querySelector('
   const els=[...sv.querySelectorAll('[data-ln]')];
   if(HL[k]&&!els.some(el=>el.dataset.ln===HL[k]))HL[k]=null;
   /* wide invisible hit areas, above the drawn lines and below the drag handles */
-  for(const el of els){if(el.tagName==='text')continue;const h=el.cloneNode(true);h.removeAttribute('style');h.classList.add('hit');h.setAttribute('stroke','transparent');h.removeAttribute('stroke-dasharray');h.removeAttribute('opacity');
+  for(const el of els){if(el.tagName==='text'||el.tagName==='g')continue;const h=el.cloneNode(true);h.removeAttribute('style');h.classList.add('hit');h.setAttribute('stroke','transparent');h.removeAttribute('stroke-dasharray');h.removeAttribute('opacity');
     if(el.tagName==='circle'){h.setAttribute('fill','transparent');h.setAttribute('r',Math.max(6,+el.getAttribute('r')+3))}else h.setAttribute('stroke-width',12);host.insertBefore(h,hd)}
   const E=HV[k]&&els.some(el=>el.dataset.ln===HV[k])?HV[k]:HL[k];
   sv.classList.toggle('hl',!!E);
   if(E)for(const el of els){if(el.dataset.ln!==E)continue;el.classList.add('hlon');
-    if(el.tagName==='circle')el.setAttribute('r',+el.getAttribute('r')*1.6);else if(el.tagName!=='text')el.setAttribute('stroke-width',Math.max(3.5,(+el.getAttribute('stroke-width')||1)*2));
+    if(el.tagName==='circle')el.setAttribute('r',+el.getAttribute('r')*1.6);else if(el.tagName!=='text'&&el.tagName!=='g')el.setAttribute('stroke-width',Math.max(3.5,(+el.getAttribute('stroke-width')||1)*2));
     if(el.parentNode===host)host.insertBefore(el,host.querySelector('.hit')||hd)}
   hlLeg(k)}
 function hlLeg(k){const id=HV[k]||HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
@@ -1067,7 +1074,7 @@ const XW=800,XS=2;
 function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
   let sv,redraw,title,chips=[];const nm=cls().name+', '+bn().toLowerCase();
   if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
-    else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true]')];if(lon('yr'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
+    else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
   else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern for submission, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
   const ow=sv.style.width;sv.style.width=XW+'px';redraw();
   const H=Math.round(sv.getBoundingClientRect().height),cl=sv.cloneNode(true),src=[sv,...sv.querySelectorAll('*')],dst=[cl,...cl.querySelectorAll('*')];
