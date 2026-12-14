@@ -248,7 +248,7 @@ body.locked #tri,body.locked #stab{opacity:.8}
 @media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 5px}.logt thead{display:none}.logt tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.logt td{border:0;padding:2px 8px}}
 </style>
 <section class="band alt" id="interp"><div class="wrap" style="max-width:none">
-  <h2>Monthly pattern for submission</h2>
+  <h2>Monthly pattern interpolation</h2>
   <p class="lede" id="ilede" hidden></p>
   <div id="ibody"></div>
 </div></section>
@@ -1075,7 +1075,7 @@ function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('d
   let sv,redraw,title,chips=[];const nm=cls().name+', '+bn().toLowerCase();
   if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
     else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
-  else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern for submission, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
+  else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern interpolation, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
   const ow=sv.style.width;sv.style.width=XW+'px';redraw();
   const H=Math.round(sv.getBoundingClientRect().height),cl=sv.cloneNode(true),src=[sv,...sv.querySelectorAll('*')],dst=[cl,...cl.querySelectorAll('*')];
   const P=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','fill-opacity','stroke-opacity','font-size','font-family','font-weight','text-anchor','paint-order','visibility','display'];
