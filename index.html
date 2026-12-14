@@ -560,7 +560,7 @@ function drawBatch(p){
   if(exd.length)h+=`<p class="note">${exd.length} marked factor${exd.length>1?'s are':' is'} already excluded under ${new Set(ents.map(e=>e.grp||e.id)).size} logged cause${new Set(ents.map(e=>e.grp||e.id)).size>1?'s':''}.${dg.length?` Reinstating also brings back the rest of diagonal${dg.length>1?'s':''} ${dg.map(e=>qlab(e.c)).join(', ')}.`:''}</p><div class="acts"><button class="btn" id="rall">Reinstate ${exd.length>1?'these '+exd.length:'it'}</button></div>`;
   if(inc.length)h+=`<form id="af"><p class="note" style="margin-top:0">One cause and note will be logged against all ${inc.length} factor${inc.length>1?'s':''} still in the data.</p>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
-    <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
+    <label class="fld" for="nt">Reason<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
     <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>Log anomaly and exclude ${inc.length}</button></div></form>`;
   h+=`<p class="note">Click, drag or use the headings to change the marks. Esc clears them.</p>`;
   p.hidden=false;p.innerHTML=h;
@@ -604,7 +604,7 @@ function drawDrawer(){
   if(e)h+=`<p class="note">Excluded: ${esc(CATS[e.cat])}. ${esc(e.note)}</p><div class="acts"><button class="btn" data-del="${esc(e.id)}">Reinstate${e.scope==='diag'?' the diagonal':''}</button></div>`;
   else h+=`<form id="af"><div class="fld">Scope<div class="radios"><label><input type="radio" name="sc" value="cell" checked>This factor</label><label><input type="radio" name="sc" value="diag">Diagonal ${qlab(c)}, ${nd} factors</label></div></div>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
-    <label class="fld" for="nt">Evidence or reference<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
+    <label class="fld" for="nt">Reason<textarea id="nt" rows="3" placeholder="What happened, and where it is documented"></textarea></label>
     <div class="acts"><button class="btn pri" id="addEx" type="submit" disabled>Log anomaly and exclude</button></div></form>`;
   p.innerHTML=h;
   schedImp(e?()=>[withLog(st().log.filter(x=>x.id!==e.id)),e.scope==='diag'?'the diagonal is reinstated':'it is reinstated']:()=>{const d=(document.querySelector('input[name=sc]:checked')||{}).value==='diag';return[withLog([...st().log,d?{scope:'diag',c}:{scope:'cell',i,k}]),d?`diagonal ${qlab(c)} is excluded`:'it is excluded']});
