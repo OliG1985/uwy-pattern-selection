@@ -111,6 +111,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri tr.res td{color:var(--mute)}
 .tri .all{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:2px 8px;margin-left:8px;cursor:pointer;color:var(--mute)}
 .tri .all:hover{color:var(--acc);border-color:var(--acc)}
+.tri td.pk input[readonly]{pointer-events:none;cursor:pointer}.tri td.pk input[readonly]:hover{box-shadow:none}.tri td.pk[data-s=man],.tri td.pk[data-f=mf]{cursor:pointer}
 .tri td.pk input{all:unset;box-sizing:border-box;width:100%;min-width:52px;height:24px;padding:0 3px;text-align:right;font:inherit;color:inherit;font-variant-numeric:tabular-nums;cursor:text;border-radius:3px}
 .tri td.pk input:not(:placeholder-shown){color:var(--ink)}.tri td.pk.on input:not(:placeholder-shown){color:#fff}
 .tri td.pk input::placeholder{color:var(--mute);opacity:.55;font-weight:400}
@@ -152,6 +153,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .note{font-size:14px;color:var(--mute);margin:6px 0 0}
 </style>
 <aside class="drawer" id="drawer" hidden aria-live="polite"></aside>
+<div id="pbox" class="pbox" role="dialog" aria-label="Paste manual factors" hidden></div>
 <style>
 .chead{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:8px}
 .seg2{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -164,6 +166,8 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .leg i.dot{width:8px;height:8px;border:0;border-radius:50%}
 .drawer input[data-fn]{width:100%;font:inherit;font-size:16px;padding:6px 8px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .fig svg.hl [data-ln]:not(.hlon):not(.hit){opacity:.12!important}.fig svg .hit{cursor:pointer}.fig svg .hlon{opacity:1!important}.hlk button:not(.hlc),.hlk label:not(.hlc){opacity:.4}.hlc{font-weight:700;color:var(--ink)!important;opacity:1!important}.leg .hlc i{border-top-width:5px!important;width:22px}.leg .hlc i.dot{transform:scale(1.5)}
+.pbox{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;width:min(460px,92vw);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:16px 18px}.pbox[hidden]{display:none}.pbox h3{margin:0 0 6px;font-size:16px}
+.pbox textarea{width:100%;box-sizing:border-box;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin:6px 0 10px}.pbox label{display:block;font-size:14px;margin:6px 0}.pbox select{font:inherit;margin-left:6px}.pbox .pbb{display:flex;gap:8px;margin-top:10px}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
 .leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}
@@ -532,9 +536,9 @@ function drawTri(){
   });
   const mt='Methods';
   h+=`</tbody>\u0001<thead><tr class="mh">${lrRow(mt)}</tr></thead><tbody>`;
-  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
+  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span>${id==='man'?'<button class="all" data-paste="tri" title="Paste a run of factors, e.g. copied from Excel">Paste…</button>':''}<button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
-      if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?(+s.man[j]).toFixed(4):''}"></td>`;
+      if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" readonly tabindex="-1" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?(+s.man[j]).toFixed(4):''}"></td>`;
       else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
     return r+trail+'</tr>'};
   const ab2=(id,lg,sh)=>s.show.includes(id)?'':`<button class="ns add" data-avadd="${id}">+ <span class="lg">${lg}</span><span class="sh">${sh}</span></button>`;
@@ -560,7 +564,7 @@ function drawStab(){
     h+=`<tr><th class="rh"><button class="fn${famEdit===id?' on':''}" data-fe="${id}">${FAM[id].name}</button><small>χ²/df ${fx(F.chi,2)}</small>${xb(id)}<button class="all" data-fall="${id}" aria-label="Use ${FAM[id].name} for every period">all</button></th>${Array.from({length:K},(_,j)=>{const r=(D.emp[j]-F.fh(j+1))/D.seE[j];return cell(id,j,F.fh(j+1),isFinite(r)?`Unsmoothed − curve ${r>=0?'+':''}${r.toFixed(1)}σ`:'')}).join('')}${cell(id,K,F.tail,`Tail, 144 to ${s.cfg[id].T*P} months`)}</tr>`}
   if(vis('sm')||vis('mf'))h+=sec('Other smoothing');
   if(vis('sm'))h+=`<tr><th class="rh"><button class="fn${famEdit==='sm'?' on':''}" data-fe="sm">Local smoother</button><small>window ${s.smw*P} months</small>${xb('sm')}<button class="all" data-fall="sm" aria-label="Use the local smoother for every period">all</button></th>${D.sm.map((x,j)=>ndc('sm',j,x)).join('')}${ntc('sm')}</tr>`;
-  if(vis('mf'))h+=`<tr><th class="rh">Manual<small>${nFm(s)} set</small>${xb('mf')}</th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?(+s.fman[j]).toFixed(4):''}"></td>`).join('')}<td class="na"></td></tr>`;
+  if(vis('mf'))h+=`<tr><th class="rh">Manual<small>${nFm(s)} set</small>${xb('mf')}<button class="all" data-paste="s" title="Paste a run of factors, e.g. copied from Excel">Paste…</button></th>${Array.from({length:K},(_,j)=>`<td class="pk mf${s.fsel[j]==='mf'&&s.fman[j]>0?' on':''}" data-f="mf" data-j="${j}"><input inputmode="decimal" readonly tabindex="-1" data-fmj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.fman[j]>0?(+s.fman[j]).toFixed(4):''}"></td>`).join('')}<td class="na"></td></tr>`;
   const pvv=PV.filter(v=>vis(v.id));if(pvv.length)h+=sec('Prior patterns');
   for(const v of pvv){const x=D.pvs[v.id];h+=`<tr><th class="rh">${v.name}<small>tail ${x.tail.toFixed(3)}</small>${xb(v.id)}<button class="all" data-fall="${v.id}" aria-label="Use the ${v.name} for every period">all</button></th>${x.f.map((y,j)=>cell(v.id,j,y)).join('')}${cell(v.id,K,x.tail,`Tail of the ${v.name}`)}</tr>`}
   const SN=id=>PVI[id]?PVI[id].name:id==='emp'?'Unsmoothed':id==='sm'?'Local smoother':id==='mf'?'Manual':FAM[id].name,SC=id=>CC[id]||(id==='emp'?'var(--ink)':id==='mf'?'var(--acc)':'var(--mute)');
@@ -954,7 +958,7 @@ $('#tri').addEventListener('click',e=>{
 });
 /* manual factors: type over the greyed current value; Enter or Tab moves on; paste a run from Excel; clearing restores the previous method */
 let pendF=null;
-const refocus=(attr,j)=>{const n=document.querySelector(`input[${attr}="${j}"]`);if(n){n.focus({preventScroll:false});n.select()}};
+const refocus=(attr,j)=>{const n=document.querySelector(`input[${attr}="${j}"]`);if(n){n.readOnly=false;n.tabIndex=0;n.focus({preventScroll:false});n.select()}};
 const commonSel=a=>{const c={};a.forEach(x=>{if(x!=='man'&&x!=='mf')c[x]=(c[x]||0)+1});return Object.keys(c).sort((x,y)=>c[y]-c[x])[0]};
 function setTriMan(pairs){push();const s=st();s.mprev=s.mprev||{};
   for(const[j,v]of pairs){if(v>0&&v<100){if(s.sel[j]!=='man')s.mprev[j]=s.sel[j];s.man[j]=+v.toFixed(4);s.sel[j]='man'}else{s.man[j]=null;if(s.sel[j]==='man'){const p=s.mprev[j];s.sel[j]=p&&okRow(p)?p:(commonSel(s.sel)||'vw5');if(!s.show.includes(s.sel[j]))s.show.push(s.sel[j])}delete s.mprev[j]}}
@@ -962,10 +966,37 @@ function setTriMan(pairs){push();const s=st();s.mprev=s.mprev||{};
 const afterEdit=(attr,j0)=>setTimeout(()=>{const a=document.activeElement,fj=pendF!=null?pendF:(a&&a.dataset&&a.dataset[attr==='data-mj'?'mj':'fmj']);pendF=null;render();if(fj!=null)refocus(attr,fj)},0);
 $('#tri').addEventListener('change',e=>{const j=e.target.dataset.mj;if(j==null)return;setTriMan([[+j,parseFloat(e.target.value)]]);afterEdit('data-mj')});
 for(const [tb,attr,key] of [['#tri','data-mj','mj'],['#stab','data-fmj','fmj']]){
-  $(tb).addEventListener('keydown',e=>{const j=e.target.dataset[key];if(j==null||e.key!=='Enter')return;e.preventDefault();const nj=+j+(e.shiftKey?-1:1);
+  $(tb).addEventListener('keydown',e=>{const j=e.target.dataset[key];if(j==null)return;if(e.key==='Escape'){e.target.value=e.target.defaultValue;e.target.blur();return}if(e.key!=='Enter'&&e.key!=='Tab')return;e.preventDefault();const nj=+j+(e.shiftKey?-1:1);
     if(e.target.value===e.target.defaultValue){refocus(attr,nj);return}pendF=nj;e.target.blur()});
   $(tb).addEventListener('paste',e=>{const j=e.target.dataset[key];if(j==null)return;const vs=(e.clipboardData||window.clipboardData).getData('text').trim().split(/[\s,;]+/).map(parseFloat);if(vs.length<2)return;e.preventDefault();
     const pairs=vs.map((v,i)=>[+j+i,v]).filter(([k])=>k<K);if(key==='mj')setTriMan(pairs);else setMan(pairs,false,true);pendF=Math.min(+j+vs.length,K-1);afterEdit(attr)})}
+document.addEventListener('focusout',e=>{const n=e.target;if(n.tagName==='INPUT'&&(n.dataset.mj!=null||n.dataset.fmj!=null)&&n.value===n.defaultValue){n.readOnly=true;n.tabIndex=-1}});
+/* manual cells: a single click selects like any method cell; a double click edits */
+let mClk=null,mSwallow=false;
+document.addEventListener('click',e=>{if(mSwallow){mSwallow=false;e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('pointerdown',e=>{if(e.button>0)return;const td=e.target.closest&&e.target.closest('td.pk[data-s="man"],td.pk[data-f="mf"]');if(!td){mClk=null;return}
+  const inp=td.querySelector('input');if(inp&&!inp.readOnly)return;const attr=td.dataset.s?'data-mj':'data-fmj',key=attr+td.dataset.j,t=performance.now();
+  if(mClk&&mClk.key===key&&t-mClk.t<450){mClk=null;mSwallow=true;e.preventDefault();e.stopPropagation();drag=null;sdrag=null;setTimeout(()=>refocus(attr,td.dataset.j),0);return}
+  mClk={key,t}},true);
+/* bulk paste of manual factors, e.g. a row or column copied from Excel */
+function pasteBox(w){const box=$('#pbox'),lab=j=>qh(j);
+  box.innerHTML=`<h3>Paste manual factors</h3><p class="note">Paste a row or column of link ratios, e.g. copied from Excel. Tabs, new lines or commas separate them; a blank entry skips that period.</p>
+  <textarea id="pbt" rows="5" placeholder="1.2345&#9;1.1020&#9;1.0510"></textarea>
+  <label>Starting at <select id="pbs">${Array.from({length:K},(_,j)=>`<option value="${j}">${lab(j)}</option>`).join('')}</select></label>
+  <label class="pbc"><input type="checkbox" id="pbsel" checked> Select these periods as Manual</label>
+  <p class="note" id="pbn"></p>
+  <div class="pbb"><button class="btn" type="button" id="pbok">Apply</button><button class="btn ghost" type="button" id="pbx">Cancel</button></div>`;
+  box.hidden=false;box.dataset.w=w;$('#pbt').focus();
+  const parse=()=>{const t=$('#pbt').value.replace(/\s+$/,''),parts=/[\t\n\r]/.test(t)?t.split(/\t|\r?\n|\r/):t.split(/[,;]/),j0=+$('#pbs').value,out=[];parts.forEach((x,i)=>{const v=parseFloat(x.trim());if(x.trim()!==''&&isFinite(v)&&j0+i<K)out.push([j0+i,v])});return out};
+  const upd=()=>{const pr=parse(),bad=pr.filter(([,v])=>!(v>0&&v<100)).length;$('#pbn').textContent=pr.length?`${pr.length} factor${pr.length>1?'s':''}, ${qh(pr[0][0])} to ${qh(pr[pr.length-1][0])}${bad?`; ${bad} out of range will be ignored`:''}.`:''};
+  $('#pbt').addEventListener('input',upd);$('#pbs').addEventListener('change',upd);
+  $('#pbx').onclick=()=>{box.hidden=true};
+  $('#pbok').onclick=()=>{const pr=parse().filter(([,v])=>v>0&&v<100);if(!pr.length){box.hidden=true;return}const sel=$('#pbsel').checked,s=st();
+    if(w==='tri'){const old=s.sel.slice();setTriMan(pr);if(!sel)for(const[j]of pr)if(s.sel[j]==='man'&&old[j]!=='man'){s.sel[j]=old[j];delete s.mprev[j]}}
+    else{const old=s.fsel.slice();setMan(pr,false,true);if(!sel)for(const[j]of pr)if(s.fsel[j]==='mf'&&old[j]!=='mf'){s.fsel[j]=old[j];delete s.fprev[j]}}
+    save();box.hidden=true;render()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-paste]');if(b){e.stopPropagation();pasteBox(b.dataset.paste)}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pbox').hidden)$('#pbox').hidden=true});
 /* pointer: drag to mark factors, drag along a method row to select a run */
 let drag=null;
 const cellAt=(x,y,sel)=>{const el=document.elementFromPoint(x,y);return el&&el.closest(sel)};
