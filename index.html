@@ -14,7 +14,7 @@
    COLOUR white ground, ink, ultramarine for selections; carmine for anomalies and upward residuals
    TYPE Spectral 600 display + Inter text, tabular figures
    LAYOUT slim ultramarine band, then the full-width workbook table; charts, ultimates and log below */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#e1e3ea,#272a3d);--acc:light-dark(#1d2bd8,#6f7aff);--pos:light-dark(#c1121f,#ff6f76);--panel:light-dark(#f4f5f9,#151727);--cell:light-dark(#eceef3,#1d2032);--band:light-dark(#1d2bd8,#141a63)}
+:root{color-scheme:light dark;--cpc:light-dark(#c25a00,#ffa64d);--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#e1e3ea,#272a3d);--acc:light-dark(#1d2bd8,#6f7aff);--pos:light-dark(#c1121f,#ff6f76);--panel:light-dark(#f4f5f9,#151727);--cell:light-dark(#eceef3,#1d2032);--band:light-dark(#1d2bd8,#141a63)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -447,6 +447,10 @@ function manTail(base,m){if(m<=1.000001)return{...base,tail:1,T:L};const T=base.
   const k=Math.log(m),fh=lb>1e-9?(a=>a>=L&&a<T?Math.exp(Math.log(base.fh(a))*k/lb):base.fh(a)):(a=>a>=L&&a<T?Math.exp(k/(T-L)):base.fh(a));return{...base,tail:m,T,fh}}
 /* unsmoothed-group lines: dashes with a dot centred on each (filled with exclusions, hollow without) */
 const udl=(d,c,ex,id,nm)=>`<path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="10 6"><title>${esc(nm)}</title></path><path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 16" stroke-dashoffset="-5"/>${ex?'':`<path class="ug" data-ln="${id}" d="${d}" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 16" stroke-dashoffset="-5"/>`}`;
+/* the counterpart basis (incurred and paid, written and signed): its current final pattern, same class and frequency */
+const cpB=()=>({inc:'paid',paid:'inc',wp:'sp',sp:'wp'})[S.b];
+const cpD=()=>{try{return basisD(cpB()).d}catch(e){return null}};
+const cpTitle=()=>`Final ${({inc:'paid',paid:'incurred',wp:'signed',sp:'written'})[S.b]} pattern`;
 const KEY='uwy-pattern-selection-v4';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};
@@ -641,21 +645,21 @@ function drawDrawer(){
 const cA=$('#cA'),cB=$('#cB');
 /* chart lines: Final always on; the rest toggled from the legend, saved with the page state */
 const CC={pv0:'light-dark(#9a6b00,#e3b341)',pv1:'light-dark(#2b6f8f,#7cc4e4)',pv2:'light-dark(#7a4f8a,#c9a3d8)',pv3:'light-dark(#55703a,#a8c98a)',ll:'light-dark(#0f7d72,#4fd1c1)',wb:'light-dark(#b45f06,#f6ad55)',ip:'light-dark(#8a3ffc,#be95ff)',ex:'light-dark(#6b4f2a,#c8a97e)'};
-const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="ud" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="ud h" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},
+const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'cp',get name(){return `Final ${({inc:'paid',paid:'incurred',wp:'signed',sp:'written'})[S.b]} pattern`},sw:'<i style="color:var(--cpc);border-top-style:dashed"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="ud" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="ud h" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},
   ...Object.keys(FAM).map(id=>({id,name:FAM[id].name,sw:`<i class="d" style="color:${CC[id]}"></i>`})),{id:'sm',name:'Local smoother',sw:'<i class="d" style="color:var(--ink);border-top-style:dotted"></i>'},...PV.map(v=>({id:v.id,name:v.name,pv:1,sw:`<i style="color:${CC[v.id]};border-top-width:2px"></i>`})),
   {id:'yr',name:'Actual by year of account',sw:'<i style="color:var(--mute)"></i>',lr:'<i class="dot" style="background:var(--mute)"></i>'},{id:'exd',name:'Excluded factors',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
 const LN=()=>{if(!S.ln||!Array.isArray(S.ln.on))S.ln={on:['emp'],key:[],k3:1,yrs:null,sch:'grey'};if(S.ln.on.includes('fin0'))S.ln.on=S.ln.on.filter(x=>x!=='fin0');if(S.ln.on.includes('one')){S.ln.on=S.ln.on.filter(x=>x!=='one');if(!S.ln.on.includes('yr'))S.ln.on.push('yr')}if(!Array.isArray(S.ln.key))S.ln.key=S.ln.on.filter(x=>!['fin','emp'].includes(x));if(!S.ln.k3){S.ln.key=S.ln.key.filter(x=>x!=='noex');S.ln.on=S.ln.on.filter(x=>x!=='noex');if(!S.ln.on.includes('emp'))S.ln.on.push('emp');S.ln.finOff=false;S.ln.k3=1}return S.ln};
 /* "More lines" decides which chips are in the key; the chips decide what is drawn */
 const inKey=id=>LDEF.includes(id)||LN().key.includes(id);
 const lon=id=>id==='fin0'?false:id==='fin'?!LN().finOff:LN().on.includes(id);
-const LDEF=['fin','emp'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Data',['yr','exd']]];let lmOpen=false;
+const LDEF=['fin','emp'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Other basis',['cp']],['Data',['yr','exd']]];let lmOpen=false;
 /* every averaging method shown under the triangle can be plotted, with and without exclusions */
 const MCOL=['light-dark(#c2185b,#f48fb1)','light-dark(#1565c0,#90caf9)','light-dark(#2e7d32,#a5d6a7)','light-dark(#e65100,#ffb74d)','light-dark(#6a1b9a,#ce93d8)','light-dark(#00838f,#80deea)','light-dark(#5d4037,#bcaaa4)','light-dark(#827717,#dce775)'];
 const mLines=()=>ordRows(st().show).filter(r=>r.id!=='man'||st().man.some(x=>x>0)).flatMap((r,i)=>{const c=MCOL[i%MCOL.length];return [{id:`m_${r.id}_x`,row:r.id,ex:1,c,name:`${r.name}, with exclusions`,sw:`<i class="ud" style="color:${c}"></i>`},{id:`m_${r.id}_n`,row:r.id,ex:0,c,name:`${r.name}, no exclusions`,sw:`<i class="ud h" style="color:${c}"></i>`}]});
 /* key in the order of the methods table: data, parametric curves, other smoothing, prior patterns, Final, then the per-year data */
 const FORD=['ex','wb','ll','ip']; /* curves from lightest to heaviest tail */
 const TORD=()=>['emp',...FORD,'sm','mf',...PV.map(v=>v.id)]; /* the smoothing table's row order: the chart keys follow it */
-const lOrd=id=>{if(id==='fin')return -1;if(id==='noex')return 0.5;if(id.startsWith('m_'))return 0.7;const i=TORD().indexOf(id);return i>=0?i:id==='yr'?100:id==='exd'?101:200};
+const lOrd=id=>{if(id==='fin')return -1;if(id==='cp')return -0.9;if(id==='noex')return 0.5;if(id.startsWith('m_'))return 0.7;const i=TORD().indexOf(id);return i>=0?i:id==='yr'?100:id==='exd'?101:200};
 const allL=()=>LINES.concat(mLines()).map((l,i)=>[l,i]).sort((a,b)=>lOrd(a[0].id)-lOrd(b[0].id)||a[1]-b[1]).map(x=>x[0]);
 const mOn=()=>mLines().filter(l=>lon(l.id)).map(l=>({...l,Dx:l.ex?D:D0}));
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
@@ -708,6 +712,7 @@ function drawA(){
   for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id];let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(x.fh(a)).toFixed(1);g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
   for(const l of mOn()){const v=l.Dx.vals[l.row];if(!v)continue;let d='';v.forEach((x,k)=>{if(Number.isFinite(x))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(x).toFixed(1)});g+=udl(d,l.c,l.ex,l.id,l.name)}
   let pf='';for(let a=1;a<xm;a++)pf+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?D.fin[a-1]:D.tf.fh(a)).toFixed(1);
+  if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<Math.min(xm,C.tf.T>L?xm:L);a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(a<L?C.fin[a-1]:C.tf.fh(a)).toFixed(1);g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
   if(lon('fin'))g+=`<path data-ln="fin" d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"><title>Final</title></path>`;
   if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line class="ug" data-ln="emp" x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle class="ug" data-ln="emp" cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(D.src[k]==='mf')g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
@@ -732,6 +737,7 @@ function drawB(){
   if(lon('yr'))D.n.forEach((ni,i)=>{if(!yrOn(i))return;const u=t[i][ni-1]*D.cdf[ni];let d='';for(let a=1;a<=ni;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(t[i][a-1]/u).toFixed(1);
     g+=`<path data-ln="y${i}" d="${d}" fill="none" stroke="${yrCol(i)}" stroke-width="1.4" stroke-linejoin="round"><title>${Y0+i}</title></path>`;
     if(lon('exd'))for(let k=0;k+1<ni;k++)if(D.ex(i,k))g+=`<line data-ln="exd" x1="${X(k+1)}" y1="${Y(t[i][k]/u)}" x2="${X(k+2)}" y2="${Y(t[i][k+1]/u)}" stroke="var(--pos)" stroke-width="3.5" stroke-linecap="round"><title>${Y0+i}, ${qh(k)}: excluded</title></line>`;if(ni>1&&W>=520)g+=`<text data-ln="y${i}" x="${X(ni)+4}" y="${Y(t[i][ni-1]/u)-5}" style="font-size:11px">${Y0+i}</text>`});
+  if(lon('cp')){const C=cpD();if(C){let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/C.cdf[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<C.tf.T;b++)q*=C.tf.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path data-ln="cp" d="${d}" fill="none" stroke="var(--cpc)" stroke-width="2.2" stroke-dasharray="9 4"><title>${cpTitle()}</title></path>`}}
   if(lon('fin'))g+=`<path data-ln="fin" d="${path(D.cdf)}" fill="none" stroke="var(--acc)" stroke-width="3"><title>Final</title></path>`;
   for(const id in D.fits){if(!lon(id))continue;const F=D.fits[id],T2=F.T;let d='';for(let a=1;a<=xm;a++){let c=1;for(let b=a;b<T2;b++)c*=F.fh(b);d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c).toFixed(1)}g+=`<path data-ln="${id}" d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"><title>${FAM[id].name}</title></path>`}
   for(const v of PV){if(!lon(v.id))continue;const x=D.pvs[v.id],c=[];c[L]=x.tail;for(let a=K;a>=1;a--)c[a]=x.f[a-1]*c[a+1];let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);for(let a=L+1;a<=xm;a++){let q=1;for(let b=a;b<x.T;b++)q*=x.fh(b);d+='L'+X(a).toFixed(1)+' '+Y(1/q).toFixed(1)}g+=`<path data-ln="${v.id}" d="${d}" fill="none" stroke="${CC[v.id]}" stroke-width="1.6"><title>${v.name}</title></path>`}
