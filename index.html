@@ -185,6 +185,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   </div>
   <div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
   <div class="figbox"><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
+  <div class="zbar" id="zbS" hidden></div>
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
 <style>
@@ -209,6 +210,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 #cI{width:100%;height:100%;display:block}#cI text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
 .wt input[data-wc]{width:100%;min-width:180px;font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .wt input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}.wt td.k{font-weight:600;white-space:nowrap}.wt .btn{min-height:32px;padding:0 10px;font-size:14px}
+.zbar{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}.zbar[hidden]{display:none}.zbar .btn{min-height:34px;padding:0 12px;font-size:14px}
 .wt td.dt{white-space:nowrap}@media(max-width:600px){.wt td.dt{white-space:normal}}
 #lockb{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#lockb[hidden]{display:none}#lockb .ghost{min-height:34px}
 body.locked #tri,body.locked #stab{opacity:.8}
@@ -632,16 +634,30 @@ $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]
   if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
   else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c)l.sch=c.dataset.sc;else return;save();drawLeg();chart==='lr'?drawA():drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
+/* x-axis zoom: click the axis strip once for the left edge, again for the right; y rescales to what is visible */
+const ZS={s:null,i:null},ZP={s:null,i:null};
+function zTicks(a0,a1,per,W){const span=(a1-a0)*per,mx=W<520?5:9;let st=[1,3,6,12,24,48,96].find(x=>x>=per&&span/x<=mx)||96;const o=[];for(let mo=Math.ceil((a0*per+1e-9)/st)*st;mo<=a1*per+1e-9;mo+=st)if(mo>a0*per+1e-9)o.push(mo/per);return o}
+function niceStep(r){const t=r/5,p=10**Math.floor(Math.log10(t)),n=t/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+function zOver(sv,k,m,W,H,X,a0,a1,per){/* clip, axis strip and pending marker */
+  sv._zx=px=>{const a=a0+(px-m.l)/(W-m.l-m.r)*(a1-a0);return Math.round(Math.min(a1,Math.max(a0,a)))*per};
+  const pm=ZP[k];return {open:`<defs><clipPath id="clp${sv.id}"><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}"/></clipPath></defs><g clip-path="url(#clp${sv.id})">`,
+    close:`</g>${pm!=null?`<line x1="${X(pm/per)}" x2="${X(pm/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 3"/>`:''}<rect class="xz" x="${m.l}" y="${H-m.b}" width="${W-m.l-m.r}" height="${m.b}" fill="transparent" style="cursor:col-resize"><title>${pm!=null?'Click to set the right-hand side':'Click to set the left-hand side of a zoom'}</title></rect>`}}
+function zBar(k){const el=k==='s'?$('#zbS'):$('#zbI');if(!el)return;const z=ZS[k],p=ZP[k];el.hidden=!z&&p==null;
+  el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at ${p}m. Click the axis again to set the right-hand side.</span>`:z?`<span class="note" style="margin:0">Showing ${z[0]}m to ${z[1]}m.</span>`:'')}
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
-  const s=st(),m=mg(W),xm=Math.min(D.tf.T,240/P),t=tri(),X=a=>m.l+(a-1)/(xm-1)*(W-m.l-m.r);
-  let hi=-1;D.emp.forEach(v=>{if(v>1)hi=Math.max(hi,Math.ceil(Math.log10(v-1)))});hi=Math.min(hi,1);const lo=P===1?-5:-4;
-  const Y=v=>{const e=v>1?Math.max(lo,Math.min(hi,Math.log10(v-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)};
+  const s=st(),m=mg(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
+  let lx=null,rec=null;const X=a=>{lx=a;return m.l+(a-xa)/(xb-xa)*(W-m.l-m.r)};
+  let hi=-1;D.emp.forEach(v=>{if(v>1)hi=Math.max(hi,Math.ceil(Math.log10(v-1)))});hi=Math.min(hi,1);let lo=P===1?-5:-4;
+  const Yg=v=>{const e=v>1?Math.max(lo,Math.min(hi,Math.log10(v-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)};
+  const Y=v=>{if(rec&&lx!=null&&lx>=xa-1e-9&&lx<=xb+1e-9&&v>1&&isFinite(v))rec.push(Math.log10(v-1));lx=null;return Yg(v)};
   const lab=e=>e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1';
-  let g='';
+  let g='',yl='',zo;
+  for(const pass of z?[0,1]:[1]){if(!pass)rec=[];else if(rec){if(rec.length){lo=Math.max(-6,Math.floor(Math.min(...rec)));hi=Math.min(1,Math.ceil(Math.max(...rec)));if(hi<=lo)lo=hi-1}rec=null}
+  g='';yl='';zo=zOver(cA,'s',m,W,H,X,xa,xb,P);
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${m.t+16}">Tail</text>`;
-  for(let e=lo;e<=hi;e++){const y=Y(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
-  const s8=(W<520?48:24)/P;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${a+s8>xm?'end':'middle'}">${ml(a)}</text>`;
+  for(let e=lo;e<=hi;e++){const y=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${y+4}" text-anchor="end">${lab(e)}</text>`}
+  {const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
   D.n.forEach((ni,i)=>{for(let k=0;k+1<ni;k++){const v=t[i][k+1]/t[i][k],ex=D.ex(i,k);if(ex&&lon('exd'))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="4.5" fill="var(--pos)"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}, excluded</title></circle>`;else if(lon('yr')&&yrOn(i))g+=`<circle cx="${X(k+1)}" cy="${Y(v)}" r="2.4" fill="${yrCol(i)}" opacity=".85"><title>${Y0+i}, ${qh(k)}: ${v.toFixed(4)}</title></circle>`}});
   for(const id in D.fits){if(!lon(id))continue;let d='';for(let a=1;a<xm;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(D.fits[id].fh(a)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${CC[id]}" stroke-width="1.6" stroke-dasharray="5 4"/>`}
   if(lon('sm')){let d='';D.sm.forEach((v,k)=>{if(isFinite(v))d+=(d?'L':'M')+X(k+1).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
@@ -652,15 +668,21 @@ function drawA(){
   g+=`<path d="${pf}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
   if(lon('emp'))D.emp.forEach((v,k)=>{if(!isFinite(v))return;const x=X(k+1);g+=`<line x1="${x}" x2="${x}" y1="${Y(v+2*D.seE[k])}" y2="${Y(v-2*D.seE[k])}" stroke="var(--ink)" opacity=".45"/><circle cx="${x}" cy="${Y(v)}" r="3.4" fill="${D.src[k]==='emp'?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.4"/>`});
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(D.src[k]==='mf')g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
+  }
   cA._iy=y=>1+10**(hi-(y-m.t)/(H-m.t-m.b)*(hi-lo));
-  cA.innerHTML=g;
+  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('s');
 }
 function drawB(){
   const W=cB.clientWidth,H=cB.clientHeight;if(!W||!D)return;
-  const s=st(),m=mg(W),T=D.tf.T,xm=Math.min(T,240/P),X=a=>m.l+(a-1)/(xm-1)*(W-m.l-m.r),Y=p=>m.t+(1-p)*(H-m.t-m.b);
-  let g='';for(const p of [0,.25,.5,.75,1])g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(p)+4}" text-anchor="end">${p*100}%</text>`;
+  const s=st(),m=mg(W),T=D.tf.T,xm=Math.min(T,240/P),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
+  let lx=null,rec=null,yl0=0,yh0=1;const X=a=>{lx=a;return m.l+(a-xa)/(xb-xa)*(W-m.l-m.r)};
+  const Yg=p=>m.t+(yh0-p)/(yh0-yl0)*(H-m.t-m.b),Y=p=>{if(rec&&lx!=null&&lx>=xa-1e-9&&lx<=xb+1e-9&&isFinite(p))rec.push(p);lx=null;return Yg(p)};
+  let g='',yl='',zo;
+  for(const pass of z?[0,1]:[1]){if(!pass)rec=[];else if(rec){if(rec.length){const a=Math.min(...rec),b=Math.max(...rec),st=niceStep(Math.max(b-a,.002));yl0=Math.max(0,Math.floor(a/st)*st);yh0=Math.ceil(b/st)*st;if(yh0<=yl0)yh0=yl0+st}rec=null}
+  g='';yl='';zo=zOver(cB,'s',m,W,H,X,xa,xb,P);
+  {const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
   if(xm>L)g+=`<rect x="${X(L)}" y="${m.t}" width="${X(xm)-X(L)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(L)+6}" y="${H-m.b-10}">Tail</text>`;
-  const s8=(W<520?48:24)/P;for(let a=s8;a<=xm;a+=s8)g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${a+s8>xm?'end':'middle'}">${ml(a)}</text>`;
+  {const tk=zTicks(xa,xb,P,W);tk.forEach((a,i)=>g+=`<text x="${X(a)}" y="${H-8}" text-anchor="${i===tk.length-1&&a>xb-(xb-xa)*.04?'end':'middle'}">${ml(a)}</text>`)}
   const tl=[];for(let a=L+1;a<=xm;a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tl.push([a,1/c])}
   const path=c=>{let d='';for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/c[a]).toFixed(1);tl.forEach(([a,p])=>d+='L'+X(a).toFixed(1)+' '+Y(p).toFixed(1));return d};
   const t=tri();
@@ -674,10 +696,11 @@ function drawB(){
   if(lon('noex'))g+=`<path d="${path(D0.cdfU)}" fill="none" stroke="var(--pos)" stroke-width="1.8" stroke-dasharray="6 4"/>`;
   if(lon('emp'))g+=`<path d="${path(D.cdfU)}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="6 4"/>`;
   if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
-  for(const [a,l] of [[12/P,'12m'],[36/P,'36m'],[60/P,'60m']]){const p=1/D.cdf[a];g+=`<circle cx="${X(a)}" cy="${Y(p)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(a)+9}" y="${Y(p)+18}" style="fill:var(--ink)">${l} ${pc(p)}</text>`}
+  for(const [a,l] of [[12/P,'12m'],[36/P,'36m'],[60/P,'60m']]){if(a<xa||a>xb)continue;const p=1/D.cdf[a];g+=`<circle cx="${X(a)}" cy="${Y(p)}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><text x="${X(a)+9}" y="${Y(p)+18}" style="fill:var(--ink)">${l} ${pc(p)}</text>`}
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=D.src[a-1]==='mf'||(a>1&&D.src[a-2]==='mf');if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
-  cB._iy=y=>1-(y-m.t)/(H-m.t-m.b);
-  cB.innerHTML=g;
+  }
+  cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);
+  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('s');
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
@@ -767,27 +790,36 @@ function drawInterp(){
   t+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:144},(_,i)=>`<td>${pc(PF[i+1])}</td>`).join('')}</tr></tbody>`;
   body.innerHTML=`<div class="chead"><div class="seg2" role="group" aria-label="Chart"><button data-ich="pct" aria-pressed="${v.ch==='pct'}">Percent developed</button><button data-ich="lr" aria-pressed="${v.ch==='lr'}">Link ratios</button></div><div class="leg" role="group" aria-label="Lines on the chart">${leg}</div></div>
     <div class="figbox"><div class="fig" style="min-height:380px"><svg id="cI" role="img" aria-label="Interpolated monthly pattern"></svg></div></div>
+    <div class="zbar" id="zbI" hidden></div>
     <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="itab"${lk?' inert':''}>${t}</table></div>`;
   ichart={y,P3,F3,PF,FF};drawIC()}
 function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}=ichart,v=IPV(),lr=v.ch==='lr',W=sv.clientWidth||700,H=sv.clientHeight||360,m=mg(W);
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  /* same x range as the smoothing charts: first period to the tail truncation, capped at 240 months */
-  const T=D.tf.T,x0m=P,xE=Math.min(T,240/P)*P,X=mo=>m.l+(mo-x0m)/(xE-x0m)*(W-m.l-m.r);
+  /* same x range as the smoothing charts: first period to the tail truncation, capped at 240 months; zoomable */
+  const T=D.tf.T,x0m=P,xE=Math.min(T,240/P)*P,z=ZS.i,xa=z?Math.max(x0m,z[0]):x0m,xb=z?Math.min(xE,z[1]):xE;
+  let lx=null,rec=null;const X=mo=>{lx=mo;return m.l+(mo-xa)/(xb-xa)*(W-m.l-m.r)};
   const on=Object.keys(IM).filter(k=>!v.off.includes(k)),S2={...P3,fin:PF},G2={...F3,fin:FF};
-  let g='',Y;
-  if(lr){let hi=-1;for(const k of [...on,'fin'])G2[k].forEach(z=>{if(z>1)hi=Math.max(hi,Math.ceil(Math.log10(z-1)))});hi=Math.min(hi,1);const lo=-5;
-    Y=z=>{const e=z>1?Math.max(lo,Math.min(hi,Math.log10(z-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)};
-    for(let e=lo;e<=hi;e++)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(1+10**e)}" y2="${Y(1+10**e)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(1+10**e)+4}" text-anchor="end">${e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1'}</text>`}
-  else{Y=p=>m.t+(1-Math.min(Math.max(p,0),1.05))*(H-m.t-m.b);for(const p of [0,.25,.5,.75,1])g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(p)+4}" text-anchor="end">${p*100}%</text>`}
-  if(xE>144)g+=`<rect x="${X(144)}" y="${m.t}" width="${X(xE)-X(144)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(144)+6}" y="${H-m.b-10}">Tail</text>`;
-  const s8=W<520?48:24;for(let mo=s8;mo<=xE;mo+=s8)g+=`<text x="${X(mo)}" y="${H-8}" text-anchor="${mo+s8>xE?'end':'middle'}">${mo}m</text>`;
-  for(const k of [...on,'fin']){let d='';const f=k==='fin';
-    if(lr)for(let mo=x0m;mo<=143;mo++)d+=(mo>x0m?'L':'M')+X(mo+.5).toFixed(1)+' '+Y(G2[k][mo-1]).toFixed(1);
-    else for(let mo=x0m;mo<=144;mo++)d+=(mo>x0m?'L':'M')+X(mo).toFixed(1)+' '+Y(S2[k][mo]).toFixed(1);
-    g+=`<path d="${d}" fill="none" stroke="${f?'var(--ink)':IM[k].c}" stroke-width="${f?2.8:1.5}"${f?'':' opacity=".85"'}><title>${f?'Final monthly pattern':IM[k].n}</title></path>`}
-  if(!lr){let d='';for(let a=L;a<=Math.min(T,240/P);a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);d+=(a>L?'L':'M')+X(a*P).toFixed(1)+' '+Y(1/c).toFixed(1)}if(xE>144)g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"><title>Tail</title></path>`;
-    for(let a=1;a*3<=144;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.3"><title>${3*a}m ${pc(y[a])}</title></circle>`}
-  sv.innerHTML=g}
+  const tail=[];for(let a=L;a<=Math.min(T,240/P);a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tail.push([a*P,1/c])}
+  let lo,hi,yl0=0,yh0=1;
+  if(lr){hi=-1;for(const k of [...on,'fin'])G2[k].forEach(q=>{if(q>1)hi=Math.max(hi,Math.ceil(Math.log10(q-1)))});hi=Math.min(hi,1);lo=-5}
+  const Yg=q=>lr?(()=>{const e=q>1?Math.max(lo,Math.min(hi,Math.log10(q-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)})():m.t+(yh0-Math.min(Math.max(q,yl0-.05),yh0+.05))/(yh0-yl0)*(H-m.t-m.b);
+  const Y=q=>{if(rec&&lx!=null&&lx>=xa-1e-9&&lx<=xb+1e-9&&isFinite(q)&&(!lr||q>1))rec.push(lr?Math.log10(q-1):q);lx=null;return Yg(q)};
+  let g='',yl='',zo;
+  for(const pass of z?[0,1]:[1]){
+    if(!pass)rec=[];else if(rec){if(rec.length){const a=Math.min(...rec),b=Math.max(...rec);if(lr){lo=Math.max(-6,Math.floor(a));hi=Math.min(1,Math.ceil(b));if(hi<=lo)lo=hi-1}else{const st=niceStep(Math.max(b-a,.002));yl0=Math.max(0,Math.floor(a/st)*st);yh0=Math.ceil(b/st)*st;if(yh0<=yl0)yh0=yl0+st}}rec=null}
+    g='';yl='';zo=zOver(sv,'i',m,W,H,X,xa,xb,1);
+    if(lr)for(let e=lo;e<=hi;e++){const yy=Yg(1+10**e);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${yy+4}" text-anchor="end">${e>=0?String(1+10**e):'1.'+'0'.repeat(-e-1)+'1'}</text>`}
+    else{const st=z?niceStep(yh0-yl0):.25,dp=st<.001?2:st<.01?1:0;for(let p=yl0;p<=yh0+1e-9;p+=st){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yg(p)}" y2="${Yg(p)}" stroke="var(--line)"/>`;yl+=`<text x="${m.l-6}" y="${Yg(p)+4}" text-anchor="end">${(p*100).toFixed(dp)}%</text>`}}
+    if(xE>144)g+=`<rect x="${X(144)}" y="${m.t}" width="${X(xE)-X(144)}" height="${H-m.t-m.b}" fill="var(--mute)" opacity=".09"/><text x="${X(144)+6}" y="${H-m.b-10}">Tail</text>`;
+    {const tk=zTicks(xa,xb,1,W);tk.forEach((mo,i)=>g+=`<text x="${X(mo)}" y="${H-8}" text-anchor="${i===tk.length-1&&mo>xb-(xb-xa)*.04?'end':'middle'}">${mo}m</text>`)}
+    for(const k of [...on,'fin']){let d='';const f=k==='fin';
+      if(lr)for(let mo=x0m;mo<=143;mo++)d+=(mo>x0m?'L':'M')+X(mo+.5).toFixed(1)+' '+Y(G2[k][mo-1]).toFixed(1);
+      else for(let mo=x0m;mo<=144;mo++)d+=(mo>x0m?'L':'M')+X(mo).toFixed(1)+' '+Y(S2[k][mo]).toFixed(1);
+      g+=`<path d="${d}" fill="none" stroke="${f?'var(--ink)':IM[k].c}" stroke-width="${f?2.8:1.5}"${f?'':' opacity=".85"'}><title>${f?'Final monthly pattern':IM[k].n}</title></path>`}
+    if(!lr){if(xE>144){let d='';tail.forEach(([mo,p],i)=>d+=(i?'L':'M')+X(mo).toFixed(1)+' '+Y(p).toFixed(1));g+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"><title>Tail</title></path>`}
+      for(let a=1;a*3<=144;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.3"><title>${3*a}m ${pc(y[a])}</title></circle>`}
+  }
+  sv.innerHTML=zo.open+g+'</g>'+yl+zo.close;zBar('i')}
 new ResizeObserver(()=>drawIC()).observe($('#interp'));
 /* select an interpolation per quarter: click a cell, shift-click or drag along a row for a run, or "all" */
 let ianc=null,idrag=null,iskip=false;
@@ -920,6 +952,12 @@ function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};fo
   save();if(noRender)return;if(typed)setTimeout(()=>{render()},0);else render()}
 /* drag the final line on either chart to set manual factors */
 let cd=null;
+function zClick(sv,k,e){if(!e.target.classList||!e.target.classList.contains('xz')||!sv._zx)return;const r=sv.getBoundingClientRect(),mo=sv._zx((e.clientX-r.left)*(sv.viewBox&&sv.viewBox.baseVal&&sv.viewBox.baseVal.width?sv.viewBox.baseVal.width/r.width:1));
+  if(ZP[k]==null)ZP[k]=mo;else{const a=Math.min(ZP[k],mo),b=Math.max(ZP[k],mo);ZP[k]=null;if(b-a>=(k==='s'?2*P:2))ZS[k]=[a,b]}zRedraw(k)}
+function zRedraw(k){if(k==='s'){drawA();drawB()}else drawIC();zBar(k)}
+for(const sv of [cA,cB])sv.addEventListener('click',e=>zClick(sv,'s',e));
+$('#ibody').addEventListener('click',e=>{const sv=$('#cI');if(sv&&sv.contains(e.target))zClick(sv,'i',e)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-zr]');if(!b)return;const k=b.dataset.zr;ZS[k]=null;ZP[k]=null;zRedraw(k)});
 for(const sv of [cA,cB])sv.addEventListener('pointerdown',e=>{const h=e.target.closest('circle.h');if(!h||e.button>0)return;e.preventDefault();sv.setPointerCapture(e.pointerId);
   const k=+h.dataset.k,lab=document.createElementNS('http://www.w3.org/2000/svg','text');lab.setAttribute('style','fill:var(--acc);font-weight:600');sv.appendChild(lab);cd={sv,h,k,lab,v:null};h.classList.add('on')});
 const cdVal=(sv,k,y)=>{const r=sv._iy(y);if(sv===cA)return Math.max(1.0001,r);const a=k+1,lo=a>1?1/D.cdf[a-1]:.001,hi=Math.min(1/D.cdf[a+1],1);return Math.max(lo,Math.min(hi,r))};
