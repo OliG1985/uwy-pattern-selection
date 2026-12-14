@@ -414,14 +414,16 @@ function priors(){const key=S.cls+'|'+S.b;if(!PC[key]){const f0=S.f;setFreq('m')
 function compute(tri,st,noEx,lite){
   const n=tri.map(r=>r.length);
   const ex=(i,k)=>!noEx&&st.log.some(e=>e.scope==='cell'?(e.i===i&&e.k===k):e.c===i*PY+k+1);
-  const f=[],sC=[],cnt=[],s2=[];
+  const f=[],sC=[],cnt=[],s2=[],cA=[];
   for(let k=0;k<K;k++){
     let a=0,b=0,m=0;for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k)){a+=tri[i][k+1];b+=tri[i][k];m++}
     f[k]=m?a/b:NaN;sC[k]=b;cnt[k]=m;
-    if(m>2){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k))r.push(Math.abs((tri[i][k+1]/tri[i][k]-f[k])*Math.sqrt(tri[i][k])));r.sort((a,b)=>a-b);const md=r.length%2?r[r.length>>1]:(r[r.length/2-1]+r[r.length/2])/2;s2[k]=(1.4826*md*m/(m-1))**2}else s2[k]=NaN;
+    /* sigma is a property of the data, not of the selection: estimated from every factor, exclusions included (the median makes it robust to outliers), so an exclusion outside the averaging period cannot move the curves through their weights */
+    let A=0,B=0,M=0;for(let i=0;i<NY;i++)if(k+1<n[i]){A+=tri[i][k+1];B+=tri[i][k];M++}const fa=M?A/B:NaN;
+    if(M>2){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i])r.push(Math.abs((tri[i][k+1]/tri[i][k]-fa)*Math.sqrt(tri[i][k])));r.sort((a,b)=>a-b);const md=r.length%2?r[r.length>>1]:(r[r.length/2-1]+r[r.length/2])/2;s2[k]=(1.4826*md*M/(M-1))**2}else s2[k]=NaN;cA[k]=M;
   }
   /* robust (median) sigma per quarter, smoothed across quarters, so one outlier cannot hide itself */
-  {let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=1;k<K;k++)if(s2[k]>0){const w=cnt[k],y=Math.log(s2[k]);sw+=w;sx+=w*k;sy+=w*y;sxx+=w*k*k;sxy+=w*k*y}
+  {let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(let k=1;k<K;k++)if(s2[k]>0){const w=cA[k],y=Math.log(s2[k]);sw+=w;sx+=w*k;sy+=w*y;sxx+=w*k*k;sxy+=w*k*y}
    const b=(sw*sxy-sx*sy)/(sw*sxx-sx*sx),a=(sy-b*sx)/sw;for(let k=1;k<K;k++)s2[k]=Math.exp(a+b*k);if(!(s2[0]>0))s2[0]=Math.exp(a)}
   /* plain median of the link ratios across years, excluded factors left out */
   const med=[];for(let k=0;k<K;k++){const r=[];for(let i=0;i<NY;i++)if(k+1<n[i]&&!ex(i,k))r.push(tri[i][k+1]/tri[i][k]);r.sort((a,b)=>a-b);const m=r.length;med[k]=m?(m%2?r[m>>1]:(r[m/2-1]+r[m/2])/2):NaN}
@@ -1169,7 +1171,7 @@ const TOUR=(()=>{
   const q=s=>document.querySelector(s),wait=ms=>new Promise(r=>setTimeout(r,ms));
   const ch=c=>{chart=c;render()};
   const lnOn=id=>{const l=LN();if(!l.key.includes(id)&&!LDEF.includes(id))l.key.push(id);if(!l.on.includes(id))l.on.push(id)};
-  const EI=4,EK=1;
+  const EI=9,EK=8;
   const keyOnly=ids=>{const l=LN();l.key=ids.filter(x=>!LDEF.includes(x));l.on=['emp',...ids.filter(x=>x!=='fin'&&x!=='emp')];l.finOff=false;HL.s=null;ch('pct')};
   const S1=[
     {t:'Overview',b:`<p>This tool selects development patterns for year-of-account reserving: incurred, paid, written and signed, by class. It covers the steps from the triangle to a submitted monthly pattern. It is showcased using dummy data.</p>`},
@@ -1177,7 +1179,7 @@ const TOUR=(()=>{
     {t:'Demo controls',el:()=>q('header.top'),b:`<p>The blue band is not part of the app. It lets the demo switch between classes, bases and monthly or quarterly development.</p><p>In the real tool, the class, basis and frequency are set when a pattern selection is created or opened, and the page below relates to that one pattern. Each pattern is reviewed and submitted separately.</p>`},
     {t:'The triangle',el:()=>q('#tw'),on:()=>{if(S.v!=='lr'){S.v='lr';render()}},b:`<p>Link ratios by year of account, shaded <b>above or below the plain column median</b>, with cells <b>beyond 3σ</b> outlined. This shows unusual factors to focus on.</p><p>The Cumulative and Incremental views carry the same shading, flags and exclusions, so a factor can be checked against the underlying amounts.</p>`},
     {t:'Marking a factor',el:()=>q(`#tri td[data-i="${EI}"][data-k="${EK}"]`),pad:12,on:()=>{if(S.v!=='lr'){S.v='lr';render()}mk.clear();mk.add(EI+','+EK);drawTri();drawStab();drawDrawer()},b:()=>`<p>Clicking a factor marks it and opens the drawer. Dragging marks several, and the year and development-period headers mark a whole row or column, in any of the three views.</p><p>Here ${Y0+EI}, ${EK+1}–${EK+2} months is marked: a large factor, outlined as beyond 3σ.</p>`},
-    {t:'Impact on the ultimate',el:()=>q('#impx'),b:()=>{const c=q('#impx tr.tot td:nth-child(3)');return `<p>The top of the drawer shows the <b>impact on the ultimate</b> of excluding the factor, in £m, for ${YN()}, ${YN1()}, ${YP()}, and in total. This uses the standard BF-to-chain-ladder transitions and the previous exercise's ultimate premiums and ELRs.</p><p>${c?`Here the total ultimate would change by £${c.textContent.replace('+','+').trim()}m, so the factor is worth investigating.`:''} An immaterial factor can simply be left in.</p>`}},
+    {t:'Impact on the ultimate',el:()=>q('#impx'),b:()=>{const c=q('#impx tr.tot td:nth-child(3)');return `<p>The top of the drawer shows the <b>impact on the ultimate</b> of excluding the factor, in £m, for ${YN()}, ${YN1()}, ${YP()}, and in total. This uses the standard BF-to-chain-ladder transitions and the previous exercise's ultimate premiums and ELRs.</p><p>${c?`Here excluding it would change the total ultimate by <b style="white-space:nowrap">${(t=>(t[0]==='−'||t[0]==='+'?t[0]:'')+'£'+t.replace(/^[−+]/,''))(c.textContent.trim())}m</b>.`:''} An immaterial factor can simply be left in.</p>`}},
     {t:'Reason and Detail',el:()=>q('#af'),on:()=>{const c=q('#cat'),n=q('#nt');if(c&&n){c.value='0';n.value='Large loss notified in the month, reserved separately (sample).';q('#drawer').dispatchEvent(new Event('input',{bubbles:true}))}},b:`<p>To exclude it, select a <b>Reason</b> from the list and write the <b>Detail</b>. Both are required: the button stays disabled until they are filled in.</p><p>The scope can be this factor alone or the whole calendar diagonal, for an event such as a system migration.</p>`},
     {t:'Excluded',el:()=>q(`#tri td[data-i="${EI}"][data-k="${EK}"]`),pad:12,on:()=>{if(!mk.size){mk.add(EI+','+EK);drawTri();drawDrawer()}const f=q('#af');if(f)f.requestSubmit()},b:`<p><b>Log anomaly and exclude</b> applies it. The factor is now hatched in the triangle and drops out of the averages, so the selection and ultimates update.</p><p>The drawer now offers <b>Reinstate</b>.</p>`},
     {t:'Logged exclusions',el:()=>q('#exlog'),on:()=>{mk.clear();drawTri();drawStab();drawDrawer();const x=q('#exlog');if(x)x.open=true},off:()=>{const x=q('#exlog');if(x)x.open=false},b:`<p>Every exclusion is listed under <b>Logged exclusions</b>, below the triangle, with its scope, reason, detail and date.</p>`},
