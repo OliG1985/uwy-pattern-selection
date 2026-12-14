@@ -1180,10 +1180,10 @@ const TOUR=(()=>{
   const lnOn=id=>{const l=LN();if(!l.key.includes(id)&&!LDEF.includes(id))l.key.push(id);if(!l.on.includes(id))l.on.push(id)};
   const EI=9,EK=8;
   /* keep a tour highlight in place for the whole step, whatever the pointer or a stray click does */
-  const hold=id=>{const me=TOUR._i=(TOUR._i||0)+1;HL.s=id;render();(async()=>{for(;;){await wait(250);if(TOUR._i!==me)return;if(HL.s!==id&&!HV.s){HL.s=id;hlAll('s')}}})()};
+  const hold=id=>{const me=TOUR._i=(TOUR._i||0)+1;HL.s=id;render();(async()=>{for(;;){await wait(250);if(TOUR._i!==me)return;if(HL.s==null&&!HV.s){HL.s=id;hlAll('s')}}})()};
   const keyOnly=ids=>{const l=LN();l.key=ids.filter(x=>!LDEF.includes(x));l.on=['emp',...ids.filter(x=>x!=='fin'&&x!=='emp')];l.finOff=false;HL.s=null;ch('pct')};
   const S1=[
-    {t:'Overview',b:`<p>This tour showcases our new pattern fitting tool for use in the new reserving app. It is currently using dummy data.</p>`},
+    {t:'Overview',b:`<p>This tour showcases our new pattern fitting tool for use in the new reserving app. It is currently using dummy data.</p><p>Throughout the tour, you can still interact with the app to try out the features being shown.</p>`},
     {t:'Principles',b:`<ul><li><b>Keep it simple.</b> The tool should be intuitive for any reasonably competent reserving actuary, with a focus on practicality.</li><li><b>Exclusions should be used for data anomalies</b>, such as a large loss, a bordereau catch-up or a reserving change, not for smoothing. Each one should have a Reason and Detail, which are logged. Smoothing is a separate step, after the unsmoothed selection.</li><li><b>Focus on financial impact.</b> Changes show their effect on the ultimate, so that effort goes where it is material.</li></ul>`},
     {t:'Demo controls',el:()=>q('header.top'),b:`<p>The blue band is not part of the app. It lets the demo switch between classes, bases and monthly or quarterly development.</p><p>In the real tool, the class, basis and frequency are set when a pattern selection is created or opened, and the page below relates to that one pattern. Each pattern is reviewed and submitted separately.</p>`},
     {t:'The triangle',el:()=>q('#tw'),on:()=>{if(S.v!=='lr'){S.v='lr';render()}},b:`<p>Link ratios by year of account, shaded <b>above or below the plain column median</b>, with cells <b>beyond 3σ</b> outlined. This shows unusual factors to focus on.</p><p>The Cumulative and Incremental views carry the same shading, flags and exclusions, so a factor can be checked against the underlying amounts.</p>`},
