@@ -639,7 +639,9 @@ const LDEF=['fin','emp','noex'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['
 /* every averaging method shown under the triangle can be plotted, with and without exclusions */
 const MCOL=['light-dark(#c2185b,#f48fb1)','light-dark(#1565c0,#90caf9)','light-dark(#2e7d32,#a5d6a7)','light-dark(#e65100,#ffb74d)','light-dark(#6a1b9a,#ce93d8)','light-dark(#00838f,#80deea)','light-dark(#5d4037,#bcaaa4)','light-dark(#827717,#dce775)'];
 const mLines=()=>ordRows(st().show).filter(r=>r.id!=='man'||st().man.some(x=>x>0)).flatMap((r,i)=>{const c=MCOL[i%MCOL.length];return [{id:`m_${r.id}_x`,row:r.id,ex:1,c,name:`${r.name}, with exclusions`,sw:`<i style="color:${c};border-top-width:2px"></i>`,lr:`<i class="dot" style="background:${c}"></i>`},{id:`m_${r.id}_n`,row:r.id,ex:0,c,name:`${r.name}, no exclusions`,sw:`<i class="d" style="color:${c}"></i>`,lr:`<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px ${c}"></i>`}]});
-const allL=()=>LINES.concat(mLines());
+/* key in the order of the methods table: data, parametric curves, other smoothing, prior patterns, Final, then the per-year data */
+const lOrd=id=>id==='emp'?0:id==='noex'?1:id.startsWith('m_')?2:FAM[id]?10+Object.keys(FAM).indexOf(id):id==='sm'?20:PVI[id]?30+PV.indexOf(PVI[id]):id==='fin'?40:id==='yr'?50:id==='exd'?51:60;
+const allL=()=>LINES.concat(mLines()).map((l,i)=>[l,i]).sort((a,b)=>lOrd(a[0].id)-lOrd(b[0].id)||a[1]-b[1]).map(x=>x[0]);
 const mOn=()=>mLines().filter(l=>lon(l.id)).map(l=>({...l,Dx:l.ex?D:D0}));
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
 const yrCol=i=>LN().sch==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
@@ -725,7 +727,7 @@ function drawB(){
   if(lon('sm')){let d='',c=D.tf.tail;const cs=[];for(let a=L;a>=1;a--){cs[a]=c;if(a>1)c*=isFinite(D.sm[a-2])?D.sm[a-2]:D.fin[a-2]}for(let a=1;a<=L;a++)d+=(a>1?'L':'M')+X(a).toFixed(1)+' '+Y(1/cs[a]).toFixed(1);g+=`<path data-ln="sm" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>`}
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=D.src[a-1]==='mf'||(a>1&&D.src[a-2]==='mf');if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
   }
-  cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);
+  cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);cB._fy=Yg;
   cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
@@ -809,7 +811,7 @@ function drawInterp(){
   le.hidden=true;
   const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const fx3=p=>Array.from({length:143},(_,i)=>p[i+2]/p[i+1]),P3={},F3={};for(const k in IM){P3[k]=interpM(y,k);F3[k]=fx3(P3[k])}
   const cur=imeth(S.b),PF=interpM(y,cur),FF=fx3(PF),v=IPV(),lk=RV().lock,MH=m=>`${m}→${m+1}m`,qo=i=>Math.floor(i/3);
-  const leg=`<button data-il="fin" aria-pressed="${!v.off.includes('fin')}"><i style="border-color:var(--ink)"></i>Final monthly pattern</button>`+Object.entries(IM).map(([k,o])=>`<button data-il="${k}" aria-pressed="${!v.off.includes(k)}"><i style="border-color:${o.c}"></i>${o.n}</button>`).join('')+`<span style="display:inline-flex;align-items:center"><i class="dot" style="background:var(--bg);border:1.5px solid var(--ink);box-sizing:border-box"></i>Quarter-ends</span>`;
+  const leg=Object.entries(IM).map(([k,o])=>`<button data-il="${k}" aria-pressed="${!v.off.includes(k)}"><i style="border-color:${o.c}"></i>${o.n}</button>`).join('')+`<button data-il="fin" aria-pressed="${!v.off.includes('fin')}"><i style="border-color:var(--ink)"></i>Final monthly pattern</button>`+`<span style="display:inline-flex;align-items:center"><i class="dot" style="background:var(--bg);border:1.5px solid var(--ink);box-sizing:border-box"></i>Quarter-ends</span>`;
   let t=`<thead><tr class="mh"><th class="rh">Methods</th>${Array.from({length:143},(_,i)=>`<th>${MH(i+1)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
   for(const [k,o] of Object.entries(IM))t+=`<tr><th class="rh" title="${esc(o.d)}"><span class="rl">${o.n}</span><button class="all" data-iall="${k}" aria-label="Use ${esc(o.n)} for every period">all</button></th>${F3[k].map((x,i)=>`<td class="pk${cur[qo(i+1)]===k?' on':''}" data-im="${k}" data-q="${qo(i+1)}" title="${esc(o.n)}: ${MH(i+1)}, applies to months ${3*qo(i+1)} to ${3*qo(i+1)+3}">${x.toFixed(4)}</td>`).join('')}<td class="na"></td></tr>`;
   t+=`<tr class="selr"><th class="rh">Final monthly pattern<small>underline shows the source</small></th>${FF.map((x,i)=>`<td class="fin" style="--sc:${IM[cur[qo(i+1)]].c}" title="${MH(i+1)}: ${IM[cur[qo(i+1)]].n}">${x.toFixed(4)}</td>`).join('')}<td class="fin" style="--sc:var(--ink)">${(1/PF[144]).toFixed(4)}</td></tr>`;
@@ -1029,7 +1031,7 @@ for(const sv of [cA,cB])sv.addEventListener('pointerdown',e=>{const h=e.target.c
   const k=+h.dataset.k,lab=document.createElementNS('http://www.w3.org/2000/svg','text');lab.setAttribute('style','fill:var(--acc);font-weight:600');sv.appendChild(lab);cd={sv,h,k,lab,v:null};h.classList.add('on')});
 const cdVal=(sv,k,y)=>{const r=sv._iy(y);if(sv===cA)return Math.max(1.0001,r);const a=k+1,lo=a>1?1/D.cdf[a-1]:.001,hi=Math.min(1/D.cdf[a+1],1);return Math.max(lo,Math.min(hi,r))};
 for(const sv of [cA,cB]){sv.addEventListener('pointermove',e=>{if(!cd||cd.sv!==sv)return;const y=e.clientY-sv.getBoundingClientRect().top,v=cdVal(sv,cd.k,y);cd.v=v;
-  const yy=sv===cA?y:(1-v)*(sv.clientHeight-14-30)+14;cd.h.setAttribute('cy',sv===cA?Math.max(0,y):yy);cd.lab.setAttribute('x',+cd.h.getAttribute('cx')+10);cd.lab.setAttribute('y',(sv===cA?y:yy)-10);cd.lab.textContent=sv===cA?v.toFixed(4):pc(v)});
+  const yy=sv===cA?y:sv._fy(v);cd.h.setAttribute('cy',sv===cA?Math.max(0,y):yy);cd.lab.setAttribute('x',+cd.h.getAttribute('cx')+10);cd.lab.setAttribute('y',(sv===cA?y:yy)-10);cd.lab.textContent=sv===cA?v.toFixed(4):pc(v)});
   const up=()=>{if(!cd||cd.sv!==sv)return;const {k,v}=cd;cd=null;if(v==null){HL.s=HL.s==='fin'?null:'fin';zPanned=true;setTimeout(()=>zPanned=false,0);drawA();drawB();return}
     if(sv===cA)setMan([[k,v]]);else{const a=k+1,c=1/v,pr=[[a-1,c/D.cdf[a+1]]];if(a>1)pr.push([a-2,D.cdf[a-1]/c]);setMan(pr)}};
   sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{cd=null;drawA();drawB()})}
