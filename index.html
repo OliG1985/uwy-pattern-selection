@@ -205,13 +205,8 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .nstep{display:inline-flex;align-items:center;gap:4px;margin-left:2px}.ns{all:unset;box-sizing:border-box;white-space:nowrap;cursor:pointer;min-width:22px;height:22px;padding:0 5px;border:1px solid var(--line);border-radius:6px;text-align:center;line-height:20px;font-size:13px;background:var(--bg);color:var(--ink)}.ns:hover:not(:disabled){border-color:var(--acc)}.ns:disabled{opacity:.35;cursor:default}.ns.x2{margin-left:6px;color:var(--mute)}.ns.add{color:var(--acc);font-weight:600;padding:0 10px;margin-right:6px;height:28px;line-height:26px}#tri .addb,#stab .addb{position:sticky;left:12px;display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100vw - 72px)}#stab .rh{white-space:nowrap}#stab .addb.srm{display:flex;margin-top:6px;padding:6px 0 0 12px;border-top:1px dashed var(--line)}.ns.add.on{background:color-mix(in srgb,var(--acc) 12%,var(--bg))}#tri .rl,#tri .rh{white-space:nowrap}.sh{display:none}tr.addr td{text-align:left}tr.addr th,tr.addr td{padding-block:6px;background:var(--panel)}.ns:focus-visible{outline:2px solid var(--acc)}
 .lmore{display:flex;flex-wrap:wrap;gap:8px 28px;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}.lmore[hidden]{display:none}.lmore fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.lmore legend{font-weight:600;font-size:13px;color:var(--mute);margin-bottom:2px}.lmore label{display:flex;align-items:center;gap:6px;cursor:pointer}.lmore input{accent-color:var(--acc)}
 #leg button.more{border-style:solid;color:var(--acc);font-weight:600}
-#stab td.fin{box-shadow:inset 0 -3px 0 var(--sc)}
-.ipan{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px;align-items:start}@media(max-width:800px){.ipan{grid-template-columns:minmax(0,1fr)}}
+#stab td.fin,#itab td.fin{box-shadow:inset 0 -3px 0 var(--sc)}
 #cI{width:100%;height:360px;display:block}#cI text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
-.irad{display:flex;flex-direction:column;gap:10px}.irad label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
-.irad label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.irad input{margin-top:4px;accent-color:var(--acc)}.irad small{display:block;color:var(--mute);font-size:13px}
-.irad i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
-.isum{font-size:14px;color:var(--mute);margin:12px 0 0}
 .wt input[data-wc]{width:100%;min-width:180px;font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .wt input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}.wt td.k{font-weight:600;white-space:nowrap}.wt .btn{min-height:32px;padding:0 10px;font-size:14px}
 .wt tr.opt td.k::after{content:' (optional)';font-weight:400;color:var(--mute);font-size:13px}
@@ -237,9 +232,9 @@ body.locked #tri,body.locked #stab{opacity:.8}
 @media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 5px}.logt thead{display:none}.logt tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.logt td{border:0;padding:2px 8px}}
 </style>
-<section class="band alt" id="interp"><div class="wrap">
+<section class="band alt" id="interp"><div class="wrap" style="max-width:none">
   <h2>Monthly pattern for submission</h2>
-  <p class="lede" id="ilede">Patterns are always submitted monthly.</p>
+  <p class="lede" id="ilede" hidden></p>
   <div id="ibody"></div>
 </div></section>
 <section class="band" id="review"><div class="wrap">
@@ -757,26 +752,40 @@ function monthlyOf(d,b,meth){
   const y=[0];for(let a=1;a<=L;a++)y.push(1/d.cdf[a]);/* quarterly: index a = 3a months, a = L is 144 months */
   const pm=interpM(y,meth||imeth(b));const p=pm.slice(0,145);const f=[];for(let mo=1;mo<144;mo++)f.push(p[mo+1]/p[mo]);return{p,f,tail:1/p[144],q:true}}
 let ichart=null;
+const IPV=()=>{if(!S.ipv)S.ipv={ch:'pct',off:[]};return S.ipv};
 function drawInterp(){
-  const q=S.f==='q',body=$('#ibody');
-  if(!q){$('#ilede').textContent='Patterns are always submitted monthly. You are calibrating monthly, so the final pattern is submitted exactly as selected on every basis; nothing to choose here.';body.innerHTML='';return}
-  $('#ilede').textContent=`Patterns are always submitted monthly. You are calibrating quarterly, so choose how ${bn().toLowerCase()} % developed is filled in between quarter-ends. Each basis has its own choice; straight line is used until you select one. The chart shows the first 24 months, where the methods differ most.`;
-  const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const P3={};for(const k in IM)P3[k]=interpM(y,k);const cur=imeth(S.b);
-  const sum=['inc','paid','wp','sp'].map(b=>`${BNM[b]}: ${({lin:'straight line',geo:'constant monthly link ratio',pc:'monotone cubic'})[imeth(b)]}${ipick(b)?'':' (default)'}`).join('; ');
-  body.innerHTML=`<div class="ipan"><div class="figbox"><svg id="cI" role="img" aria-label="Interpolated monthly % developed"></svg></div>
-    <div class="irad" role="radiogroup" aria-label="Interpolation to submit for ${bn().toLowerCase()}"><b style="font-size:14px">Submit for ${bn().toLowerCase()}</b>${Object.entries(IM).map(([k,v])=>`<label><input type="radio" name="imeth" value="${k}" ${k===cur?'checked':''} ${RV().lock?'disabled':''}><span><i style="color:${v.c}"></i>${v.n}<small>${v.d}</small></span></label>`).join('')}</div></div>
-    <div class="scroll boxw" style="margin-top:16px"><table class="tbl"><thead><tr><th>% developed, months</th>${Array.from({length:24},(_,j)=>`<th>${j+1}</th>`).join('')}</tr></thead><tbody>${Object.entries(IM).map(([k,v])=>`<tr${k===cur?' class="tot"':''}><td>${v.n}</td>${Array.from({length:24},(_,j)=>`<td>${(P3[k][j+1]*100).toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="isum">Chosen: ${esc(sum)}.</p>`;
-  ichart={y,P3};drawIC()}
-function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3}=ichart,W=sv.clientWidth||700,H=360,m={l:46,r:14,t:14,b:30},xm=24;
-  const ymx=Math.min(1.2,Math.ceil(Math.max(...Object.values(P3).map(a=>Math.max(...a.slice(0,xm+1))))*10+.5)/10),X=x=>m.l+x/xm*(W-m.l-m.r),Y=v=>H-m.b-v/ymx*(H-m.t-m.b);
-  let g='';for(let v=0;v<=ymx+1e-9;v+=ymx>.5?.1:.05)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}%</text>`;
+  const q=S.f==='q',body=$('#ibody'),le=$('#ilede');
+  if(!q){le.hidden=false;le.textContent='Patterns are always submitted monthly. You are calibrating monthly, so the final pattern is submitted exactly as selected on every basis.';body.innerHTML='';ichart=null;return}
+  le.hidden=true;
+  const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const P3={},F3={};for(const k in IM){P3[k]=interpM(y,k);F3[k]=Array.from({length:143},(_,i)=>P3[k][i+2]/P3[k][i+1])}
+  const cur=imeth(S.b),v=IPV(),lk=RV().lock,MH=m=>`${m}→${m+1}m`;
+  const leg=Object.entries(IM).map(([k,o])=>`<button data-il="${k}" aria-pressed="${k===cur||!v.off.includes(k)}" ${k===cur?'disabled title="Selected method, always shown"':''}><i style="border-color:${o.c}"></i>${o.n}${k===cur?' (selected)':''}</button>`).join('')+`<span style="display:inline-flex;align-items:center"><i class="dot" style="background:var(--bg);border:1.5px solid var(--ink);box-sizing:border-box"></i>Quarter-ends</span>`;
+  let t=`<thead><tr><th class="rh">Methods</th>${Array.from({length:143},(_,i)=>`<th>${MH(i+1)}</th>`).join('')}<th>Tail</th></tr></thead><tbody>`;
+  for(const [k,o] of Object.entries(IM))t+=`<tr><th class="rh" title="${esc(o.d)}"><span class="rl">${o.n}</span></th>${F3[k].map((x,i)=>`<td class="pk${k===cur?' on':''}" data-im="${k}" title="${esc(o.n)}: ${MH(i+1)}">${x.toFixed(4)}</td>`).join('')}<td class="pk${k===cur?' on':''}" data-im="${k}">${(1/P3[k][144]).toFixed(4)}</td></tr>`;
+  t+=`<tr class="selr"><th class="rh">Final monthly pattern</th>${F3[cur].map(x=>`<td class="fin" style="--sc:${IM[cur].c}">${x.toFixed(4)}</td>`).join('')}<td class="fin" style="--sc:${IM[cur].c}">${(1/P3[cur][144]).toFixed(4)}</td></tr>`;
+  t+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:144},(_,i)=>`<td>${pc(P3[cur][i+1])}</td>`).join('')}</tr></tbody>`;
+  body.innerHTML=`<div class="chead"><div class="seg2" role="group" aria-label="Chart"><button data-ich="pct" aria-pressed="${v.ch==='pct'}">Percent developed</button><button data-ich="lr" aria-pressed="${v.ch==='lr'}">Link ratios</button></div><div class="leg" role="group" aria-label="Lines on the chart">${leg}</div></div>
+    <div class="figbox"><div class="fig" style="min-height:360px"><svg id="cI" role="img" aria-label="Interpolated monthly pattern, first 24 months"></svg></div></div>
+    <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="itab"${lk?' inert':''}>${t}</table></div>`;
+  ichart={y,P3,F3};drawIC()}
+function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3}=ichart,v=IPV(),cur=imeth(S.b),lr=v.ch==='lr',W=sv.clientWidth||700,H=360,m={l:52,r:14,t:14,b:30},xm=24;
+  sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.setAttribute('height',H);
+  const on=Object.keys(IM).filter(k=>k===cur||!v.off.includes(k));
+  const val=(k,x)=>lr?F3[k][x-1]:P3[k][x],x0=lr?1:0,x1=lr?xm-1:xm;
+  let lo=lr?Infinity:0,hi=-Infinity;for(const k of on)for(let x=x0;x<=x1;x++){const z=val(k,x);if(isFinite(z)){lo=Math.min(lo,z);hi=Math.max(hi,z)}}
+  if(lr){lo=Math.max(.95,Math.floor(lo*20)/20);hi=Math.min(lo+4,Math.ceil(hi*20)/20)}else hi=Math.min(1.2,Math.ceil(hi*10+.5)/10);
+  const X=x=>m.l+x/xm*(W-m.l-m.r),Y=z=>H-m.b-(Math.min(Math.max(z,lo),hi)-lo)/(hi-lo)*(H-m.t-m.b);
+  const stp=lr?Math.max(.05,Math.ceil((hi-lo)/6*20)/20):(hi>.5?.1:.05);
+  let g='';for(let z=lo;z<=hi+1e-9;z+=stp)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Y(z)+4}" text-anchor="end">${lr?z.toFixed(2):Math.round(z*100)+'%'}</text>`;
   for(let x=0;x<=xm;x+=3)g+=`<text x="${X(x)}" y="${H-10}" text-anchor="middle">${x}m</text>`;
-  const cur=imeth(S.b);for(const k of Object.keys(IM).sort((a,b)=>(a===cur)-(b===cur))){let d='';for(let x=0;x<=xm;x++)d+=(x?'L':'M')+X(x).toFixed(1)+' '+Y(P3[k][x]).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${IM[k].c}" stroke-width="${k===cur?2.6:1.4}"${k===cur?'':' opacity=".75"'}><title>${IM[k].n}</title></path>`}
-  for(let a=0;a*3<=xm;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"><title>${3*a}m ${pc(y[a])}</title></circle>`;
+  for(const k of on.sort((a,b)=>(a===cur)-(b===cur))){let d='';for(let x=x0;x<=x1;x++)d+=(x>x0?'L':'M')+X(lr?x+.5:x).toFixed(1)+' '+Y(val(k,x)).toFixed(1);g+=`<path d="${d}" fill="none" stroke="${IM[k].c}" stroke-width="${k===cur?2.6:1.4}"${k===cur?'':' opacity=".75"'}><title>${IM[k].n}</title></path>`}
+  if(!lr)for(let a=0;a*3<=xm;a++)g+=`<circle cx="${X(3*a)}" cy="${Y(y[a])}" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"><title>${3*a}m ${pc(y[a])}</title></circle>`;
   sv.innerHTML=g}
 new ResizeObserver(()=>drawIC()).observe($('#interp'));
-$('#ibody').addEventListener('change',e=>{if(e.target.name!=='imeth')return;if(!S.ip)S.ip={};S.ip[S.cls+'|'+S.b]=e.target.value;save();drawInterp();drawReview()});
+$('#ibody').addEventListener('click',e=>{const v=IPV(),c=e.target.closest('[data-ich]'),l=e.target.closest('[data-il]'),pk=e.target.closest('td.pk[data-im]');
+  if(c){v.ch=c.dataset.ich;save();drawInterp();return}
+  if(l&&!l.disabled){const k=l.dataset.il;v.off=v.off.includes(k)?v.off.filter(x=>x!==k):[...v.off,k];save();drawInterp();return}
+  if(pk&&!RV().lock){if(!S.ip)S.ip={};S.ip[S.cls+'|'+S.b]=pk.dataset.im;v.off=v.off.filter(x=>x!==pk.dataset.im);save();drawInterp();drawReview()}});
 /* review: standard checks across the class's four bases, accepted with a comment, then submit and lock */
 const BNM={inc:'Incurred',paid:'Paid',wp:'Written',sp:'Signed'},WCache={};
 const RV=()=>{if(!S.rv)S.rv={};return S.rv[S.cls]||(S.rv[S.cls]={ack:{},lock:null,subs:[]})};
