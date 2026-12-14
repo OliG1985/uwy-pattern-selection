@@ -835,7 +835,7 @@ let ichart=null;
 const IPV=()=>{if(!S.ipv)S.ipv={ch:'pct',off:[]};return S.ipv};
 function drawInterp(){
   const q=S.f==='q',body=$('#ibody'),le=$('#ilede');
-  if(!q){le.hidden=false;le.textContent='Patterns are always submitted monthly. You are calibrating monthly, so the final pattern is submitted exactly as selected on every basis.';body.innerHTML='';ichart=null;return}
+  if(!q){le.hidden=false;le.textContent='No interpolation required: Patterns already calibrated monthly.';body.innerHTML='';ichart=null;return}
   le.hidden=true;
   const y=[0];for(let a=1;a<=L;a++)y.push(1/D.cdf[a]);const fx3=p=>Array.from({length:143},(_,i)=>p[i+2]/p[i+1]),P3={},F3={};for(const k in IM){P3[k]=interpM(y,k);F3[k]=fx3(P3[k])}
   const cur=imeth(S.b),PF=interpM(y,cur),FF=fx3(PF),v=IPV(),lk=RV().lock,MH=m=>`${m}→${m+1}m`,qo=i=>Math.floor(i/3);
