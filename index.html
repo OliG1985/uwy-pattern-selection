@@ -600,7 +600,7 @@ function drawDrawer(){
   if(mk.size>1){drawBatch(p);return}
   p.hidden=false;const [i,k]=[...mk][0].split(',').map(Number),t=tri(),v=t[i][k+1]/t[i][k],r=resid(i,k),c=i*PY+k+1,e=entryFor(i,k);
   const nd=D.n.filter((ni,j)=>c-j*PY-1>=0&&c-j*PY<ni).length;
-  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, ${(k+1)*P} to ${(k+2)*P} months</h3>${IMPX}<p class="cellhd"><b>${v.toFixed(4)}</b> against a column median of ${fx(D.med[k])}, residual <b>${r>=0?'+':''}${r.toFixed(1)}σ</b>. Calendar ${P===3?'quarter':'month'} ${qlab(c)}.</p>`;
+  let h=`<button class="x" id="close" aria-label="Close">×</button><h3>${Y0+i}, ${(k+1)*P} to ${(k+2)*P} months · Calendar ${P===3?'quarter':'month'} ${qlab(c)}</h3>${IMPX}`;
   if(e)h+=`<p class="note">Excluded: ${esc(CATS[e.cat])}. ${esc(e.note)}</p><div class="acts"><button class="btn" data-del="${esc(e.id)}">Reinstate${e.scope==='diag'?' the diagonal':''}</button></div>`;
   else h+=`<form id="af"><div class="fld">Scope<div class="radios"><label><input type="radio" name="sc" value="cell" checked>This factor</label><label><input type="radio" name="sc" value="diag">Diagonal ${qlab(c)}, ${nd} factors</label></div></div>
     <label class="fld" for="cat">Known cause<select id="cat"><option value="">Choose the cause</option>${CATS.map((x,j)=>`<option value="${j}">${x}</option>`).join('')}</select></label>
