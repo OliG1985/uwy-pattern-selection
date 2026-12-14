@@ -690,7 +690,7 @@ function zOver(sv,k,m,W,H,X,a0,a1,per,full){/* clip, axis strip and pending mark
   const pm=ZP[k];return {open:`<defs><clipPath id="clp${sv.id}"><rect x="${m.l}" y="0" width="${W-m.l-m.r}" height="${H}"/></clipPath></defs><g clip-path="url(#clp${sv.id})">`,
     close:`</g>${pm!=null?`<line x1="${X(pm/per)}" x2="${X(pm/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 3"/>`:''}<rect class="xz" x="${m.l}" y="${H-m.b}" width="${W-m.l-m.r}" height="${m.b}" fill="transparent" style="cursor:col-resize"><title>${pm!=null?'Click to set the right-hand side':'Click to set the left-hand side of a zoom'}</title></rect>`}}
 function zBar(k){const el=k==='s'?$('#zbS'):$('#zbI');if(!el)return;const z=ZS[k],p=ZP[k];el.hidden=!z&&p==null;
-  el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at ${p}m. Click again to set the right-hand side, or drag across the chart to zoom.</span>`:z?`<span class="note" style="margin:0">Showing ${z[0]}m to ${z[1]}m.</span>`:'')}
+  el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at month ${p}. Click again to set the right-hand side, or drag across the chart to zoom.</span>`:z?`<span class="note" style="margin:0">Showing month ${z[0]} to month ${z[1]}.</span>`:'')}
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
   const s=st(),m=mg(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
