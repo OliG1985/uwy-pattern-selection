@@ -784,10 +784,14 @@ const cdfP=(pt,a)=>{let c=pt.tail;for(let j=K-1;j>=Math.max(a-1,0);j--)c*=pt.f[j
 const bandOf=a=>Math.floor((a*P-1)/3); /* band of the factor ending at age a periods */
 function tornado(Dx=D,pid=tpv()){
   const t=tri(),pr=isPrem(),tc=trc(),up=pr?null:upr(),v=PVI[pid],prev=Dx.pvs[v.id],cur={f:Dx.fin.slice(0,K),tail:Dx.tail};
-  const uF=(i,l,c,am)=>{if(pr)return l*c;const w=clw(am,tc),ep=tc.lr[i]/100*up[i];return w*l*c+(1-w)*(l+(1-1/c)*ep)};
+  const uF=(i,l,c,am,U=up)=>{if(pr)return l*c;const w=clw(am,tc),ep=tc.lr[i]/100*U[i];return w*l*c+(1-w)*(l+(1-1/c)*ep)};
+  /* the comparison exercise's ultimate signed premium: signed premium as it stood then, developed with that exercise's signed pattern (chain ladder) */
+  let upC=up;if(!pr){const b0=S.b;let pvS;try{S.b='sp';pvS=priors()[v.id]}finally{S.b=b0}const ts=TRI[S.cls][S.f].sp;
+    upC=up.map((x,i)=>{const am=v.cm+1-12*i,a=am/P;if(!(a>=1)||!pvS||!ts[i]||!(ts[i][a-1]>0))return x;return ts[i][a-1]*cdfP(pvS,a)})}
   return Dx.n.map((n1,i)=>{
     const a0m=v.cm+1-12*i,a0=a0m>=1?a0m/P:0,a1m=n1*P,l1=t[i][n1-1],l0=a0>=1?t[i][a0-1]:0;
-    const U0=a0>=1?uF(i,l0,cdfP(prev,a0),a0m):pr?(S.b==='sp'||S.b==='wp'?upr()[i]:0):tc.lr[i]/100*up[i];
+    /* actual vs expected tests the NEW pattern: the IBNR at the comparison date is recalculated with the new pattern, from the amount then, the comparison exercise's ultimate premium and the standard transitions */
+    const U0=a0>=1?uF(i,l0,cdfP(cur,a0),a0m,upC):pr?(S.b==='sp'||S.b==='wp'?upr()[i]:0):tc.lr[i]/100*upC[i];
     const ave=Array(NB).fill(0),q0=a0>=1?1-1/cdfP(cur,a0):1,ib=U0-l0;let A=0,E=0;
     for(let a=a0+1;a<=n1;a++){const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q0;ave[Math.floor((12*i+a*P-1)/3)]+=ac-ex;A+=ac;E+=ex}
     /* analysis of change: pattern only. Current data and current BF/CL weight, previous pattern swapped for the final one quarter by quarter, then the tail */
@@ -808,7 +812,7 @@ function drawTn(){
     if(!ave){rows.push({k:'tail',l:'Tail'});rows.push({k:'tot',l:'Total change'})}return rows};
   G.forEach(x=>x.rows=mkRows(x.r));const cutAny=G.some(x=>x.rows.some(r=>r.k==='later'));
   const v=PVI[tpv()],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected: that exercise’s IBNR × change in % developed ÷ % remaining then, both on the current final pattern, by calendar quarter of emergence. A back-test of the pattern you are selecting; the previous ${what} uses the standard transitions, the ELRs and the ${PV[0].name.replace(' selection','')} premiums. £m; red is adverse.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
+  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected, by calendar quarter of emergence. Expected is the IBNR as at ${v.name.replace(' selection','')} × change in % developed ÷ % remaining then, all on the current final pattern. That IBNR is recalculated as if valuing then with the current final pattern: ${pr?'premium':(S.b==='paid'?'paid':'incurred')} at that date${pr?'':`, the standard transitions, the ELRs and the ${v.name.replace(' selection','')} ultimate premium`}. A back-test of the pattern you are selecting. £m; red is adverse.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   /* one panel per tornado, wrapped into as many columns as fit (one on a phone) */
   const rh=Math.max(...G.map(x=>x.rows.length))>20?14:20,top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
