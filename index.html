@@ -168,6 +168,8 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .fig svg.hl [data-ln]:not(.hlon):not(.hit){opacity:.12!important}.fig svg .hit{cursor:pointer}.fig svg .hlon{opacity:1!important}.hlk button:not(.hlc),.hlk label:not(.hlc){opacity:.4}.hlc{font-weight:700;color:var(--ink)!important;opacity:1!important}.leg .hlc i{border-top-width:5px!important;width:22px}.leg .hlc i.dot{transform:scale(1.5)}
 .pbox{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;width:min(460px,92vw);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:16px 18px}.pbox[hidden]{display:none}.pbox h3{margin:0 0 6px;font-size:16px}
 .pbox .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--mute);padding:4px 8px;border-radius:6px}.pbox .x:hover{color:var(--ink);background:var(--panel)}.pbox{padding-top:14px}.pgw{max-height:320px;overflow:auto;border:1px solid #c8c8c8;margin:8px 0 10px}.pg{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}.pg th,.pg td{border:1px solid #d4d4d4;padding:0;height:24px}.pg thead th{position:sticky;top:0;background:color-mix(in srgb,var(--panel) 80%,#ddd);font-weight:600;padding:2px 8px;text-align:left;z-index:1}.pg td.pn{background:color-mix(in srgb,var(--panel) 80%,#ddd);color:var(--mute);text-align:center;width:34px}.pg td.pp{padding:0 8px;white-space:nowrap}.pg input{all:unset;box-sizing:border-box;width:100%;height:24px;padding:0 8px;text-align:right}.pg input:focus{box-shadow:inset 0 0 0 2px #217346;background:var(--bg)}.pbox label{display:block;font-size:14px;margin:6px 0}.pbox select{font:inherit;margin-left:6px}.pbox .pbb{display:flex;gap:8px;margin-top:10px}
+.xpw{position:absolute;top:8px;right:10px;z-index:5}.xpb{all:unset;cursor:pointer;font-size:12px;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;opacity:.85}.xpb:hover{color:var(--acc);border-color:var(--acc);opacity:1}
+.xpm{position:absolute;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column;min-width:150px}.xpm button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--ink);white-space:nowrap}.xpm button:hover{background:var(--panel)}.xpm .note{margin:4px 8px;font-size:12px}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
 .leg button[aria-pressed=false],.yrs button.y[aria-pressed=false]{color:var(--mute);border-style:dashed}.leg button[data-ln][aria-pressed=false]{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
@@ -183,7 +185,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .yrs .y i{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:6px}
 .yrs .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .yrs button.sc[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.figbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.figbox{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
 .tri .fn{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px}
 .tri .fn.on{text-decoration-thickness:3px}
 .tri tr.sec td[style]{font-weight:400}
@@ -195,7 +197,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
     <div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div>
   </div>
   <div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
-  <div class="figbox"><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
+  <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="s" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
   <div class="zbar" id="zbS" hidden></div>
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
@@ -825,7 +827,7 @@ function drawInterp(){
   t+=`<tr class="selr"><th class="rh">Final monthly pattern<small>underline shows the source</small></th>${FF.map((x,i)=>`<td class="fin" style="--sc:${IM[cur[qo(i+1)]].c}" title="${MH(i+1)}: ${IM[cur[qo(i+1)]].n}">${x.toFixed(4)}</td>`).join('')}<td class="fin" style="--sc:var(--ink)">${(1/PF[144]).toFixed(4)}</td></tr>`;
   t+=`<tr class="res"><th class="rh">% developed</th>${Array.from({length:144},(_,i)=>`<td>${pc(PF[i+1])}</td>`).join('')}</tr></tbody>`;
   body.innerHTML=`<div class="chead"><div class="seg2" role="group" aria-label="Chart"><button data-ich="pct" aria-pressed="${v.ch==='pct'}">Percent developed</button><button data-ich="lr" aria-pressed="${v.ch==='lr'}">Link ratios</button></div><div class="leg" role="group" aria-label="Lines on the chart">${leg}</div></div>
-    <div class="figbox"><div class="fig" style="min-height:380px"><svg id="cI" role="img" aria-label="Interpolated monthly pattern"></svg></div></div>
+    <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="i" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" style="min-height:380px"><svg id="cI" role="img" aria-label="Interpolated monthly pattern"></svg></div></div>
     <div class="zbar" id="zbI" hidden></div>
     <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="itab"${lk?' inert':''}>${t}</table></div>`;
   ichart={y,P3,F3,PF,FF};drawIC()}
@@ -1045,6 +1047,43 @@ function hlLeg(k){const id=HL[k];if(k==='s'){document.querySelectorAll('#leg [da
   else{const bs=document.querySelectorAll('#ibody [data-il]');bs.forEach(b=>b.classList.toggle('hlc',!!id&&b.dataset.il===id));if(bs[0])bs[0].parentNode.classList.toggle('hlk',!!id)}}
 function hlAll(k){if(k==='s'){drawA();drawB()}else drawIC()}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const k of ['s','i'])if(HL[k]){HL[k]=null;hlAll(k)}});
+/* export a chart as a report-ready PNG: fixed 16 cm-ish width (800 px drawn at 2x), light theme, title and active key; current zoom and highlight kept */
+const XW=800,XS=2;
+function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
+  let sv,redraw,title,chips=[];const nm=cls().name+', '+bn().toLowerCase();
+  if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
+    else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true]')];if(lon('yr'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
+  else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern for submission, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
+  const ow=sv.style.width;sv.style.width=XW+'px';redraw();
+  const H=Math.round(sv.getBoundingClientRect().height),cl=sv.cloneNode(true),src=[sv,...sv.querySelectorAll('*')],dst=[cl,...cl.querySelectorAll('*')];
+  const P=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','fill-opacity','stroke-opacity','font-size','font-family','font-weight','text-anchor','paint-order','visibility','display'];
+  src.forEach((el,i)=>{const cs=getComputedStyle(el);dst[i].setAttribute('style',P.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'))});
+  const lg=chips.map(b=>{const i=b.querySelector('i'),cs=i?getComputedStyle(i):null,dot=i&&i.classList.contains('dot');return{t:b.textContent.trim(),dot,c:cs?(dot?cs.backgroundColor:cs.borderTopColor):'#000',st:cs?cs.borderTopStyle:'solid',w:cs?parseFloat(cs.borderTopWidth)||2:2,ring:dot&&cs&&cs.backgroundColor==='rgba(0, 0, 0, 0)'}});
+  const font=getComputedStyle(document.body).fontFamily;
+  sv.style.width=ow;if(oldT==null)root.removeAttribute('data-theme');else root.setAttribute('data-theme',oldT);redraw();
+  cl.querySelectorAll('.hit,circle.h,#zband,rect.xz').forEach(n=>n.remove());cl.removeAttribute('class');
+  cl.setAttribute('xmlns','http://www.w3.org/2000/svg');cl.setAttribute('width',XW);cl.setAttribute('height',H);if(!cl.getAttribute('viewBox'))cl.setAttribute('viewBox',`0 0 ${XW} ${H}`);
+  cl.style.position='static';cl.style.background='#fff';
+  return{svg:new XMLSerializer().serializeToString(cl),H,title,lg,font}}
+async function xpPng(k){const x=xpSnap(k),pad=16,cv=document.createElement('canvas'),g=cv.getContext('2d');
+  g.font=`13px ${x.font}`;const rows=[[]];let rw=0;for(const l of x.lg){const w=28+g.measureText(l.t).width+18;if(rw+w>XW-2*pad&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push([l,rw]);rw+=w}
+  const tH=26,lH=x.lg.length?rows.length*20+6:0,top=pad+tH+lH,Ht=top+x.H+pad/2;
+  cv.width=XW*XS;cv.height=Ht*XS;g.scale(XS,XS);g.fillStyle='#fff';g.fillRect(0,0,XW,Ht);
+  g.fillStyle='#14110f';g.font=`600 15px ${x.font}`;g.textBaseline='middle';g.fillText(x.title,pad,pad+tH/2-4);
+  g.font=`13px ${x.font}`;rows.forEach((row,ri)=>row.forEach(([l,x0])=>{const y=pad+tH+ri*20+8,X0=pad+x0;g.strokeStyle=l.c;g.fillStyle=l.c;
+    if(l.dot){g.beginPath();g.arc(X0+9,y,4,0,7);l.ring?(g.lineWidth=1.5,g.stroke()):g.fill()}else{g.lineWidth=Math.max(2,l.w);g.setLineDash(l.st==='dashed'?[5,3]:l.st==='dotted'?[1.5,3]:[]);g.beginPath();g.moveTo(X0,y);g.lineTo(X0+20,y);g.stroke();g.setLineDash([])}
+    g.fillStyle='#14110f';g.fillText(l.t,X0+28,y)}));
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.svg)});g.drawImage(img,0,top,XW,x.H);
+  return{cv,name:x.title.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}}
+const xpBlob=cv=>new Promise(ok=>cv.toBlob(ok,'image/png'));
+async function xpDo(k,how,btn){try{const{cv,name}=await xpPng(k);
+  if(how==='copy'){try{await navigator.clipboard.write([new ClipboardItem({'image/png':xpBlob(cv)})]);btn.textContent='Copied';return}catch(e){btn.textContent='Copy blocked, downloading';how='dl'}}
+  const b=await xpBlob(cv),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  catch(e){btn.textContent='Export failed';console.error(e)}}
+document.addEventListener('click',e=>{const open=document.querySelector('.xpm');const b=e.target.closest('[data-xp]');const it=e.target.closest('[data-xpd]');
+  if(it){const m=it.closest('.xpm'),k=m.dataset.k;xpDo(k,it.dataset.xpd,it).then(()=>setTimeout(()=>m.remove(),900));return}
+  if(open&&!e.target.closest('.xpm'))open.remove();
+  if(b&&!(open&&open.dataset.k===b.dataset.xp)){const m=document.createElement('div');m.className='xpm';m.dataset.k=b.dataset.xp;m.innerHTML=`<button type="button" data-xpd="dl">Download PNG</button>${window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write?'<button type="button" data-xpd="copy">Copy image</button>':''}<span class="note">Report width, current view</span>`;b.parentNode.appendChild(m)}});
 /* drag the final line on either chart to set manual factors */
 let cd=null;
 function zClick(sv,k,e){if(zPanned){zPanned=false;return}if(!sv._zx||(e.target.closest&&e.target.closest('circle.h')))return;
