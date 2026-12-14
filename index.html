@@ -497,7 +497,8 @@ const qh=k=>`${(k+1)*P}→${(k+2)*P}m`;
 function drawTri(){
   const s=st(),t=tri(),v=S.v;
   const fullC=k=>D.n.every((ni,i)=>k+1>=ni||mk.has(i+','+k)),fullR=i=>{for(let k=0;k+1<D.n[i];k++)if(!mk.has(i+','+k))return false;return D.n[i]>1};
-  const lrRow=(first,hb)=>`<th class="rh">${first}</th>`+Array.from({length:K},(_,k)=>`<th>${hb?`<button class="hb${fullC(k)?' on':''}" data-col="${k}" aria-label="Mark every factor for ${qh(k)}">${qh(k)}</button>`:qh(k)}</th>`).join('')+'<th></th>';
+  const off=v!=='lr',lead=off?'<td></td>':'',trail=off?'':'<td></td>';
+  const lrRow=(first,hb)=>`<th class="rh">${first}</th>${off?'<th></th>':''}`+Array.from({length:K},(_,k)=>`<th>${hb?`<button class="hb${fullC(k)?' on':''}" data-col="${k}" aria-label="Mark every factor for ${qh(k)}">${qh(k)}</button>`:qh(k)}</th>`).join('')+(off?'':'<th></th>');
   let h=`<thead><tr>${v==='lr'?lrRow('Year of account',true):`<th class="rh">Year of account</th>`+Array.from({length:L},(_,a)=>`<th>${ml(a+1)}</th>`).join('')}</tr></thead><tbody>`;
   D.n.forEach((ni,i)=>{
     h+=`<tr><th class="rh">${v==='lr'&&ni>1?`<button class="hb${fullR(i)?' on':''}" data-yr="${i}" aria-label="Mark every factor for ${Y0+i}">${Y0+i}</button>`:Y0+i}</th>`;
@@ -508,22 +509,24 @@ function drawTri(){
         h+=`<td class="c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+j)?' cur':''}" data-i="${i}" data-k="${j}" style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)" title="${r>=0?'+':''}${r.toFixed(1)}σ against the column median">${x.toFixed(4)}</td>`;
       }else{
         if(j>=ni){h+='<td></td>';continue}
-        h+=`<td>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
+        /* factor j-1 (age j to j+1) is marked on the cell at the end of its step, so month 2 sits with 1 to 2 */
+        let cl='',sty='',tt='';if(j>0){const k=j-1,r=resid(i,k),ex=D.ex(i,k),p=Math.round(Math.min(Math.abs(r)/3,1)*42);cl=`${ex?'ex':''}${!ex&&Math.abs(r)>=3?' fl':''}`.trim();sty=` style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)"`;tt=` title="${qh(k)}: ${r>=0?'+':''}${r.toFixed(1)}σ against the column median"`}
+        h+=`<td${cl?` class="${cl}"`:''}${sty}${tt}>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
       }
     }
     h+='</tr>';
   });
   const mt=`<button class="fn${methEdit?' on':''}" id="methBtn" aria-label="Methods: choose which to show">Methods</button>`;
   h+=v==='lr'?`<tr class="sec"><th class="rh">${mt}</th><td colspan="${L}" style="text-align:left">Click Methods to choose rows</td></tr>`:`<tr class="sec">${lrRow(mt)}</tr>`;
-  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>`;
+  const prow=(id,label)=>{let r=`<tr><th class="rh"><span class="rl">${label}</span><button class="all" data-all="${id}" aria-label="Use ${esc(rname(id))} for every period">all</button></th>${lead}`;
     for(let j=0;j<K;j++){const x=D.vals[id][j],on=s.sel[j]===id&&!D.fb[j];
       if(id==='man')r+=`<td class="pk${on?' on':''}" data-s="man" data-j="${j}"><input inputmode="decimal" data-mj="${j}" aria-label="Manual factor ${qh(j)}" value="${s.man[j]>0?s.man[j]:''}"></td>`;
       else r+=isFinite(x)?`<td class="pk${on?' on':''}" data-s="${id}" data-j="${j}">${x.toFixed(4)}</td>`:'<td class="na">–</td>'}
-    return r+'<td></td></tr>'};
+    return r+trail+'</tr>'};
   const addRow=`<tr class="addr"><td colspan="${L+1}"><span class="addb"><span class="note" style="margin:0;font-size:13px">Add a row:</span><button class="ns add" data-avadd="vw">+ <span class="lg">Volume-weighted</span><span class="sh">VW</span></button><button class="ns add" data-avadd="sa">+ Simple<span class="lg"> average</span></button></span></td></tr>`;
   ordRows(s.show).forEach(r=>h+=prow(r.id,r.n&&r.n<99?`${r.sim?'Simple':'<span class="lg">Volume-weighted</span><span class="sh">VW</span>'}, last <span class="nstep"><button class="ns" data-avn="${r.id}" data-d="-1" aria-label="Fewer years" ${r.n<=2||s.show.includes(r.id.slice(0,2)+(r.n-1))?'disabled':''}>−</button><b>${r.n}</b><button class="ns" data-avn="${r.id}" data-d="1" aria-label="More years" ${r.n>=NY-1||s.show.includes(r.id.slice(0,2)+(r.n+1))?'disabled':''}>+</button></span><button class="ns x2" data-avx="${r.id}" aria-label="Remove this row" ${s.sel.includes(r.id)?'disabled title="In use"':''}>×</button>`:r.name.replace('Volume-weighted','<span class="lg">Volume-weighted</span><span class="sh">VW</span>')));
   h+=addRow;
-  h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}<td></td></tr>`;
+  h+=`<tr class="selr"><th class="rh">Unsmoothed selection</th>${lead}${D.emp.map((x,j)=>`<td class="${D.fb[j]?'fb':''}" title="${D.fb[j]?'No value in the chosen row here, all-year average used':esc(rname(s.sel[j]))}">${fx(x)}</td>`).join('')}${trail}</tr>`;
   const ab=new Proxy({},{get:(o,id)=>RW(id).ab});
   h+='</tbody>';
   $('#tri').innerHTML=h;
