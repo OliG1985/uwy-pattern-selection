@@ -835,7 +835,9 @@ $('#ibody').addEventListener('click',e=>{const v=IPV(),c=e.target.closest('[data
   if(pk){if(iskip){iskip=false;return}const k=pk.dataset.im,q=+pk.dataset.q;if(e.shiftKey&&ianc&&ianc.k===k)setIp(k,ianc.q,q);else setIp(k,q,q);ianc={k,q}}});
 /* review: standard checks across the class's four bases, accepted with a comment, then submit and lock */
 const BNM={inc:'Incurred',paid:'Paid',wp:'Written',sp:'Signed'},WCache={};
-const RV=()=>{if(!S.rv)S.rv={};return S.rv[S.cls]||(S.rv[S.cls]={ack:{},lock:null,subs:[]})};
+/* each basis is reviewed, submitted and locked on its own; older saves kept one review per class, so split it across the four bases */
+const RV=()=>{if(!S.rv)S.rv={};const o=S.rv[S.cls];if(o&&o.ack){for(const b of ['inc','paid','wp','sp'])S.rv[S.cls+'|'+b]={ack:Object.fromEntries(Object.entries(o.ack).filter(([id])=>id.endsWith('|'+b))),lock:o.lock?{...o.lock}:null,subs:o.subs.slice()};delete S.rv[S.cls]}
+  const k=S.cls+'|'+S.b;return S.rv[k]||(S.rv[k]={ack:{},lock:null,subs:[]})};
 const now=()=>{const d=new Date();return `${today()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function basisD(b){if(b===S.b)return{d:D,s:st()};const k=S.cls+'|'+b+(S.f==='q'?'':'|m'),sb=S.m[k]||def(cls(),b),j=JSON.stringify(sb);
   if(!(WCache[k]&&WCache[k].j===j)){const b0=S.b;S.b=b;try{WCache[k]={j,d:compute(TRI[S.cls][S.f][b],sb,false,true)}}finally{S.b=b0}}return{d:WCache[k].d,s:sb}}
@@ -843,7 +845,7 @@ const spans=(ag,u=P)=>{const r=[];for(const a of ag){const l=r[r.length-1];if(l&
 function warnings(){
   const out=[],B={};for(const b of ['inc','paid','wp','sp']){B[b]=basisD(b);B[b].M=monthlyOf(B[b].d,b)}const pd=(b,mo)=>B[b].M.p[mo];
   const faster=(f,sl,id,t)=>{const ag=[];let mx=0,am=0;for(let a=1;a<=LM;a++){const g=pd(f,a)-pd(sl,a);if(g>5e-4){ag.push(a);if(g>mx){mx=g;am=a}}}
-    if(ag.length)out.push({id:id+'|'+f,b:f,t,d:`Ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag,1)}); largest gap ${(mx*100).toFixed(1)} points at ${am}m (${pc(pd(f,am))} against ${pc(pd(sl,am))}).`})};
+    if(ag.length)out.push({id:id+'|'+f,b:f,o:sl,t,d:`Ahead of ${BNM[sl].toLowerCase()} at ${ag.length} age${ag.length>1?'s':''} (${spans(ag,1)}); largest gap ${(mx*100).toFixed(1)} points at ${am}m (${pc(pd(f,am))} against ${pc(pd(sl,am))}).`})};
   faster('paid','inc','pvi','Paid faster than incurred');faster('sp','wp','svw','Signed faster than written');
   for(const b of ['inc','paid','wp','sp']){const d=B[b].d,sb=B[b].s,M=B[b].M;
     const hi=[];let pk=0;for(let a=1;a<=LM;a++)if(M.p[a]>1+1e-9){hi.push(a);pk=Math.max(pk,M.p[a])}
@@ -854,19 +856,19 @@ function warnings(){
   return out}
 let WL=[];
 function drawReview(){
-  const rv=RV(),lk=!!rv.lock;WL=warnings();
+  const rv=RV(),lk=!!rv.lock;WL=warnings().filter(w=>w.b===S.b||w.o===S.b);
   document.body.classList.toggle('locked',lk);for(const x of ['#tri','#stab','#cA','#cB'])$(x).inert=lk;$('#reset').disabled=lk;if(lk)$('#undo').disabled=true;
-  const lb=$('#lockb');lb.hidden=!lk;if(lk)lb.innerHTML=`<span><b>Submitted for review</b> ${esc(rv.lock.date)}. ${esc(cls().name)} is locked.</span><button class="ghost" id="reopen" type="button">Reopen</button>`;
-  $('#wtb').innerHTML=WL.length?WL.map(w=>{const a=rv.ack[w.id]||{};return `<tr class="${w.opt?'opt':''}"><td class="k">${esc(w.t)}</td><td><button class="btn" type="button" data-gob="${w.b}">${BNM[w.b]}</button></td><td class="dt">${esc(w.d)}</td><td><input type="checkbox" data-ack="${esc(w.id)}" aria-label="Accept: ${esc(w.t)}, ${BNM[w.b]}" ${a.ok?'checked':''} ${lk?'disabled':''}></td><td><input data-wc="${esc(w.id)}" placeholder="Why it is acceptable" aria-label="Comment: ${esc(w.t)}, ${BNM[w.b]}" value="${esc(a.c||'')}" ${lk?'disabled':''}></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">No warnings on any basis.</td></tr>`;
+  const lb=$('#lockb');lb.hidden=!lk;if(lk)lb.innerHTML=`<span><b>Submitted for review</b> ${esc(rv.lock.date)}. ${esc(cls().name)} ${BNM[S.b].toLowerCase()} is locked.</span><button class="ghost" id="reopen" type="button">Reopen</button>`;
+  $('#wtb').innerHTML=WL.length?WL.map(w=>{const a=rv.ack[w.id]||{};return `<tr class="${w.opt?'opt':''}"><td class="k">${esc(w.t)}</td><td><button class="btn" type="button" data-gob="${w.b}">${BNM[w.b]}</button></td><td class="dt">${esc(w.d)}</td><td><input type="checkbox" data-ack="${esc(w.id)}" aria-label="Accept: ${esc(w.t)}, ${BNM[w.b]}" ${a.ok?'checked':''} ${lk?'disabled':''}></td><td><input data-wc="${esc(w.id)}" placeholder="Why it is acceptable" aria-label="Comment: ${esc(w.t)}, ${BNM[w.b]}" value="${esc(a.c||'')}" ${lk?'disabled':''}></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">No warnings for ${BNM[S.b].toLowerCase()}.</td></tr>`;
   subState();
-  $('#sublog').innerHTML=rv.subs.length?rv.subs.map(x=>`<li><b>${esc(x.t)}</b> ${esc(x.date)}${x.f?`, ${x.f==='q'?`calibrated quarterly, submitted monthly (${x.monthly?['inc','paid','wp','sp'].map(b=>`${BNM[b].toLowerCase()} ${x.monthly[b].method==='lin'?'straight line':x.monthly[b].method==='geo'?'constant link':x.monthly[b].method==='pc'?'monotone cubic':x.monthly[b].method}`).join(', '):'straight line'})`:'monthly'}`:''}${x.w?`, ${x.w.length} warning${x.w.length===1?'':'s'} accepted${x.w.length?': '+x.w.map(w=>`${w.t} (${BNM[w.b].toLowerCase()}): “${w.c}”`).join('; '):''}`:''}.</li>`).join(''):'<li>Not yet submitted.</li>'}
+  $('#sublog').innerHTML=rv.subs.length?rv.subs.map(x=>`<li><b>${esc(x.t)}</b> ${esc(x.date)}${x.f?`, ${x.f==='q'?`calibrated quarterly, submitted monthly (${x.monthly?Object.keys(x.monthly).map(b=>`${BNM[b].toLowerCase()} ${x.monthly[b].method==='lin'?'straight line':x.monthly[b].method==='geo'?'constant link':x.monthly[b].method==='pc'?'monotone cubic':x.monthly[b].method}`).join(', '):'straight line'})`:'monthly'}`:''}${x.w?`, ${x.w.length} warning${x.w.length===1?'':'s'} accepted${x.w.length?': '+x.w.map(w=>`${w.t} (${BNM[w.b].toLowerCase()}): “${w.c}”`).join('; '):''}`:''}.</li>`).join(''):'<li>Not yet submitted.</li>'}
 function subState(){const rv=RV(),lk=!!rv.lock,left=WL.filter(w=>{const a=rv.ack[w.id];return !(a&&a.ok&&(a.c||'').trim().length>=3)}).length;
-  $('#submit').disabled=lk||left>0;$('#subnote').textContent=lk?'Locked: reopen to change the selection.':left?`${left} warning${left>1?'s':''} still to accept with a comment.`:WL.length?'All warnings accepted.':'Ready to submit.'}
+  $('#submit').disabled=lk||left>0;$('#submit').textContent=`Submit ${BNM[S.b]}`;$('#subnote').textContent=lk?'Locked: reopen to change the selection.':left?`${left} warning${left>1?'s':''} still to accept with a comment.`:WL.length?'All warnings accepted.':'Ready to submit.'}
 $('#wtb').addEventListener('click',e=>{const b=e.target.closest('[data-gob]');if(!b)return;S.b=b.dataset.gob;mk.clear();famEdit=null;save();render();$('#smooth').scrollIntoView({behavior:'smooth'})});
 $('#wtb').addEventListener('input',e=>{const rv=RV(),id=e.target.dataset.ack||e.target.dataset.wc;if(!id)return;const a=rv.ack[id]||(rv.ack[id]={ok:false,c:''});if(e.target.dataset.ack)a.ok=e.target.checked;else a.c=e.target.value;save();subState()});
 $('#submit').addEventListener('click',()=>{const rv=RV();if(rv.lock)return;const d=now();
-  const snap={};for(const b of ['inc','paid','wp','sp']){const k=S.cls+'|'+b+(S.f==='q'?'':'|m');if(S.m[k])snap[b]=JSON.parse(JSON.stringify(S.m[k]))}
-  const monthly={};for(const b of ['inc','paid','wp','sp']){const M=monthlyOf(basisD(b).d,b);monthly[b]={method:M.q?(m=>m.every(x=>x===m[0])?m[0]:m)(imeth(b)):'monthly calibration',pct:M.p.slice(1,145).map(v=>+v.toFixed(6)),tail:+M.tail.toFixed(6)}}
+  const snap={};for(const b of [S.b]){const k=S.cls+'|'+b+(S.f==='q'?'':'|m');if(S.m[k])snap[b]=JSON.parse(JSON.stringify(S.m[k]))}
+  const monthly={};for(const b of [S.b]){const M=monthlyOf(basisD(b).d,b);monthly[b]={method:M.q?(m=>m.every(x=>x===m[0])?m[0]:m)(imeth(b)):'monthly calibration',pct:M.p.slice(1,145).map(v=>+v.toFixed(6)),tail:+M.tail.toFixed(6)}}
   rv.lock={date:d,f:S.f};rv.subs.unshift({t:'Submitted for review',date:d,f:S.f,monthly,w:WL.map(w=>({t:w.t,b:w.b,c:(rv.ack[w.id].c||'').trim()})),snap});mk.clear();famEdit=null;methEdit=false;save();render()});
 document.addEventListener('click',e=>{if(e.target.id!=='reopen')return;const rv=RV();rv.lock=null;rv.subs.unshift({t:'Reopened',date:now()});save();render()});
 const roA=new ResizeObserver(()=>drawA());roA.observe(cA);
