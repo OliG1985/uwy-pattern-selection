@@ -1034,20 +1034,24 @@ $('#stab').addEventListener('change',e=>{const j=e.target.dataset.fmj;if(j==null
 function setMan(pairs,typed,noRender){push();const s=st();s.fprev=s.fprev||{};for(const[j,v]of pairs){if(j===K&&!(v>=1)&&v>0)continue;if(v>0&&v<100){if(s.fsel[j]!=='mf')s.fprev[j]=s.fsel[j];s.fman[j]=+v.toFixed(4);s.fsel[j]='mf'}else{s.fman[j]=null;if(s.fsel[j]==='mf')s.fsel[j]=s.fprev[j]||(j===K||s.fsel[K]==='mf'?'ll':s.fsel[K]);delete s.fprev[j]}}
   save();if(noRender)return;if(typed)setTimeout(()=>{render()},0);else render()}
 /* click a line (or its points) to highlight it: thicker, in front, the rest faded; click it again or empty space to clear */
-const HL={s:null,i:null};
+const HL={s:null,i:null},HV={s:null,i:null}; /* HV: a key entry being hovered, shown over any clicked highlight */
 function hlFix(sv,k){const NS='http://www.w3.org/2000/svg',hd=sv.querySelector('circle.h'),host=hd?hd.parentNode:sv.querySelector('g[clip-path]');if(!host)return;
   const els=[...sv.querySelectorAll('[data-ln]')];
   if(HL[k]&&!els.some(el=>el.dataset.ln===HL[k]))HL[k]=null;
   /* wide invisible hit areas, above the drawn lines and below the drag handles */
   for(const el of els){if(el.tagName==='text')continue;const h=el.cloneNode(true);h.removeAttribute('style');h.classList.add('hit');h.setAttribute('stroke','transparent');h.removeAttribute('stroke-dasharray');h.removeAttribute('opacity');
     if(el.tagName==='circle'){h.setAttribute('fill','transparent');h.setAttribute('r',Math.max(6,+el.getAttribute('r')+3))}else h.setAttribute('stroke-width',12);host.insertBefore(h,hd)}
-  sv.classList.toggle('hl',!!HL[k]);
-  if(HL[k])for(const el of els){if(el.dataset.ln!==HL[k])continue;el.classList.add('hlon');
+  const E=HV[k]&&els.some(el=>el.dataset.ln===HV[k])?HV[k]:HL[k];
+  sv.classList.toggle('hl',!!E);
+  if(E)for(const el of els){if(el.dataset.ln!==E)continue;el.classList.add('hlon');
     if(el.tagName==='circle')el.setAttribute('r',+el.getAttribute('r')*1.6);else if(el.tagName!=='text')el.setAttribute('stroke-width',Math.max(3.5,(+el.getAttribute('stroke-width')||1)*2));
     if(el.parentNode===host)host.insertBefore(el,host.querySelector('.hit')||hd)}
   hlLeg(k)}
-function hlLeg(k){const id=HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
+function hlLeg(k){const id=HV[k]||HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
   else{const bs=document.querySelectorAll('#ibody [data-il]');bs.forEach(b=>b.classList.toggle('hlc',!!id&&b.dataset.il===id));if(bs[0])bs[0].parentNode.classList.toggle('hlk',!!id)}}
+const hvKey=e=>{const b=e.target.closest&&e.target.closest('#leg button[data-ln],#yrs button.y[data-y],#ibody button[data-il]');if(!b||b.getAttribute('aria-pressed')!=='true')return null;return{k:b.dataset.il?'i':'s',id:b.dataset.ln||b.dataset.il||('y'+b.dataset.y)}};
+document.addEventListener('mouseover',e=>{const h=hvKey(e);if(!h)return;if(HV[h.k]===h.id)return;HV[h.k]=h.id;hlAll(h.k)});
+document.addEventListener('mouseout',e=>{const h=hvKey(e);if(!h)return;const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('button');if(to&&to===e.target.closest('button'))return;HV[h.k]=null;hlAll(h.k)});
 function hlAll(k){if(k==='s'){drawA();drawB()}else drawIC()}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const k of ['s','i'])if(HL[k]){HL[k]=null;hlAll(k)}});
 /* export a chart as a report-ready PNG: fixed 16 cm-ish width (800 px drawn at 2x), light theme, title and active key; current zoom and highlight kept */
