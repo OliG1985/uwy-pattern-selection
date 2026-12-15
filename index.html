@@ -1021,7 +1021,7 @@ $('#bSp').addEventListener('click',()=>{S.b='sp';mk.clear();save();render()});
 document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;save();render()}));
 $('#fM').addEventListener('click',()=>{S.f='m';setFreq('m');mk.clear();famEdit=null;save();render()});
 $('#fQ').addEventListener('click',()=>{S.f='q';setFreq('q');mk.clear();famEdit=null;save();render()});
-$('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();save();render()});
+$('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();/* the chart goes back to its default lines: Final and the unsmoothed selection */S.ln=null;LN();lmOpen=false;HL.s=null;save();render()});
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;const t=e.target;if(t&&(t.isContentEditable||((t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&!t.readOnly&&!['checkbox','radio','button'].includes(t.type))))return;const u=$('#undo');if(u.disabled)return;e.preventDefault();u.click()});
 $('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;mk.clear();save();render()});
 document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{chart=b.dataset.ch;render()}));
