@@ -33,6 +33,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .aek{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);margin-left:6px}.aek i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:6px}
 .rnb{font:inherit;color:inherit;background:none;border:0;padding:0 2px;margin:0 0 0 -2px;cursor:text;border-bottom:1px dashed var(--mute);border-radius:0}.rnb:hover{border-bottom-color:var(--acc);color:var(--acc)}.rni{font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--acc);border-radius:6px;background:var(--bg);color:var(--ink)}
+.dbox{width:min(620px,94vw);top:10%}.dbox .ddw{max-height:60vh}.ddt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin:0 0 8px}.pg.dd td,.pg.dd th{text-align:left;padding:3px 8px;font-size:13px}.pg.dd td.n,.pg.dd th:last-child{text-align:right;font-variant-numeric:tabular-nums}.pg.dd tr.ddg th{background:var(--panel);font-weight:600}.pg.dd small{color:var(--mute)}.pg.dd tfoot th{border-top:1px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -114,7 +115,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .tri tr.res td{color:var(--mute)}
 .tri .all{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:2px 8px;margin-left:8px;cursor:pointer;color:var(--mute)}
 .tri .all:disabled{opacity:.4;cursor:default}.tri .all:hover:not(:disabled){color:var(--acc);border-color:var(--acc)}
-.tri td.pk input[readonly]{pointer-events:none;cursor:pointer}.tri td.pk input[readonly]:hover{box-shadow:none}.tri td.pk[data-s=man],.tri td.pk[data-f=mf]{cursor:pointer}
+.tri td.pk input[readonly]{pointer-events:none;cursor:pointer}.tri td.pk input[readonly]:hover{box-shadow:none}.tri td.pk.mi{cursor:pointer}
 .tri td.pk input{all:unset;box-sizing:border-box;width:100%;min-width:52px;height:24px;padding:0 3px;text-align:right;font:inherit;color:inherit;font-variant-numeric:tabular-nums;cursor:text;border-radius:3px}
 .tri td.pk input:not(:placeholder-shown){color:var(--ink)}.tri td.pk.on input:not(:placeholder-shown){color:#fff}
 .tri td.pk input::placeholder{color:var(--mute);opacity:.55;font-weight:400}
@@ -156,7 +157,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .note{font-size:14px;color:var(--mute);margin:6px 0 0}
 </style>
 <aside class="drawer" id="drawer" hidden aria-live="polite"></aside>
-<div id="pbox" class="pbox" role="dialog" aria-label="Paste manual factors" hidden></div>
+<div id="pbox" class="pbox" role="dialog" aria-label="Paste manual factors" hidden></div><div id="dbox" class="pbox dbox" role="dialog" aria-label="Claims behind this cell" hidden></div>
 <style>
 .chead{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:8px}
 .seg2{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -297,6 +298,7 @@ const VOL=[.94,.9,.86,.85,.9,1.02,1.18,1.32,1.42,1.46,1.44,1.4];
 function rng(s){return()=>{s=s*16807%2147483647;return s/2147483647}}
 function sim(c){
   const r=rng(c.seed),nrm=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()),pois=l=>{let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<50){k++;p*=l/k;s+=p}return k},ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const CP={inc:[],paid:[]},rec=(b,i,t,k,v,x)=>{if(t>=LM||!v)return;const a=CP[b][i]||(CP[b][i]=[]);(a[t]||(a[t]=[])).push({k,v,...(x||{})})};
   const V=c.vol,U=[],inc={inc:[],paid:[]},NC=NY*12,qe=cm=>cm%3===2,ye=cm=>cm%12===11;
   /* in-force exposure for a year of account m months after 1 January: written evenly over 12 months, 12-month policies */
   const inf=m=>m<0||m>23?0:(m<12?(m+.5)/12:(23.5-m)/12);
@@ -314,36 +316,43 @@ function sim(c){
       for(let t=0;t<LM;t++){const cm=i*12+t,g0=Ge(t),g1=Ge(t+1),dG=g1-g0;
         let x=A*dG*Math.exp(V.cv*sc*nrm()-V.cv*V.cv*sc*sc/2);
         /* binder bordereaux arrive at quarter-ends; open-market paid is batched, so some months show nothing */
-        buf+=V.bq*x;x*=1-V.bq;if(qe(cm)){x+=buf;buf=0}
-        if(b==='paid'){def+=x;x=0;if(r()>V.pz||qe(cm)){x=def;def=0}}
-        if(b==='inc'&&qe(cm))x+=A*V.rq*sc*(ye(cm)?2.2:1)*Math.sqrt(g1*(1-g1))*nrm();
-        if(b==='inc'&&V.si&&cm>=60)x+=A*(1-g1)*V.si;
+        buf+=V.bq*x;x*=1-V.bq;if(b==='inc')rec(b,i,t,'om',x);if(qe(cm)){if(b==='inc')rec(b,i,t,'bdx',buf);x+=buf;buf=0}
+        if(b==='paid'){def+=x;x=0;if(r()>V.pz||qe(cm)){x=def;def=0;rec(b,i,t,'pay',x)}}
+        if(b==='inc'&&qe(cm)){const y=A*V.rq*sc*(ye(cm)?2.2:1)*Math.sqrt(g1*(1-g1))*nrm();x+=y;rec(b,i,t,'rq',y)}
+        if(b==='inc'&&V.si&&cm>=60){const y=A*(1-g1)*V.si;x+=y;rec(b,i,t,'si',y)}
         row.push(x)}
       inc[b].push(row);
     }
     /* large losses: reported with a first estimate, re-reserved at a quarter-end review, paid in one to three lumps */
     const Gr=t=>t<=0?0:1/(1+Math.pow(3*V.rep/t,2.4)),xm=.02*U[i],lam=V.ls/(xm/U[i]*1.3/.3);
-    for(let t=0;t<LM;t++){const n=pois(lam*(Gr(t+1)-Gr(t)));for(let m=0;m<n;m++){
+    let nL=0;for(let t=0;t<LM;t++){const n=pois(lam*(Gr(t+1)-Gr(t)));for(let m=0;m<n;m++){
       const X=Math.min(xm*Math.pow(r(),-1/1.3),.5*U[i]),k0=Math.exp(.35*nrm()),k1=Math.exp(.15*nrm());
       let t1=t+ri(3,15);while(t1<LM&&!qe(i*12+t1))t1++;const ts=t1+ri(3,24),np=ri(1,3);
-      inc.inc[i][t]+=X*k0;if(t1<LM)inc.inc[i][t1]+=X*(k1-k0);if(ts<LM)inc.inc[i][ts]+=X*(1-k1);
-      for(let q=0;q<np;q++){const tp=q===np-1?ts:t+ri(2,ts-t);if(tp<LM)inc.paid[i][tp]+=X/np}}}
+      const lr={ref:`LL-${String((Y0+i)%100).padStart(2,'0')}-${String(++nL).padStart(2,'0')}`,from:t};
+      inc.inc[i][t]+=X*k0;rec('inc',i,t,'ll1',X*k0,lr);if(t1<LM){inc.inc[i][t1]+=X*(k1-k0);rec('inc',i,t1,'ll2',X*(k1-k0),lr)}if(ts<LM){inc.inc[i][ts]+=X*(1-k1);rec('inc',i,ts,'ll3',X*(1-k1),lr)}
+      for(let q=0;q<np;q++){const tp=q===np-1?ts:t+ri(2,ts-t);if(tp<LM){inc.paid[i][tp]+=X/np;rec('paid',i,tp,q===np-1?'llf':'llp',X/np,lr)}}}}
   }
   /* market events by calendar month: every year of account on risk takes a share by in-force exposure */
   for(const e of c.ev){const cm=(e.y-Y0)*12+e.m-1;for(let i=0;i<NY;i++){const t=cm-i*12,E=e.sev*U[i]*inf(t);if(E<=0)continue;
-    const add=(b,tt,v)=>{if(tt<LM)inc[b][i][tt]+=v};
-    add('inc',t,.7*E);add('inc',t+3,.45*E);add('inc',t+12,-.15*E);
-    add('paid',t+6,.35*E);let left=.65*E;for(let q=0;q<4;q++){const v=q<3?left*(.3+.3*r()):left;left-=v;add('paid',t+9+3*ri(0,8),v)}}}
-  for(const a of c.an)if(a.t==='shock'){const i=a.uwy-Y0;inc.inc[i][3*(a.dev-1)+2]+=a.amt*U[i];inc.paid[i][3*(a.dev+1)+2]+=.8*a.amt*U[i]}
+    const evn=`${MON[e.m-1]} ${e.y}`,add=(b,tt,v,k)=>{if(tt<LM){inc[b][i][tt]+=v;rec(b,i,tt,k,v,{ev:evn})}};
+    add('inc',t,.7*E,'ev1');add('inc',t+3,.45*E,'ev2');add('inc',t+12,-.15*E,'ev3');
+    add('paid',t+6,.35*E,'evp');let left=.65*E;for(let q=0;q<4;q++){const v=q<3?left*(.3+.3*r()):left;left-=v;add('paid',t+9+3*ri(0,8),v,'evp')}}}
+  for(const a of c.an)if(a.t==='shock'){const i=a.uwy-Y0,lr={ref:`LL-${String(a.uwy%100).padStart(2,'0')}-S`};inc.inc[i][3*(a.dev-1)+2]+=a.amt*U[i];rec('inc',i,3*(a.dev-1)+2,'sh',a.amt*U[i],lr);inc.paid[i][3*(a.dev+1)+2]+=.8*a.amt*U[i];rec('paid',i,3*(a.dev+1)+2,'llp',.8*a.amt*U[i],lr)}
   const cum={};
   for(const b of ['inc','paid'])cum[b]=inc[b].map(row=>{let s=0;return row.map(v=>s+=v)});
+  const snap=()=>({inc:cum.inc.map(r=>r.slice()),paid:cum.paid.map(r=>r.slice())}),dif=(a,z,k,sp)=>{let c0=1e9;if(sp)for(const b of ['inc','paid'])a[b].forEach((row,i)=>row.forEach((v,t)=>{if(Math.abs(z[b][i][t]-v)>1e-9)c0=Math.min(c0,i*12+t)}));for(const b of ['inc','paid'])a[b].forEach((row,i)=>{row.forEach((v,t)=>{const d=(z[b][i][t]-v)-(t?z[b][i][t-1]-a[b][i][t-1]:0);if(Math.abs(d)<=1e-9)return;const seen=i*12+t!==c0;
+    /* a restatement that scales the whole triangle shows once, as a jump; afterwards it is part of each later movement */
+    const es=(CP[b][i]||[])[t]||[],se=es.reduce((x,e)=>x+e.v,0),ratio=(se+d)/se;if(sp&&seen&&Math.abs(se)>1e-9&&ratio>.5&&ratio<2){es.forEach(e=>e.v*=ratio);return}rec(b,i,t,k,d)})})};
+  const c0s=snap();
   /* currency: the non-GBP share of case reserves is revalued at each month-end rate */
   cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*12+t<NC)row[t]=v+V.fx*Math.max(0,v-cum.paid[i][t])*fxl[i*12+t]}));
+  const c1s=snap();dif(c0s,c1s,'fx');
   for(const a of c.an){
     if(a.t==='migr'){const c0=(a.y-Y0)*12+(a.q-1)*3+2;cum.inc.forEach((row,i)=>row.forEach((v,t)=>{if(i*12+t>=c0)row[t]=v*a.m}))}
     if(a.t==='comm'){const i=a.uwy-Y0;for(let t=3*(a.dev-1)+2;t<LM;t++){cum.inc[i][t]*=.95;cum.paid[i][t]+=.035*U[i]}}
   }
-  for(const b of ['inc','paid'])cum[b].forEach((row,i)=>{for(let t=0;t<LM;t++)row[t]=Math.max(row[t],.001*U[i])});
+  const c2s=snap();dif(c1s,c2s,c.an.some(a=>a.t==='migr')?'migr':c.an.some(a=>a.t==='comm')?'comm':'adj',1);
+  for(const b of ['inc','paid'])cum[b].forEach((row,i)=>{for(let t=0;t<LM;t++)row[t]=Math.max(row[t],.001*U[i])});dif(c2s,snap(),'adj');
   /* premium, excluding reinstatement premiums and profit commissions: written as risks are bound (binders on EPI at inception), signed with settlement lags, instalments and quarterly bordereaux */
   {const q=rng(c.seed*7919+104729),qn=()=>Math.sqrt(-2*Math.log(q()+1e-12))*Math.cos(2*Math.PI*q()),qi=(a,b)=>a+Math.floor(q()*(b-a+1)),R0=c.pr;
    const wt=Array.from({length:12},(_,m)=>m===0?R0.jan:(1-R0.jan)/11*Math.max(.4,1+.3*qn()));const ws=wt.reduce((a,b)=>a+b,0);
@@ -359,7 +368,7 @@ function sim(c){
           if(R0.bl){const[y,m0,n]=R0.bl,c0=(y-Y0)*12+m0-1;let held=0;for(let t=0;t<ext;t++){const cm=i*12+t;if(cm>=c0&&cm<c0+n-1){held+=sg[t];sg[t]=0}else if(cm===c0+n-1){sg[t]+=held;held=0}}}
      W.push(w.slice(0,LM));Sg.push(sg.slice(0,LM))}
    cum.wp=W.map(row=>{let s=0;return row.map(v=>Math.max(s+=v,.001))});cum.sp=Sg.map(row=>{let s=0;return row.map(v=>Math.max(s+=v,.001))})}
-  const out={m:{},q:{}};
+  const out={m:{},q:{},cp:CP};
   for(const b of ['inc','paid','wp','sp']){out.m[b]=cum[b].map((row,i)=>row.slice(0,(NY-1-i)*12+VM));out.q[b]=out.m[b].map(row=>row.filter((v,t)=>t%3===2))}
   return out;
 }
@@ -556,12 +565,12 @@ function drawTri(){
       if(v==='lr'){
         if(j+1>=ni){h+='<td></td>';continue}
         const x=t[i][j+1]/t[i][j],r=resid(i,j),ex=D.ex(i,j),p=Math.round(Math.min(Math.abs(r)/3,1)*42);
-        h+=`<td class="c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+j)?' cur':''}" data-i="${i}" data-k="${j}" style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)" title="${r>=0?'+':''}${r.toFixed(1)}σ against the column median">${x.toFixed(4)}</td>`;
+        h+=`<td class="c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+j)?' cur':''}" data-i="${i}" data-k="${j}" data-da="${i},${j+1}" style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)" title="${r>=0?'+':''}${r.toFixed(1)}σ against the column median. Double-click for the claims behind it.">${x.toFixed(4)}</td>`;
       }else{
         if(j>=ni){h+='<td></td>';continue}
         /* factor j-1 (age j to j+1) is marked on the cell at the end of its step, so month 2 sits with 1 to 2 */
-        let cl='',sty='',tt='';if(j>0){const k=j-1,r=resid(i,k),ex=D.ex(i,k),p=Math.round(Math.min(Math.abs(r)/3,1)*42);cl=`c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+k)?' cur':''}" data-i="${i}" data-k="${k}`;sty=` style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)"`;tt=` title="${qh(k)}: ${r>=0?'+':''}${r.toFixed(1)}σ against the column median"`}
-        h+=`<td${cl?` class="${cl}"`:''}${sty}${tt}>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
+        let cl='',sty='',tt='';if(j>0){const k=j-1,r=resid(i,k),ex=D.ex(i,k),p=Math.round(Math.min(Math.abs(r)/3,1)*42);cl=`c${ex?' ex':''}${!ex&&Math.abs(r)>=3?' fl':''}${mk.has(i+','+k)?' cur':''}" data-i="${i}" data-k="${k}`;sty=` style="background:color-mix(in srgb,var(${r>0?'--pos':'--acc'}) ${p}%,transparent)"`;tt=` title="${qh(k)}: ${r>=0?'+':''}${r.toFixed(1)}σ against the column median. Double-click for the claims behind it."`}else tt=' title="Double-click for the claims behind it."'
+        h+=`<td${cl?` class="${cl}"`:''} data-da="${i},${j}"${sty}${tt}>${fm(v==='cum'?t[i][j]:t[i][j]-(j?t[i][j-1]:0))}</td>`;
       }
     }
     h+='</tr>';
@@ -1061,7 +1070,42 @@ function pasteBox(w0){const[w,id0]=w0.split(':'),box=$('#pbox'),s=st(),id=id0||(
     save();box.hidden=true;render()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-paste]');if(b){e.stopPropagation();pasteBox(b.dataset.paste)}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mclr]');if(!b||b.disabled)return;e.stopPropagation();const s=st(),[w,id]=b.dataset.mclr.split(':'),tri=w==='tri',v=tri?MV(s,id):FV(s,id),pr=[];v.forEach((x,j)=>{if(x>0)pr.push([j,NaN])});if(!pr.length)return;if(tri){setTriMan(pr,id);render()}else setMan(pr,false,false,id)},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pbox').hidden)$('#pbox').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pbox').hidden)$('#pbox').hidden=true;if(e.key==='Escape'&&!$('#dbox').hidden)$('#dbox').hidden=true});
+/* drill-down: a double click on a triangle cell lists the (made-up) claim movements behind its incremental amount */
+const DK={om:'Open market claims notified or moved',bdx:'Binder bordereaux received',rq:'Quarterly case reserve review',si:'Reserve strengthening on open claims',pay:'Attritional claim payments',ll1:'Large loss notified',ll2:'Large loss re-reserved at review',ll3:'Large loss settled',llp:'Large loss payment',llf:'Large loss final payment',sh:'Single large loss',ev1:'Market event, initial booking',ev2:'Market event, development',ev3:'Market event, reserve release',evp:'Market event payment',fx:'Currency revaluation of case reserves',migr:'Claims system migration restatement',comm:'Commutation of reinsurance',adj:'Other adjustments'};
+const DG=[['Large losses',['sh','ll1','ll2','ll3','llp','llf']],['Market events',['ev1','ev2','ev3','evp']],['Attritional claims',['om','bdx','pay']],['Reserving and data',['rq','si','fx','migr','comm','adj']]];
+function drill(i,pp){if(isPrem()){const b=$('#dbox');b.innerHTML=`<button class="x" type="button" data-dx aria-label="Close">×</button><h3>Premium triangle</h3><p class="note">The claim drill-down is available on the incurred and paid triangles.</p>`;b.hidden=false;return}
+  const c=cls(),b=S.b,CP=TRI[c.id].cp[b][i]||[],m0=pp*P,m1=m0+P-1,ent=[];for(let t=m0;t<=m1;t++)(CP[t]||[]).forEach(e=>ent.push({...e,t}));
+  const tr=tri()[i],tot=tr[pp]-(pp?tr[pp-1]:0),cm=i*12+m0,cmE=i*12+m1,mon=x=>`${MON[x%12]} ${Y0+Math.floor(x/12)}`;
+  const pre=({pdf:'PDF',mh:'MH',cas:'CT'})[c.id]||'CL',yy=String((Y0+i)%100).padStart(2,'0');
+  const hr=str=>[...str].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%2147483646,7)+1;
+  /* attritional amounts are split into individual claims, the same way every time for a given cell */
+  const split=(v,key,lab)=>{const r=rng(hr(key)),n=Math.max(2,Math.min(9,Math.round(Math.abs(v)/.35)+1)),w=Array.from({length:n},()=>Math.exp(1.1*Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r())));
+    const sw=w.reduce((a,x)=>a+x,0),sp=v>=0?1:-1,x=w.map(z=>v*z/sw);/* a few movements run the other way */
+    for(let k=0;k<n;k++)if(r()<.22){const d=Math.abs(x[k])*(.4+.6*r());x[k]-=sp*2*d;x[(k+1)%n]+=sp*d;x[(k+2)%n]+=sp*d}
+    return x.map((a,k)=>({ref:lab(k,r),v:a}))};
+  const lines=[];const agg={};
+  for(const e of ent){if(e.k==='om'||e.k==='pay'){agg[e.k]=(agg[e.k]||0)+e.v;continue}if(e.k==='bdx'){agg.bdx=(agg.bdx||0)+e.v;continue}lines.push(e)}
+  const groups=DG.map(([g,ks])=>{let rows=[];
+    if(g==='Attritional claims'){for(const k of ['om','pay','bdx'])if(agg[k]){const v=agg[k];
+      if(k==='bdx'){const r=rng(hr(c.id+b+i+pp+'b')),n=Math.max(2,Math.min(5,Math.round(Math.abs(v)/1.5)+1));rows.push(...split(v,c.id+b+i+pp+k,(q,rr)=>`Binder B${yy}-${String(10+Math.floor(rr()*80)).padStart(3,'0')}`).slice(0,n).map(x=>({...x,k})));const used=rows.filter(x=>x.k==='bdx').reduce((a,x)=>a+x.v,0);if(Math.abs(v-used)>1e-9)rows.push({k,ref:'Other binders',v:v-used})}
+      else rows.push(...split(v,c.id+b+i+pp+k,(q,rr)=>`${pre}-${yy}-${String(1000+Math.floor(rr()*8999))}`).map(x=>({...x,k})))}}
+    else rows=lines.filter(e=>ks.includes(e.k)).map(e=>({k:e.k,ref:e.ref||(e.ev?`Event ${e.ev}`:''),v:e.v,from:e.from}));
+    return {g,rows}}).filter(x=>x.rows.length);
+  const sum=groups.reduce((a,x)=>a+x.rows.reduce((y,z)=>y+z.v,0),0),f2=v=>(v<0?'−':'')+Math.abs(v).toFixed(2);
+  const bx=$('#dbox');bx.innerHTML=`<button class="x" type="button" data-dx aria-label="Close">×</button><h3>${Y0+i} · ${pp?`${m0}–${m1+1}`:`0–${m1+1}`} months</h3>
+  <p class="note" style="margin:0 0 8px">${c.name}, ${bn().toLowerCase()}. Calendar ${P===1?`month ${mon(cm)}`:`months ${mon(cm)} to ${mon(cmE)}`}. Made-up claims for the demo.</p>
+  <div class="ddt"><span>Incremental ${bn().toLowerCase()}</span><b>£${f2(tot)}m</b></div>
+  <div class="pgw ddw"><table class="pg dd"><thead><tr><th>Claim</th><th>Movement</th><th>£m</th></tr></thead><tbody>${groups.map(x=>`<tr class="ddg"><th colspan="2">${x.g}</th><th>${f2(x.rows.reduce((a,z)=>a+z.v,0))}</th></tr>`+x.rows.slice().sort((a,z)=>Math.abs(z.v)-Math.abs(a.v)).map(z=>`<tr><td>${esc(z.ref||'–')}</td><td>${DK[z.k]}${z.from!=null&&z.from<m0&&/^ll/.test(z.k)?`<small> (notified ${mon(i*12+z.from)})</small>`:''}</td><td class="n">${f2(z.v)}</td></tr>`).join('')).join('')}</tbody>
+  <tfoot><tr><th colspan="2">Total</th><th>${f2(sum)}</th></tr></tfoot></table></div>${Math.abs(sum-tot)>.005?`<p class="note">Floor and rounding adjustments: ${f2(tot-sum)}</p>`:''}`;
+  bx.hidden=false}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-dx]'))$('#dbox').hidden=true});
+let dClk=null;document.addEventListener('pointerdown',e=>{if(e.button>0)return;const td=e.target.closest&&e.target.closest('#triA td[data-da]');if(!td){dClk=null;return}
+  const key=td.dataset.da,mkey=td.dataset.k!=null?td.dataset.i+','+td.dataset.k:null,t=performance.now();
+  if(dClk&&dClk.key===key&&t-dClk.t<450){dClk=null;e.preventDefault();e.stopPropagation();drag=null;
+    /* the first click of the double click marked or unmarked the factor: put it back */
+    if(mkey){dClkPrev?mk.add(mkey):mk.delete(mkey)}drawStab();drawTri();drawDrawer();const[i,pp]=key.split(',').map(Number);drill(i,pp);return}
+  dClkPrev=mkey?mk.has(mkey):false;dClk={key,t}},true);let dClkPrev=false;
 /* rename a manual row: click its name, type, Enter (Escape cancels) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rn]');if(!b)return;e.stopPropagation();e.preventDefault();const id=b.dataset.rn,s=st(),w=Math.max(110,b.offsetWidth+30);
   const n=document.createElement('input');n.className='rni';n.value=MN(s,id);n.maxLength=40;n.style.width=w+'px';n.setAttribute('aria-label','Row name');b.replaceWith(n);n.focus();n.select();let done=false;
