@@ -657,7 +657,7 @@ function drawDrawer(){
     <div class="acts"><button class="btn" id="trReset" type="button">Reset to standard</button></div>`;return}
   if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option value="${i+lo}"${i+lo===v?' selected':''}>${(i+lo)*P}</option>`).join('');
     p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
-    <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,cv3(60),c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(cv3(24),K,c.to)}</select><span>months</span></div></div>
+    <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,K-2,c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(3,K,c.to)}</select><span>months</span></div></div>
     <p class="note">The curve runs to 240 months; the development it still has to come after that is added as a single step at 240 months.</p>
     <p class="note">Used for ${nu} of ${L} columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
@@ -1262,7 +1262,7 @@ dr.addEventListener('input',e=>{if(e.target.id!=='smw')return;const s=st(),v=+e.
 let smDirty=false;
 dr.addEventListener('change',e=>{if(e.target.id==='smw')smDirty=false});
 dr.addEventListener('click',e=>{if(e.target.id==='close'){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
-dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
+dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<2){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+2);else c.from=Math.max(1,c.to-2)}}save();render()});
 dr.addEventListener('click',e=>{if(e.target.id!=='rall')return;const ids=new Set(marked().filter(([i,k])=>D.ex(i,k)).map(([i,k])=>entryFor(i,k).id));push();const s=st();s.log=s.log.filter(x=>!ids.has(x.id));save();render()});
 const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();const g=b.dataset.del;s.log=s.log.filter(x=>x.id!==g&&x.grp!==g);save();render()};
 dr.addEventListener('click',del);$('#log').addEventListener('click',del);
