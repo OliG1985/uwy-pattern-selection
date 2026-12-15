@@ -34,7 +34,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .aek{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);margin-left:6px}.aek i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:6px}
 .rnb{font:inherit;color:inherit;background:none;border:0;padding:0 2px;margin:0 0 0 -2px;cursor:text;border-bottom:1px dashed var(--mute);border-radius:0}.rnb:hover{border-bottom-color:var(--acc);color:var(--acc)}.rni{font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--acc);border-radius:6px;background:var(--bg);color:var(--ink)}
 .dbox{width:min(620px,94vw);top:10%}.dbox .ddw{max-height:60vh}.ddt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin:0 0 8px}.pg.dd td,.pg.dd th{text-align:left;padding:3px 8px;font-size:13px}.pg.dd td.n,.pg.dd th:last-child{text-align:right;font-variant-numeric:tabular-nums}.pg.dd tr.ddg th{background:var(--panel);font-weight:600}.pg.dd small{color:var(--mute)}.pg.dd tfoot th{border-top:1px solid var(--ink)}
-.under{margin-top:10px;display:flex;flex-direction:column;gap:8px}.selr{display:flex;flex-direction:column;gap:2px}.selr[hidden]{display:none}.selr .sr{display:grid;grid-template-columns:200px 44px 1fr;align-items:center;gap:6px}.selr .sr>button[data-ln]{max-width:200px;overflow:hidden;text-overflow:ellipsis}.selr .sax svg text{font-size:11px;fill:var(--mute)}.selr .strk{cursor:ew-resize;touch-action:none;display:block}.selr .nochip{display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;font-size:13px;color:var(--ink)}.selr .nochip i{display:inline-block;width:18px;border-top:3px solid;margin-right:6px}.selr .nochip i.sq{width:8px;height:8px;border:2px solid;margin:0 10px 0 4px}.selr .all{justify-self:start}
+.under{margin-top:10px;display:flex;flex-direction:column;gap:8px}.psel{display:flex;flex-direction:column;gap:0}.psel[hidden]{display:none}.psel .sr{position:relative;height:34px}.psel .srl{position:absolute;z-index:1;left:0;top:0;height:34px;display:flex;align-items:center;justify-content:flex-end;gap:6px}.psel .srl>button[data-ln],.psel .nochip{max-width:180px;overflow:hidden;text-overflow:ellipsis}.psel .strk{position:absolute;top:2px;pointer-events:none;touch-action:none;display:block}.psel .nochip{display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;font-size:13px;color:var(--ink);white-space:nowrap}.psel .nochip i{display:inline-block;width:18px;border-top:3px solid;margin-right:6px}.psel .nochip i.sq{width:8px;height:8px;border:2px solid;margin:0 10px 0 4px}.psel .all{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:2px 8px;cursor:pointer;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -207,7 +207,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
   <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="s" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
   <div class="zbar" id="zbS" hidden></div>
-  <div class="under"><div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div><div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="leg selr" id="selr" role="group" aria-label="Pattern used at each development period"></div></div>
+  <div class="under"><div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div><div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="leg psel" id="selr" role="group" aria-label="Pattern used at each development period"></div></div>
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
 <style>
@@ -713,6 +713,7 @@ $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]
   if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
   else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c){l.sch=c.dataset.sc;if(l.sch!=='box')l.col=l.sch}else return;save();drawLeg();chart==='lr'?drawA():drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
+const mgS=W=>{const o=mg(W);if(!XPING)o.l=Math.max(o.l,Math.min(260,Math.round(W*.3)));return o};
 /* x-axis zoom: click the axis strip once for the left edge, again for the right; y rescales to what is visible */
 const ZS={s:null,i:null},ZP={s:null,i:null};
 function zTicks(a0,a1,per,W){const span=(a1-a0)*per,mx=W<520?5:10;let st=[1,3,6,12,24,48,96].find(x=>x>=per&&span/x<=mx)||96;const o=[];for(let mo=Math.ceil((a0*per+1e-9)/st)*st;mo<=a1*per+1e-9;mo+=st)if(mo>a0*per+1e-9)o.push(mo/per);return o}
@@ -726,24 +727,22 @@ function zOver(sv,k,m,W,H,X,a0,a1,per,full){/* clip, axis strip and pending mark
 function zBar(k){const el=k==='s'?$('#zbS'):$('#zbI');if(!el)return;const z=ZS[k],p=ZP[k];el.hidden=!z&&p==null;
   el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at month ${p}. Click again to set the right-hand side, or drag across the chart to zoom.</span>`:z?`<span class="note" style="margin:0">Showing month ${z[0]} to month ${z[1]}.</span>`:'')}
 /* under the chart: one slider per selectable pattern, showing (and setting) the periods that use it; drag along it to select a run */
-var SX=null,selSig='',seld=null;
+var SX=null,selSig='',seld=null,XPING=false;
 const selOk=(s,id,x)=>FAM[id]||PVI[id]||id==='emp'||id==='sm'?x<=K:(x<=K&&FV(s,id)[x]>0);
-function drawSel(){const box=$('#selr');if(TNC()||!SX||!D){box.innerHTML='';selSig='';return}const s=st(),ids=selIds(),LI=Object.fromEntries(LINES.map(l=>[l.id,l]));
-  const w0=box.clientWidth||900,tw=Math.max(160,w0-250),{xa,xb,xm}=SX,X=a=>10+(Math.min(Math.max(a,xa),xb)-xa)/(xb-xa)*(tw-30);
-  const sig=[chart,w0,xa,xb,xm,s.fsel.join(),ids.join(),ids.map(id=>lon(id)).join(),ids.filter(isMf).map(id=>MN(s,id)+FV(s,id).join()).join()].join('|');if(sig===selSig)return;selSig=sig;
-  const seg=k=>k<K?[k+1,k+2]:[L,Math.max(L,xm)],vis=k=>{const[a,b]=seg(k);return b>xa&&a<xb};
-  const ppm=(tw-30)/((xb-xa)*P),stp=[1,3,6,12,24,48,60,120].find(x=>x*ppm>=46)||120;let ax='';for(let mo=stp;mo<=L*P;mo+=stp){const a=mo/P;if(a<xa||a>xb)continue;ax+=`<line x1="${X(a)}" x2="${X(a)}" y1="14" y2="20" stroke="var(--mute)"/><text x="${X(a)}" y="11" text-anchor="middle">${mo}m</text>`}
-  if(xb>L&&xa<xm)ax+=`<text x="${(X(Math.max(L,xa))+X(Math.min(xm,xb)))/2}" y="11" text-anchor="middle" style="fill:var(--mute)">Tail</text>`;
+function drawSel(){const box=$('#selr');if(XPING)return;if(TNC()||!SX||!D){box.innerHTML='';selSig='';return}const s=st(),ids=selIds(),LI=Object.fromEntries(LINES.map(l=>[l.id,l]));
+  const sv=chart==='lr'?cA:cB,br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect(),off=Math.round(sr.left-br.left),{xa,xb,xm,W,m}=SX,lr=chart==='lr',X=a=>m.l+(Math.min(Math.max(a,xa),xb)-xa)/(xb-xa)*(W-m.l-m.r);
+  const sig=[chart,off,W,m.l,xa,xb,xm,s.fsel.join(),ids.join(),ids.map(id=>lon(id)).join(),ids.filter(isMf).map(id=>MN(s,id)+FV(s,id).join()).join()].join('|');if(sig===selSig)return;selSig=sig;
+  /* each period's span on the chart: between its two ages on % developed, centred on its point on link ratios; the tail runs from the last age to the end */
+  const seg=k=>k<K?(lr?[k+.5,k+1.5]:[k+1,k+2]):[lr?K+.5:L,Math.max(L,xm)],vis=k=>{const[a,b]=seg(k);return b>xa&&a<xb};
+  const yrs=[];for(let mo=12;mo<=L*P;mo+=12){const a=mo/P;if(a>xa&&a<xb)yrs.push(X(a))}
   const row=id=>{const l=LI[id],col=SCOL(id),nm=isMf(id)?MN(s,id):id==='emp'?'Unsmoothed selection':l?l.name:id;
     const chip=l?`<button type="button" data-ln="${id}" aria-pressed="${lon(id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${esc(nm)}</button>`:`<span class="nochip"><i class="sq" style="color:${col}" title="Manual factors show as squares on the Final line"></i>${esc(nm)}</span>`;
-    let g=`<line x1="${X(xa)}" x2="${X(xb)}" y1="13" y2="13" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`;
-    for(let mo=stp;mo<=L*P;mo+=stp){const a=mo/P;if(a>xa&&a<xb)g+=`<line x1="${X(a)}" x2="${X(a)}" y1="8" y2="18" stroke="var(--bg)" stroke-width="1"/>`}
+    let g=`<line x1="${X(xa)}" x2="${X(xb)}" y1="15" y2="15" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`+yrs.map(x=>`<line x1="${x}" x2="${x}" y1="10" y2="20" stroke="var(--bg)" stroke-width="1"/>`).join('');
     let k=0;while(k<=K){if(s.fsel[k]!==id||!vis(k)){k++;continue}let e=k;while(e+1<=K&&s.fsel[e+1]===id&&vis(e+1))e++;const x0=X(seg(k)[0]),x1=X(seg(e)[1]);
-      g+=`<rect x="${x0}" y="9" width="${Math.max(2,x1-x0)}" height="8" rx="4" fill="${col}"/><circle cx="${x0}" cy="13" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2"/><circle cx="${x1}" cy="13" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2"/>`;k=e+1}
-    for(let j=0;j<=K;j++)if(vis(j)){const[a,b]=seg(j);g+=`<rect class="sp" data-j="${j}" x="${X(a)}" y="0" width="${Math.max(1,X(b)-X(a))}" height="26" fill="transparent"><title>${j<K?qh(j):'Tail'}${s.fsel[j]===id?': in use':selOk(s,id,j)?'':': no factor here'}</title></rect>`}
-    return `<div class="sr" data-sid="${id}">${chip}<button type="button" class="all" data-sall="${id}" aria-label="Use ${esc(nm)} for every period">all</button><svg class="strk" width="${tw}" height="26" viewBox="0 0 ${tw} 26">${g}</svg></div>`};
-  box.innerHTML=`<div class="sr sax"><span></span><span></span><svg width="${tw}" height="22" viewBox="0 0 ${tw} 22">${ax}</svg></div>`+ids.map(row).join('');
-  box._X=X;box._tw=tw}
+      g+=`<rect x="${x0}" y="11" width="${Math.max(2,x1-x0)}" height="8" rx="4" fill="${col}"/><circle cx="${x0}" cy="15" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2"/><circle cx="${x1}" cy="15" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2"/>`;k=e+1}
+    for(let j=0;j<=K;j++)if(vis(j)){const[a,b]=seg(j);g+=`<rect class="sp" style="pointer-events:all;cursor:ew-resize" data-j="${j}" x="${X(a)}" y="0" width="${Math.max(1,X(b)-X(a))}" height="30" fill="transparent"><title>${j<K?qh(j):'Tail'}${s.fsel[j]===id?': in use':selOk(s,id,j)?'':': no factor here'}</title></rect>`}
+    return `<div class="sr" data-sid="${id}"><div class="srl" style="width:${Math.max(120,off+m.l-12)}px">${chip}<button type="button" class="all" data-sall="${id}" aria-label="Use ${esc(nm)} for every period">all</button></div><svg class="strk" style="left:${off}px" width="${W}" height="30" viewBox="0 0 ${W} 30">${g}</svg></div>`};
+  box.innerHTML=ids.map(row).join('')}
 const selJ=(svg,cx)=>{const r=svg.getBoundingClientRect(),x=cx-r.left,rs=[...svg.querySelectorAll('rect.sp')];let best=null,bd=1e9;for(const q of rs){const a=+q.getAttribute('x'),w=+q.getAttribute('width'),d=x<a?a-x:x>a+w?x-a-w:0;if(d<bd){bd=d;best=+q.dataset.j}}return best};
 $('#selr').addEventListener('pointerdown',e=>{const sv=e.target.closest('svg.strk');if(!sv||e.button>0)return;const id=sv.closest('[data-sid]').dataset.sid,j=selJ(sv,e.clientX);if(j==null)return;e.preventDefault();seld={id,sv,a:j,b:j};selPrev()});
 document.addEventListener('pointermove',e=>{if(!seld)return;const j=selJ(seld.sv,e.clientX);if(j!=null&&j!==seld.b){seld.b=j;selPrev()}});
@@ -757,7 +756,7 @@ $('#selr').addEventListener('click',e=>{const b=e.target.closest('[data-sall]');
 new ResizeObserver(()=>{selSig='';drawSel()}).observe($('#selr'));
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
-  const s=st(),m=mg(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
+  const s=st(),m=mgS(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
   let lx=null,rec=null;const X=a=>{lx=a;return m.l+(a-xa)/(xb-xa)*(W-m.l-m.r)};
   let hi=-1;D.emp.forEach(v=>{if(v>1)hi=Math.max(hi,Math.ceil(Math.log10(v-1)))});hi=Math.min(hi,1);let lo=P===1?-5:-4;
   const Yg=v=>{const e=v>1?Math.max(lo,Math.min(hi,Math.log10(v-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)};
@@ -789,11 +788,11 @@ function drawA(){
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(isMf(D.src[k]))g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
   }
   cA._iy=y=>1+10**(hi-(y-m.t)/(H-m.t-m.b)*(hi-lo));
-  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cA,'s');zBar('s');SX={xa,xb,xm};drawSel();
+  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cA,'s');zBar('s');SX={xa,xb,xm,W,m};drawSel();
 }
 function drawB(){
   const W=cB.clientWidth,H=cB.clientHeight;if(!W||!D)return;
-  const s=st(),m=mg(W),T=D.tf.T,xm=Math.min(T,240/P),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
+  const s=st(),m=mgS(W),T=D.tf.T,xm=Math.min(T,240/P),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
   let lx=null,rec=null,yl0=0,yh0=1;const X=a=>{lx=a;return m.l+(a-xa)/(xb-xa)*(W-m.l-m.r)};
   const Yg=p=>m.t+(yh0-p)/(yh0-yl0)*(H-m.t-m.b),Y=p=>{if(rec&&lx!=null&&lx>=xa-1e-9&&lx<=xb+1e-9&&isFinite(p))rec.push(p);lx=null;return Yg(p)};
   let g='',yl='',zo;
@@ -821,7 +820,7 @@ function drawB(){
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=isMf(D.src[a-1])||(a>1&&isMf(D.src[a-2]));if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
   }
   cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);cB._fy=Yg;
-  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');SX={xa,xb,xm};drawSel();
+  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');SX={xa,xb,xm,W,m};drawSel();
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
@@ -1197,7 +1196,7 @@ function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('d
   if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
     else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true],#selr button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
   else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern interpolation, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
-  const ow=sv.style.width;sv.style.width=XW+'px';redraw();
+  const ow=sv.style.width;sv.style.width=XW+'px';XPING=true;try{redraw()}finally{XPING=false}
   const H=Math.round(sv.getBoundingClientRect().height),cl=sv.cloneNode(true),src=[sv,...sv.querySelectorAll('*')],dst=[cl,...cl.querySelectorAll('*')];
   const P=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','fill-opacity','stroke-opacity','font-size','font-family','font-weight','text-anchor','paint-order','visibility','display'];
   src.forEach((el,i)=>{const cs=getComputedStyle(el);dst[i].setAttribute('style',P.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'))});
