@@ -934,7 +934,7 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
   const T=D.tf.T,x0m=P,xE=Math.min(T,240/P)*P,z=ZS.i,xa=z?Math.max(x0m,z[0]):x0m,xb=z?Math.min(xE,z[1]):xE;
   let lx=null,rec=null;const X=mo=>{lx=mo;return m.l+(mo-xa)/(xb-xa)*(W-m.l-m.r)};
   const on=[...Object.keys(IM),'fin'].filter(k=>!v.off.includes(k)),S2={...P3,fin:PF},G2={...F3,fin:FF};
-  const tail=[];for(let a=L;a<=Math.min(T,240/P);a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tail.push([a*P,1/c])}
+  /* tail beyond the last age, as on the smoothing chart: the curve's development to 240 months plus the step for what remains after it */const tail=[],xT=Math.min(T,240/P);for(let a=L;a<=xT;a++){let c=D.tf.J||1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tail.push([a*P,1/c])}if((D.tf.J||1)>1.0000001&&xT>=T)tail.push([xT*P,1]);
   let lo,hi,yl0=0,yh0=1;
   if(lr){hi=-1;for(const k of on)G2[k].forEach(q=>{if(q>1)hi=Math.max(hi,Math.ceil(Math.log10(q-1)))});hi=Math.min(hi,1);lo=-5}
   const Yg=q=>lr?(()=>{const e=q>1?Math.max(lo,Math.min(hi,Math.log10(q-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)})():m.t+(yh0-Math.min(Math.max(q,yl0-.05),yh0+.05))/(yh0-yl0)*(H-m.t-m.b);
