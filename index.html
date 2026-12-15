@@ -177,7 +177,6 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .xpm{position:absolute;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column;min-width:150px}.xpm button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--ink);white-space:nowrap}.xpm button:hover{background:var(--panel)}.xpm .note{margin:4px 8px;font-size:12px}
 #tour{position:fixed;inset:0;z-index:200;pointer-events:none}#tour .tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 2px var(--acc),0 0 0 9999px rgba(10,12,30,.55);transition:all .3s ease}
 #tour .tcard{position:fixed;pointer-events:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:16px 18px 14px;font-size:14.5px;line-height:1.5;transition:top .3s ease,left .3s ease}
-#tourAsk{position:fixed;inset:0;z-index:210;background:rgba(10,12,30,.55);display:flex;align-items:center;justify-content:center}#tourAsk .tcard{position:static;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 20px 16px;font-size:14.5px;line-height:1.5}#tourAsk h3{margin:2px 0 8px;font-size:19px}#tourAsk p{margin:0 0 10px}#tourAsk .tan{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}#tourAsk .tb{display:flex;gap:8px;margin-top:14px}
 #tour .tcard h3{margin:2px 0 8px;font-size:18px}#tour .tcard p{margin:0 0 8px}#tour .tcard ul{margin:0 0 8px;padding-left:18px}#tour .tcard li{margin:0 0 6px}#tour .tc{font-size:12px;color:var(--mute);letter-spacing:.02em}#tour .tb{display:flex;gap:8px;align-items:center;margin-top:12px}#tour .tx{all:unset;cursor:pointer;margin-left:auto;font-size:13px;color:var(--mute)}#tour .tx:hover{color:var(--acc)}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
@@ -489,7 +488,7 @@ if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};
 if(S.dv!==2026.3){S.m={};delete S.rv;delete S.tn;delete S.tr;if(S.ln)S.ln.yrs=null;S.dv=2026.3}if(S.f!=='q')S.f='m';setFreq(S.f);
 const cls=()=>CLASSES.find(c=>c.id===S.cls)||CLASSES[0];
 const cv3=m=>Math.round(m/P);
-const def=(c,b)=>({sel:Array(K).fill('vw5'),v5:1,man:Array(K).fill(null),fsel:Array.from({length:L},(_,j)=>j<(b==='wp'||b==='sp'?2:1)*PY?'emp':'ll'),cfg:Object.fromEntries(['ll','wb','ip','ex'].map(id=>[id,{from:cv3(id==='ll'||id==='wb'?6:18),to:cv3(120),T:b==='wp'||b==='sp'?L:cv3(240)}])),
+const def=(c,b)=>({sel:Array(K).fill('vw5'),v5:1,man:Array(K).fill(null),fsel:Array(L).fill('emp'),cfg:Object.fromEntries(['ll','wb','ip','ex'].map(id=>[id,{from:cv3(id==='ll'||id==='wb'?6:18),to:cv3(120),T:b==='wp'||b==='sp'?L:cv3(240)}])),
   log:c.log.filter(e=>e.b===b).map((e,j)=>({...e,...(P===1?(e.scope==='cell'?{k:3*e.k+4}:{c:3*e.c+2}):{}),id:'p'+j,date:'2026-11-30'}))});
 const DESC={ll:'Loglogistic growth curve fitted to % developed (Clark), G(t) = tʷ / (tʷ + θʷ). Moderately heavy tail; a sensible default for incurred and longer-tail classes.',wb:'Weibull growth curve fitted to % developed (Clark), G(t) = 1 − exp(−(t/θ)ʷ). Lighter tail than the loglogistic; suits short to medium-tail classes.',ip:'Inverse power decay fitted to link ratio − 1 (Sherman), f − 1 = α t^−β. The heaviest tail, so the tail factor is very sensitive to truncation.',ex:'Exponential decay fitted to link ratio − 1, f − 1 = α e^−βt. The lightest tail: development dies off quickly, so it can understate late development.'};
 const AB={emp:'Unsm.',ll:'LL',wb:'Wbl',ip:'IP',ex:'Exp',sm:'Smth',mf:'Man.',pv0:'Q2 26',pv1:'YE 25',pv2:'Q3 25',pv3:'Q3 24'};
@@ -1353,12 +1352,6 @@ const TOUR=(()=>{
   document.addEventListener('keydown',e=>{if(!box)return;if(e.key==='Escape'){e.stopImmediatePropagation();end()}else if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1)},true);
   return{start,end,steps:S1}})();
 $('#tourBtn').addEventListener('click',()=>TOUR.start());
-/* on opening, offer the showcase tour (unless the visitor asked not to be asked again) */
-(()=>{const NK='uwy-pattern-selection-tour-offer';let off=false;try{off=localStorage.getItem(NK)==='off'}catch(e){}if(off)return;
-  const w=document.createElement('div');w.id='tourAsk';w.innerHTML=`<div class="tcard" role="dialog" aria-modal="true" aria-labelledby="taH"><h3 id="taH">Would you like the showcase tour?</h3><p>A guided walk through the pattern selection tool, about ten minutes. You can leave it at any time, and your selections are put back when it ends.</p><label class="tan"><input type="checkbox" id="taNo"> Don't ask again</label><div class="tb"><button class="btn pri" type="button" id="taGo">Start the tour</button><button class="btn" type="button" id="taSkip">No thanks</button></div></div>`;
-  document.body.appendChild(w);const close=()=>{try{if(w.querySelector('#taNo').checked)localStorage.setItem(NK,'off')}catch(e){}w.remove()};
-  w.querySelector('#taGo').onclick=()=>{close();TOUR.start()};w.querySelector('#taSkip').onclick=close;
-  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});w.querySelector('#taGo').focus()})();
 render();
 }
 </script>
