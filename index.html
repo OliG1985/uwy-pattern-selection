@@ -34,6 +34,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .aek{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);margin-left:6px}.aek i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:6px}
 .rnb{font:inherit;color:inherit;background:none;border:0;padding:0 2px;margin:0 0 0 -2px;cursor:text;border-bottom:1px dashed var(--mute);border-radius:0}.rnb:hover{border-bottom-color:var(--acc);color:var(--acc)}.rni{font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--acc);border-radius:6px;background:var(--bg);color:var(--ink)}
 .dbox{width:min(620px,94vw);top:10%}.dbox .ddw{max-height:60vh}.ddt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin:0 0 8px}.pg.dd td,.pg.dd th{text-align:left;padding:3px 8px;font-size:13px}.pg.dd td.n,.pg.dd th:last-child{text-align:right;font-variant-numeric:tabular-nums}.pg.dd tr.ddg th{background:var(--panel);font-weight:600}.pg.dd small{color:var(--mute)}.pg.dd tfoot th{border-top:1px solid var(--ink)}
+.under{margin-top:10px;display:flex;flex-direction:column;gap:8px}.psel{display:flex;flex-direction:column;gap:0}.psel[hidden]{display:none}.psel .sr{position:relative;height:34px}.psel .srl{position:absolute;z-index:1;left:0;top:0;height:34px;display:flex;align-items:center;justify-content:flex-end;gap:6px}.psel .srl>button[data-ln],.psel .nochip{max-width:180px;overflow:hidden;text-overflow:ellipsis}.psel .strk{position:absolute;top:2px;pointer-events:none;touch-action:none;display:block}.psel .nochip{display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;font-size:13px;color:var(--ink);white-space:nowrap}.psel .nochip i{display:inline-block;width:18px;border-top:3px solid;margin-right:6px}.psel .nochip i.sq{width:8px;height:8px;border:2px solid;margin:0 10px 0 4px}.psel .all{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:2px 8px;cursor:pointer;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -176,7 +177,6 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 .xpm{position:absolute;right:0;top:calc(100% + 4px);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column;min-width:150px}.xpm button{all:unset;cursor:pointer;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--ink);white-space:nowrap}.xpm button:hover{background:var(--panel)}.xpm .note{margin:4px 8px;font-size:12px}
 #tour{position:fixed;inset:0;z-index:200;pointer-events:none}#tour .tspot{position:fixed;border-radius:12px;box-shadow:0 0 0 2px var(--acc),0 0 0 9999px rgba(10,12,30,.55);transition:all .3s ease}
 #tour .tcard{position:fixed;pointer-events:auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:16px 18px 14px;font-size:14.5px;line-height:1.5;transition:top .3s ease,left .3s ease}
-#tourAsk{position:fixed;inset:0;z-index:210;background:rgba(10,12,30,.55);display:flex;align-items:center;justify-content:center}#tourAsk .tcard{position:static;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 20px 16px;font-size:14.5px;line-height:1.5}#tourAsk h3{margin:2px 0 8px;font-size:19px}#tourAsk p{margin:0 0 10px}#tourAsk .tan{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--mute)}#tourAsk .tb{display:flex;gap:8px;margin-top:14px}
 #tour .tcard h3{margin:2px 0 8px;font-size:18px}#tour .tcard p{margin:0 0 8px}#tour .tcard ul{margin:0 0 8px;padding-left:18px}#tour .tcard li{margin:0 0 6px}#tour .tc{font-size:12px;color:var(--mute);letter-spacing:.02em}#tour .tb{display:flex;gap:8px;align-items:center;margin-top:12px}#tour .tx{all:unset;cursor:pointer;margin-left:auto;font-size:13px;color:var(--mute)}#tour .tx:hover{color:var(--acc)}
 .fig svg circle.h{fill:transparent;cursor:ns-resize;touch-action:none}.fig svg circle.h:hover,.fig svg circle.h.on{fill:var(--acc);fill-opacity:.3}
 .leg button,.yrs button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap}
@@ -202,11 +202,11 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
   <h2>Smoothing and tail factor</h2>
   <div class="chead">
     <div class="seg2" role="group" aria-label="Chart"><button data-ch="pct" aria-pressed="true">Percent developed</button><button data-ch="lr" aria-pressed="false">Link ratios</button><button data-ch="ave" aria-pressed="false">Actual vs expected</button><button data-ch="aoc" aria-pressed="false">Analysis of change</button></div>
-    <div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div>
   </div>
-  <div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
+  <div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
   <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="s" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
   <div class="zbar" id="zbS" hidden></div>
+  <div class="under"><div class="leg" id="leg" role="group" aria-label="Lines on the chart"></div><div class="lmore" id="lmore" hidden></div><div class="yrs" id="yrs" role="group" aria-label="Years of account on the chart" hidden></div><div class="leg psel" id="selr" role="group" aria-label="Pattern used at each development period"></div></div>
   <div class="tw" style="margin-top:20px;max-height:none"><table class="tri" id="stab"></table></div>
 </div></section>
 <style>
@@ -488,7 +488,7 @@ if(!S||!S.m)S={cls:'pdf',b:'inc',v:'lr',m:{}};
 if(S.dv!==2026.3){S.m={};delete S.rv;delete S.tn;delete S.tr;if(S.ln)S.ln.yrs=null;S.dv=2026.3}if(S.f!=='q')S.f='m';setFreq(S.f);
 const cls=()=>CLASSES.find(c=>c.id===S.cls)||CLASSES[0];
 const cv3=m=>Math.round(m/P);
-const def=(c,b)=>({sel:Array(K).fill('vw5'),v5:1,man:Array(K).fill(null),fsel:Array.from({length:L},(_,j)=>j<(b==='wp'||b==='sp'?2:1)*PY?'emp':'ll'),cfg:Object.fromEntries(['ll','wb','ip','ex'].map(id=>[id,{from:cv3(id==='ll'||id==='wb'?6:18),to:cv3(120),T:b==='wp'||b==='sp'?L:cv3(240)}])),
+const def=(c,b)=>({sel:Array(K).fill('vw5'),v5:1,man:Array(K).fill(null),fsel:Array(L).fill('emp'),cfg:Object.fromEntries(['ll','wb','ip','ex'].map(id=>[id,{from:cv3(id==='ll'||id==='wb'?6:18),to:cv3(120),T:b==='wp'||b==='sp'?L:cv3(240)}])),
   log:c.log.filter(e=>e.b===b).map((e,j)=>({...e,...(P===1?(e.scope==='cell'?{k:3*e.k+4}:{c:3*e.c+2}):{}),id:'p'+j,date:'2026-11-30'}))});
 const DESC={ll:'Loglogistic growth curve fitted to % developed (Clark), G(t) = tʷ / (tʷ + θʷ). Moderately heavy tail; a sensible default for incurred and longer-tail classes.',wb:'Weibull growth curve fitted to % developed (Clark), G(t) = 1 − exp(−(t/θ)ʷ). Lighter tail than the loglogistic; suits short to medium-tail classes.',ip:'Inverse power decay fitted to link ratio − 1 (Sherman), f − 1 = α t^−β. The heaviest tail, so the tail factor is very sensitive to truncation.',ex:'Exponential decay fitted to link ratio − 1, f − 1 = α e^−βt. The lightest tail: development dies off quickly, so it can understate late development.'};
 const AB={emp:'Unsm.',ll:'LL',wb:'Wbl',ip:'IP',ex:'Exp',sm:'Smth',mf:'Man.',pv0:'Q2 26',pv1:'YE 25',pv2:'Q3 25',pv3:'Q3 24'};
@@ -591,6 +591,9 @@ function drawTri(){
   h+='</tbody>';
   {const [a,b]=h.split('\u0001');$('#triA').innerHTML=a;$('#triB').innerHTML=b;alignTri()};
 }
+const visS=(s,id)=>s.fsel.includes(id)||s.srows.includes(id)||(isMf(id)&&FV(s,id).some(x=>x>0))||id==='emp';
+const SCOL=id=>CC[id]||(id==='emp'||id==='sm'?'var(--ink)':isMf(id)?'var(--acc)':'var(--mute)');
+const selIds=()=>{const s=st();return TORD().filter(id=>(FAM[id]||PVI[id]||id==='emp'||id==='sm'||isMf(id))&&visS(s,id))};
 function drawStab(){
   const s=st(),ab=AB,inUse=new Set(s.fsel),vis=id=>inUse.has(id)||s.srows.includes(id)||(isMf(id)&&FV(s,id).some(x=>x>0));
   const nd=(id,j,tt)=>`<td class="pk nd${s.fsel[j]===id?' on':''}" data-f="${id}" data-j="${j}" title="${tt}">1.0000</td>`,ndc=(id,j,x)=>isFinite(x)?cell(id,j,x):nd(id,j,`${qh(j)}: no data at this age, so no further development (1.0000)`),ntc=id=>nd(id,K,'No tail: treated as fully developed at 144 months');
@@ -654,7 +657,7 @@ function drawDrawer(){
     <div class="acts"><button class="btn" id="trReset" type="button">Reset to standard</button></div>`;return}
   if(famEdit){const id=famEdit,F=FAM[id],ft=D.fits[id],c=st().cfg[id],nu=st().fsel.filter(x=>x===id).length,opt=(lo,hi,v)=>Array.from({length:hi-lo+1},(_,i)=>`<option value="${i+lo}"${i+lo===v?' selected':''}>${(i+lo)*P}</option>`).join('');
     p.hidden=false;p.innerHTML=`<button class="x" id="close" aria-label="Close">×</button><h3>${F.name}</h3><p class="note">${DESC[id]}</p><p class="cellhd">${esc(F.pl(ft.p))}<br>χ²/df <b>${fx(ft.chi,2)}</b>, tail <b>${ft.tail.toFixed(4)}</b></p>
-    <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,cv3(60),c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(cv3(24),K,c.to)}</select><span>months</span></div></div>
+    <div class="fld">Fit to unsmoothed factors from age<div class="radios"><select id="fFrom" aria-label="Fit from age" style="width:auto">${opt(1,K-2,c.from)}</select><span>to</span><select id="fTo" aria-label="Fit to age" style="width:auto">${opt(3,K,c.to)}</select><span>months</span></div></div>
     <p class="note">The curve runs to 240 months; the development it still has to come after that is added as a single step at 240 months.</p>
     <p class="note">Used for ${nu} of ${L} columns${st().fsel[K]===id?', including the tail':''}. Changes apply straight away.</p>`;
     return}
@@ -696,19 +699,20 @@ const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
 const ycs=()=>LN().sch==='box'?(LN().col||'grey'):LN().sch;
 const yrCol=i=>ycs()==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
 function drawLeg(){
-  $('#leg').hidden=TNC();if(TNC()){$('#yrs').hidden=true;return}
+  $('#leg').hidden=TNC();$('#selr').hidden=TNC();if(TNC()){$('#yrs').hidden=true;$('#lmore').hidden=true;return}
   $('#lmore').hidden=TNC()||!lmOpen;
-  $('#leg').innerHTML=allL().filter(l=>(!l.only||l.only===chart)&&inKey(l.id)).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('')+`<button type="button" class="more" id="lmBtn" aria-expanded="${lmOpen}">More lines ${lmOpen?'▴':'▾'}</button>`;
+  const SI=new Set(selIds());$('#leg').innerHTML=allL().filter(l=>(!l.only||l.only===chart)&&inKey(l.id)&&!SI.has(l.id)).map(l=>`<button type="button" data-ln="${l.id}" aria-pressed="${lon(l.id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${l.name}</button>`).join('')+`<button type="button" class="more" id="lmBtn" aria-expanded="${lmOpen}">More lines ${lmOpen?'▴':'▾'}</button>`;
   if(lmOpen){const ML=mLines(),LI=Object.fromEntries(LINES.concat(ML).map(l=>[l.id,l]));$('#lmore').innerHTML=LGRP.map(([g,ids])=>g==='Unsmoothed'?[g,[...ids,...ML.map(l=>l.id)]]:[g,ids]).map(([g,ids])=>`<fieldset><legend>${g}</legend>${ids.slice().sort((a,b)=>lOrd(a)-lOrd(b)).filter(id=>LI[id]&&(!LI[id].only||LI[id].only===chart)).map(id=>`<label><input type="checkbox" data-lnc="${id}" ${inKey(id)?'checked':''} ${LDEF.includes(id)?'disabled title="Always in the key"':''}>${LI[id].name}</label>`).join('')}</fieldset>`).join('')}
   const y=$('#yrs');y.hidden=!lon('yr');if(y.hidden)return;
   y.innerHTML=`<span>Years</span>${Array.from({length:NY},(_,i)=>`<button type="button" class="y" data-y="${i}" aria-pressed="${yrOn(i)}"><i style="color:${yrCol(i)}"></i>${Y0+i}</button>`).join('')}<button type="button" data-ya="1">All</button><button type="button" data-ya="0">None</button><span class="sep"></span><button type="button" class="sc" data-sc="grey" aria-pressed="${LN().sch==='grey'||!LN().sch}">Grey</button><button type="button" class="sc" data-sc="rain" aria-pressed="${LN().sch==='rain'}">Rainbow</button><button type="button" class="sc" data-sc="box" aria-pressed="${LN().sch==='box'}" title="Link ratios view: one box per development period from the selected years' factors; the percent developed view keeps the lines">Box and whisker</button>`;
 }
 $('#lmore').addEventListener('change',e=>{const id=e.target.dataset.lnc;if(!id)return;const l=LN();if(e.target.checked){l.key=[...new Set([...l.key,id])];l.on=[...new Set([...l.on,id])]}else{l.key=l.key.filter(x=>x!==id);l.on=l.on.filter(x=>x!==id)}save();drawLeg();chart==='lr'?drawA():drawB()});
-$('#leg').addEventListener('click',e=>{if(e.target.closest('#lmBtn')){lmOpen=!lmOpen;drawLeg();return}const b=e.target.closest('button[data-ln]');if(!b||b.disabled)return;const l=LN(),id=b.dataset.ln;if(id==='fin'){l.finOff=!l.finOff;save();drawLeg();chart==='lr'?drawA():drawB();return}l.on=l.on.includes(id)?l.on.filter(x=>x!==id):[...l.on,id];save();drawLeg();chart==='lr'?drawA():drawB()});
+const legClick=e=>{if(e.target.closest('#lmBtn')){lmOpen=!lmOpen;drawLeg();return}const b=e.target.closest('button[data-ln]');if(!b||b.disabled)return;const l=LN(),id=b.dataset.ln;if(id==='fin'){l.finOff=!l.finOff;save();drawLeg();chart==='lr'?drawA():drawB();return}l.on=l.on.includes(id)?l.on.filter(x=>x!==id):[...l.on,id];save();drawLeg();chart==='lr'?drawA():drawB()};$('#leg').addEventListener('click',legClick);$('#selr').addEventListener('click',e=>{if(e.target.closest('button[data-ln]'))legClick(e)});
 $('#yrs').addEventListener('click',e=>{const l=LN(),y=e.target.closest('[data-y]'),a=e.target.closest('[data-ya]'),c=e.target.closest('[data-sc]');
   if(y){const i=+y.dataset.y,cur=l.yrs||Array.from({length:NY},(_,j)=>j);l.yrs=cur.includes(i)?cur.filter(x=>x!==i):[...cur,i].sort((a,b)=>a-b);if(l.yrs.length===NY)l.yrs=null}
   else if(a)l.yrs=a.dataset.ya==='1'?null:[];else if(c){l.sch=c.dataset.sc;if(l.sch!=='box')l.col=l.sch}else return;save();drawLeg();chart==='lr'?drawA():drawB()});
 const mg=W=>({l:W<520?44:58,r:14,t:14,b:30});
+const mgS=W=>{const o=mg(W);if(!XPING)o.l=Math.max(o.l,Math.min(260,Math.round(W*.3)));return o};
 /* x-axis zoom: click the axis strip once for the left edge, again for the right; y rescales to what is visible */
 const ZS={s:null,i:null},ZP={s:null,i:null};
 function zTicks(a0,a1,per,W){const span=(a1-a0)*per,mx=W<520?5:10;let st=[1,3,6,12,24,48,96].find(x=>x>=per&&span/x<=mx)||96;const o=[];for(let mo=Math.ceil((a0*per+1e-9)/st)*st;mo<=a1*per+1e-9;mo+=st)if(mo>a0*per+1e-9)o.push(mo/per);return o}
@@ -721,9 +725,37 @@ function zOver(sv,k,m,W,H,X,a0,a1,per,full){/* clip, axis strip and pending mark
     close:`</g>${pm!=null?`<line x1="${X(pm/per)}" x2="${X(pm/per)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 3"/>`:''}<rect class="xz" x="${m.l}" y="${H-m.b}" width="${W-m.l-m.r}" height="${m.b}" fill="transparent" style="cursor:col-resize"><title>${pm!=null?'Click to set the right-hand side':'Click to set the left-hand side of a zoom'}</title></rect>`}}
 function zBar(k){const el=k==='s'?$('#zbS'):$('#zbI');if(!el)return;const z=ZS[k],p=ZP[k];el.hidden=!z&&p==null;
   el.innerHTML=(z?`<button class="btn" type="button" data-zr="${k}">Reset axis</button>`:'')+(p!=null?`<span class="note" style="margin:0">Left-hand side at month ${p}. Click again to set the right-hand side, or drag across the chart to zoom.</span>`:z?`<span class="note" style="margin:0">Showing month ${z[0]} to month ${z[1]}.</span>`:'')}
+/* under the chart: one slider per selectable pattern, showing (and setting) the periods that use it; drag along it to select a run */
+var SX=null,selSig='',seld=null,XPING=false;
+const selOk=(s,id,x)=>FAM[id]||PVI[id]||id==='emp'||id==='sm'?x<=K:(x<=K&&FV(s,id)[x]>0);
+function drawSel(){const box=$('#selr');if(XPING)return;if(TNC()||!SX||!D){box.innerHTML='';selSig='';return}const s=st(),ids=selIds(),LI=Object.fromEntries(LINES.map(l=>[l.id,l]));
+  const sv=chart==='lr'?cA:cB,br=box.getBoundingClientRect(),sr=sv.getBoundingClientRect(),off=Math.round(sr.left-br.left),{xa,xb,xm,W,m}=SX,lr=chart==='lr',X=a=>m.l+(Math.min(Math.max(a,xa),xb)-xa)/(xb-xa)*(W-m.l-m.r);
+  const sig=[chart,off,W,m.l,xa,xb,xm,s.fsel.join(),ids.join(),ids.map(id=>lon(id)).join(),ids.filter(isMf).map(id=>MN(s,id)+FV(s,id).join()).join()].join('|');if(sig===selSig)return;selSig=sig;
+  /* each period's span on the chart: between its two ages on % developed, centred on its point on link ratios; the tail runs from the last age to the end */
+  const seg=k=>k<K?(lr?[k+.5,k+1.5]:[k+1,k+2]):[lr?K+.5:L,Math.max(L,xm)],vis=k=>{const[a,b]=seg(k);return b>xa&&a<xb};
+  const yrs=[];for(let mo=12;mo<=L*P;mo+=12){const a=mo/P;if(a>xa&&a<xb)yrs.push(X(a))}
+  const row=id=>{const l=LI[id],col=SCOL(id),nm=isMf(id)?MN(s,id):id==='emp'?'Unsmoothed selection':l?l.name:id;
+    const chip=l?`<button type="button" data-ln="${id}" aria-pressed="${lon(id)}">${chart==='lr'&&l.lr?l.lr:l.sw}${esc(nm)}</button>`:`<span class="nochip"><i class="sq" style="color:${col}" title="Manual factors show as squares on the Final line"></i>${esc(nm)}</span>`;
+    let g=`<line x1="${X(xa)}" x2="${X(xb)}" y1="15" y2="15" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`+yrs.map(x=>`<line x1="${x}" x2="${x}" y1="10" y2="20" stroke="var(--bg)" stroke-width="1"/>`).join('');
+    let k=0;while(k<=K){if(s.fsel[k]!==id||!vis(k)){k++;continue}let e=k;while(e+1<=K&&s.fsel[e+1]===id&&vis(e+1))e++;const x0=X(seg(k)[0]),x1=X(seg(e)[1]);
+      g+=`<rect x="${x0}" y="11" width="${Math.max(2,x1-x0)}" height="8" rx="4" fill="${col}"/><circle cx="${x0}" cy="15" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2"/><circle cx="${x1}" cy="15" r="5" fill="var(--bg)" stroke="${col}" stroke-width="2"/>`;k=e+1}
+    for(let j=0;j<=K;j++)if(vis(j)){const[a,b]=seg(j);g+=`<rect class="sp" style="pointer-events:all;cursor:ew-resize" data-j="${j}" x="${X(a)}" y="0" width="${Math.max(1,X(b)-X(a))}" height="30" fill="transparent"><title>${j<K?qh(j):'Tail'}${s.fsel[j]===id?': in use':selOk(s,id,j)?'':': no factor here'}</title></rect>`}
+    return `<div class="sr" data-sid="${id}"><div class="srl" style="width:${Math.max(120,off+m.l-12)}px">${chip}<button type="button" class="all" data-sall="${id}" aria-label="Use ${esc(nm)} for every period">all</button></div><svg class="strk" style="left:${off}px" width="${W}" height="30" viewBox="0 0 ${W} 30">${g}</svg></div>`};
+  box.innerHTML=ids.map(row).join('')}
+const selJ=(svg,cx)=>{const r=svg.getBoundingClientRect(),x=cx-r.left,rs=[...svg.querySelectorAll('rect.sp')];let best=null,bd=1e9;for(const q of rs){const a=+q.getAttribute('x'),w=+q.getAttribute('width'),d=x<a?a-x:x>a+w?x-a-w:0;if(d<bd){bd=d;best=+q.dataset.j}}return best};
+$('#selr').addEventListener('pointerdown',e=>{const sv=e.target.closest('svg.strk');if(!sv||e.button>0)return;const id=sv.closest('[data-sid]').dataset.sid,j=selJ(sv,e.clientX);if(j==null)return;e.preventDefault();seld={id,sv,a:j,b:j};selPrev()});
+document.addEventListener('pointermove',e=>{if(!seld)return;const j=selJ(seld.sv,e.clientX);if(j!=null&&j!==seld.b){seld.b=j;selPrev()}});
+function selPrev(){const d=seld,sv=d.sv,X=$('#selr')._X;sv.querySelectorAll('.prev').forEach(n=>n.remove());const[a,b]=[Math.min(d.a,d.b),Math.max(d.a,d.b)];const ra=sv.querySelector(`rect.sp[data-j="${a}"]`),rb=sv.querySelector(`rect.sp[data-j="${b}"]`);if(!ra||!rb)return;
+  const x0=+ra.getAttribute('x'),x1=+rb.getAttribute('x')+ +rb.getAttribute('width'),n=document.createElementNS('http://www.w3.org/2000/svg','rect');n.setAttribute('class','prev');n.setAttribute('x',x0);n.setAttribute('y',7);n.setAttribute('width',Math.max(2,x1-x0));n.setAttribute('height',12);n.setAttribute('rx',6);n.setAttribute('fill','none');n.setAttribute('stroke','var(--acc)');n.setAttribute('stroke-width','2');n.setAttribute('stroke-dasharray','4 3');sv.appendChild(n);
+  const lab=$('#zbS');}
+const selEnd=e=>{if(!seld)return;const d=seld;seld=null;if(e.type==='pointercancel'){selSig='';drawSel();return}const s=st(),[a,b]=[Math.min(d.a,d.b),Math.max(d.a,d.b)];let ch=false;
+  for(let x=a;x<=b;x++)if(selOk(s,d.id,x)&&s.fsel[x]!==d.id)ch=true;if(!ch){selSig='';drawSel();return}push();for(let x=a;x<=b;x++)if(selOk(s,d.id,x))s.fsel[x]=d.id;save();render()};
+document.addEventListener('pointerup',selEnd);document.addEventListener('pointercancel',selEnd);
+$('#selr').addEventListener('click',e=>{const b=e.target.closest('[data-sall]');if(!b)return;push();const s=st(),id=b.dataset.sall;for(let j=0;j<L;j++)if(!isMf(id)||FV(s,id)[j]>0)s.fsel[j]=id;save();render()});
+new ResizeObserver(()=>{selSig='';drawSel()}).observe($('#selr'));
 function drawA(){
   const W=cA.clientWidth,H=cA.clientHeight;if(!W||!D)return;
-  const s=st(),m=mg(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
+  const s=st(),m=mgS(W),xm=Math.min(D.tf.T,240/P),t=tri(),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
   let lx=null,rec=null;const X=a=>{lx=a;return m.l+(a-xa)/(xb-xa)*(W-m.l-m.r)};
   let hi=-1;D.emp.forEach(v=>{if(v>1)hi=Math.max(hi,Math.ceil(Math.log10(v-1)))});hi=Math.min(hi,1);let lo=P===1?-5:-4;
   const Yg=v=>{const e=v>1?Math.max(lo,Math.min(hi,Math.log10(v-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)};
@@ -755,11 +787,11 @@ function drawA(){
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let k=0;k<K;k++){const x=X(k+1),y=Y(D.fin[k]);if(isMf(D.src[k]))g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${k}" cx="${x}" cy="${y}" r="${hs}"><title>${qh(k)} ${D.fin[k].toFixed(4)}: drag to set by hand</title></circle>`}
   }
   cA._iy=y=>1+10**(hi-(y-m.t)/(H-m.t-m.b)*(hi-lo));
-  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cA,'s');zBar('s');
+  cA.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cA,'s');zBar('s');SX={xa,xb,xm,W,m};drawSel();
 }
 function drawB(){
   const W=cB.clientWidth,H=cB.clientHeight;if(!W||!D)return;
-  const s=st(),m=mg(W),T=D.tf.T,xm=Math.min(T,240/P),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
+  const s=st(),m=mgS(W),T=D.tf.T,xm=Math.min(T,240/P),z=ZS.s,xa=z?Math.max(1,z[0]/P):1,xb=z?Math.min(xm,z[1]/P):xm;
   let lx=null,rec=null,yl0=0,yh0=1;const X=a=>{lx=a;return m.l+(a-xa)/(xb-xa)*(W-m.l-m.r)};
   const Yg=p=>m.t+(yh0-p)/(yh0-yl0)*(H-m.t-m.b),Y=p=>{if(rec&&lx!=null&&lx>=xa-1e-9&&lx<=xb+1e-9&&isFinite(p))rec.push(p);lx=null;return Yg(p)};
   let g='',yl='',zo;
@@ -787,7 +819,7 @@ function drawB(){
   const hs=Math.max(3,Math.min(W<520?10:7,(W-m.l-m.r)/(xm-1)/2));if(lon('fin'))for(let a=1;a<=K;a++){const x=X(a),y=Y(1/D.cdf[a]),mf=isMf(D.src[a-1])||(a>1&&isMf(D.src[a-2]));if(mf)g+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;g+=`<circle class="h" data-k="${a-1}" cx="${x}" cy="${y}" r="${hs}"><title>${ml(a)} ${pc(1/D.cdf[a])}: drag to set by hand</title></circle>`}
   }
   cB._iy=y=>yh0-(y-m.t)/(H-m.t-m.b)*(yh0-yl0);cB._fy=Yg;
-  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');
+  cB.innerHTML=zo.open+g+'</g>'+yl+zo.close;hlFix(cB,'s');zBar('s');SX={xa,xb,xm,W,m};drawSel();
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
@@ -902,7 +934,7 @@ function drawIC(){const sv=$('#cI');if(!sv||!ichart)return;const {y,P3,F3,PF,FF}
   const T=D.tf.T,x0m=P,xE=Math.min(T,240/P)*P,z=ZS.i,xa=z?Math.max(x0m,z[0]):x0m,xb=z?Math.min(xE,z[1]):xE;
   let lx=null,rec=null;const X=mo=>{lx=mo;return m.l+(mo-xa)/(xb-xa)*(W-m.l-m.r)};
   const on=[...Object.keys(IM),'fin'].filter(k=>!v.off.includes(k)),S2={...P3,fin:PF},G2={...F3,fin:FF};
-  const tail=[];for(let a=L;a<=Math.min(T,240/P);a++){let c=1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tail.push([a*P,1/c])}
+  /* tail beyond the last age, as on the smoothing chart: the curve's development to 240 months plus the step for what remains after it */const tail=[],xT=Math.min(T,240/P);for(let a=L;a<=xT;a++){let c=D.tf.J||1;for(let b=a;b<T;b++)c*=D.tf.fh(b);tail.push([a*P,1/c])}if((D.tf.J||1)>1.0000001&&xT>=T)tail.push([xT*P,1]);
   let lo,hi,yl0=0,yh0=1;
   if(lr){hi=-1;for(const k of on)G2[k].forEach(q=>{if(q>1)hi=Math.max(hi,Math.ceil(Math.log10(q-1)))});hi=Math.min(hi,1);lo=-5}
   const Yg=q=>lr?(()=>{const e=q>1?Math.max(lo,Math.min(hi,Math.log10(q-1))):lo;return m.t+(hi-e)/(hi-lo)*(H-m.t-m.b)})():m.t+(yh0-Math.min(Math.max(q,yl0-.05),yh0+.05))/(yh0-yl0)*(H-m.t-m.b);
@@ -989,7 +1021,7 @@ $('#bSp').addEventListener('click',()=>{S.b='sp';mk.clear();save();render()});
 document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{S.v=b.dataset.v;save();render()}));
 $('#fM').addEventListener('click',()=>{S.f='m';setFreq('m');mk.clear();famEdit=null;save();render()});
 $('#fQ').addEventListener('click',()=>{S.f='q';setFreq('q');mk.clear();famEdit=null;save();render()});
-$('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();save();render()});
+$('#reset').addEventListener('click',()=>{push();S.m[skey()]=def(cls(),S.b);mk.clear();/* the chart goes back to its default lines: Final and the unsmoothed selection */S.ln=null;LN();lmOpen=false;HL.s=null;save();render()});
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z')return;const t=e.target;if(t&&(t.isContentEditable||((t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&!t.readOnly&&!['checkbox','radio','button'].includes(t.type))))return;const u=$('#undo');if(u.disabled)return;e.preventDefault();u.click()});
 $('#undo').addEventListener('click',()=>{if(!hist.length)return;S.m=JSON.parse(hist.pop());$('#undo').disabled=!hist.length;mk.clear();save();render()});
 document.querySelectorAll('[data-ch]').forEach(b=>b.addEventListener('click',()=>{chart=b.dataset.ch;render()}));
@@ -1149,9 +1181,9 @@ function hlFix(sv,k){const NS='http://www.w3.org/2000/svg',hd=sv.querySelector('
     if(el.tagName==='circle')el.setAttribute('r',+el.getAttribute('r')*1.6);else if(el.tagName!=='text'&&el.tagName!=='g')el.setAttribute('stroke-width',Math.max(3.5,(+el.getAttribute('stroke-width')||1)*2));
     if(el.parentNode===host)host.insertBefore(el,host.querySelector('.hit')||hd)}
   hlLeg(k)}
-function hlLeg(k){const id=HV[k]||HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
+function hlLeg(k){const id=HV[k]||HL[k];if(k==='s'){document.querySelectorAll('#leg [data-ln],#selr [data-ln],#lmore [data-lnc],#yrs [data-y]').forEach(b=>{const key=b.dataset.ln||b.dataset.lnc||('y'+b.dataset.y);const on=!!id&&(key===id||(id==='exd'&&key==='exd'));const tgt=b.dataset.lnc?b.closest('label')||b:b;tgt.classList.toggle('hlc',on)});for(const c of ['#leg','#selr','#lmore','#yrs']){const el=document.querySelector(c);if(el)el.classList.toggle('hlk',!!id)}}
   else{const bs=document.querySelectorAll('#ibody [data-il]');bs.forEach(b=>b.classList.toggle('hlc',!!id&&b.dataset.il===id));if(bs[0])bs[0].parentNode.classList.toggle('hlk',!!id)}}
-const hvKey=e=>{const b=e.target.closest&&e.target.closest('#leg button[data-ln],#yrs button.y[data-y],#ibody button[data-il]');if(!b||b.getAttribute('aria-pressed')!=='true')return null;return{k:b.dataset.il?'i':'s',id:b.dataset.ln||b.dataset.il||('y'+b.dataset.y)}};
+const hvKey=e=>{const b=e.target.closest&&e.target.closest('#leg button[data-ln],#selr button[data-ln],#yrs button.y[data-y],#ibody button[data-il]');if(!b||b.getAttribute('aria-pressed')!=='true')return null;return{k:b.dataset.il?'i':'s',id:b.dataset.ln||b.dataset.il||('y'+b.dataset.y)}};
 document.addEventListener('mouseover',e=>{const h=hvKey(e);if(!h)return;if(HV[h.k]===h.id)return;HV[h.k]=h.id;hlAll(h.k)});
 document.addEventListener('mouseout',e=>{const h=hvKey(e);if(!h)return;const to=e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('button');if(to&&to===e.target.closest('button'))return;HV[h.k]=null;hlAll(h.k)});
 function hlAll(k){if(k==='s'){drawA();drawB()}else drawIC()}
@@ -1161,9 +1193,9 @@ const XW=800,XS=2;
 function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
   let sv,redraw,title,chips=[];const nm=cls().name+', '+bn().toLowerCase();
   if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
-    else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
+    else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true],#selr button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
   else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern interpolation, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
-  const ow=sv.style.width;sv.style.width=XW+'px';redraw();
+  const ow=sv.style.width;sv.style.width=XW+'px';XPING=true;try{redraw()}finally{XPING=false}
   const H=Math.round(sv.getBoundingClientRect().height),cl=sv.cloneNode(true),src=[sv,...sv.querySelectorAll('*')],dst=[cl,...cl.querySelectorAll('*')];
   const P=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','fill-opacity','stroke-opacity','font-size','font-family','font-weight','text-anchor','paint-order','visibility','display'];
   src.forEach((el,i)=>{const cs=getComputedStyle(el);dst[i].setAttribute('style',P.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'))});
@@ -1230,7 +1262,7 @@ dr.addEventListener('input',e=>{if(e.target.id!=='smw')return;const s=st(),v=+e.
 let smDirty=false;
 dr.addEventListener('change',e=>{if(e.target.id==='smw')smDirty=false});
 dr.addEventListener('click',e=>{if(e.target.id==='close'){mk.clear();famEdit=null;methEdit=false;drawTri();drawStab();drawDrawer()}});
-dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<4){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+4);else c.from=Math.max(1,c.to-4)}}save();render()});
+dr.addEventListener('change',e=>{if(!famEdit||!['fFrom','fTo'].includes(e.target.id))return;push();const c=st().cfg[famEdit],v=+e.target.value;{if(e.target.id==='fFrom')c.from=v;else c.to=v;if(c.to-c.from<2){if(e.target.id==='fFrom')c.to=Math.min(K,c.from+2);else c.from=Math.max(1,c.to-2)}}save();render()});
 dr.addEventListener('click',e=>{if(e.target.id!=='rall')return;const ids=new Set(marked().filter(([i,k])=>D.ex(i,k)).map(([i,k])=>entryFor(i,k).id));push();const s=st();s.log=s.log.filter(x=>!ids.has(x.id));save();render()});
 const del=e=>{const b=e.target.closest('button[data-del]');if(!b)return;push();const s=st();const g=b.dataset.del;s.log=s.log.filter(x=>x.id!==g&&x.grp!==g);save();render()};
 dr.addEventListener('click',del);$('#log').addEventListener('click',del);
@@ -1277,16 +1309,16 @@ const TOUR=(()=>{
     {t:'Local smoother',pos:'bl',el:()=>[q('#drawer'),q('#smooth .figbox')],on:()=>{if(q('#stab [data-sradd="sm"]'))q('#stab [data-sradd="sm"]').click();famEdit='sm';keyOnly(['sm']);LN().finOff=true;ch('pct');drawDrawer();const me=TOUR._i=(TOUR._i||0)+1,sl=q('#smw');if(!sl)return;const v0=+sl.value,seq=[v0,9,15,21,29,37,29,21,15,9,5,3,5];(async()=>{for(let n=0;;n++){await wait(800);const e=q('#smw');if(TOUR._i!==me||!e)return;e.value=seq[n%seq.length];e.dispatchEvent(new Event('input',{bubbles:true}))}})()},off:()=>{TOUR._i=(TOUR._i||0)+1;LN().finOff=false;famEdit=null;drawStab();drawDrawer()},b:`<p>The "Local smoother" smooths the curve locally, by averaging each factor with its neighbours.</p><p>The slider sets how wide the averaging window is. Here you can see as it moves back and forth, and the smoothed line on the chart follows the unsmoothed curve more or less closely.</p>`},
     {t:'Prior patterns',el:()=>q('#stab .srm')||q('#stab'),on:()=>{q('#smooth').scrollIntoView({block:'start'});srMenu='pv';drawStab()},off:()=>{srMenu=null;drawStab()},b:`<p><b>"Prior patterns"</b> adds the final patterns selected at earlier exercises, such as the previous quarter, as rows in the table. They can be compared on the chart or used directly in the "Final pattern".</p>`},
     {t:'Manual factors in smoothing',el:()=>q('#stab [data-paste="s"]')?.closest('tr')||q('#stab'),on:()=>{q('#smooth').scrollIntoView({block:'start'});const a=q('#stab [data-sradd="mf"]');if(a)a.click()},b:`<p>The smoothing table has a similar "Manual" row to the triangle section.</p>`},
-    {t:'The chart',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{lmOpen=false;keyOnly([])},b:`<p>By default the chart shows the "Final" pattern against the "Unsmoothed selection".</p><p>You can hide lines by clicking them in the key.</p>`},
+    {t:'The chart',el:()=>[q('#smooth .figbox'),q('#smooth .under')],on:()=>{lmOpen=false;keyOnly([])},b:`<p>By default the chart shows the "Final" pattern against the "Unsmoothed selection".</p><p>You can hide lines by clicking them in the key.</p>`},
     {t:'More lines',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;keyOnly(['noex',...mLines().slice(0,4).map(l=>l.id)])},b:`<p><b>"More lines"</b> sets which lines are in the key, by group.</p><p><b>"Unsmoothed"</b> lets you show the raw data driven patterns.</p>`},
     {t:'More lines: curves',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;keyOnly(['ex','wb','ll','ip','sm'])},b:`<p><b>"Curves"</b> adds the parametric curves or the "Local smoother".</p>`},
     {t:'More lines: previous patterns and other',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;keyOnly(['pv0','pv1','cp'])},b:`<p><b>"Previous patterns"</b> adds the final patterns from earlier exercises.</p><p><b>"Other"</b> adds the other basis's final pattern, here paid against incurred, as a check that paid stays behind incurred.</p>`},
     {t:'More lines: data',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;LN().yrs=null;keyOnly(['yr'])},b:`<p>"Data" adds the actual development of each year of account.</p>`},
     {t:'More lines: excluded factors',el:()=>[q('#lmore'),q('#smooth .figbox')],on:()=>{lmOpen=true;LN().yrs=null;keyOnly(['yr','exd']);const me=TOUR._i=(TOUR._i||0)+1;(async()=>{for(;;){await wait(1000);if(TOUR._i!==me)return;const l=LN();l.on=l.on.includes('exd')?l.on.filter(x=>x!=='exd'):[...l.on,'exd'];ch('pct')}})()},off:()=>{TOUR._i=(TOUR._i||0)+1;lmOpen=false},b:`<p>You can also highlight "Excluded factors".</p>`},
-    {t:'Highlighting lines',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{keyOnly(['ex','wb','ll','ip']);hold('wb')},off:()=>{TOUR._i=(TOUR._i||0)+1;HL.s=null;hlAll('s')},b:`<p>Hovering over a key entry highlights its line and fades the rest. Clicking a line on the chart highlights the line and makes its key entry bold.</p><p>Here the "Weibull" curve is highlighted.</p>`},
-    {t:'Comparing curves by eye',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{keyOnly(['ex','wb','ll','ip']);hold('ll')},off:()=>{TOUR._i=(TOUR._i||0)+1;HL.s=null;hlAll('s')},b:`<p>When a smoothing curve is highlighted, the other smoothing curves fade almost completely, but the unsmoothed lines only slightly fade. This makes it easy to judge by eye which smoothing curve fits best.</p><p>Try hovering your mouse over items in the key at the top of the graph.</p>`},
+    {t:'Highlighting lines',el:()=>[q('#smooth .figbox'),q('#smooth .under')],on:()=>{keyOnly(['ex','wb','ll','ip']);hold('wb')},off:()=>{TOUR._i=(TOUR._i||0)+1;HL.s=null;hlAll('s')},b:`<p>Hovering over a key entry highlights its line and fades the rest. Clicking a line on the chart highlights the line and makes its key entry bold.</p><p>Here the "Weibull" curve is highlighted.</p>`},
+    {t:'Comparing curves by eye',el:()=>[q('#smooth .figbox'),q('#smooth .under')],on:()=>{keyOnly(['ex','wb','ll','ip']);hold('ll')},off:()=>{TOUR._i=(TOUR._i||0)+1;HL.s=null;hlAll('s')},b:`<p>When a smoothing curve is highlighted, the other smoothing curves fade almost completely, but the unsmoothed lines only slightly fade. This makes it easy to judge by eye which smoothing curve fits best.</p><p>Try hovering your mouse over items in the key at the top of the graph.</p>`},
     {t:'Zoom and export',el:()=>[q('#smooth .figbox'),q('#zbS')],on:()=>{keyOnly([]);ZS.s=[3,60];zRedraw('s');setTimeout(()=>{const b=q('[data-xp="s"]');if(b&&!q('.xpm'))b.click()},450)},off:()=>{const m=q('.xpm');if(m)m.remove();ZS.s=null;ZP.s=null;zRedraw('s')},b:`<p>Dragging across the chart zooms in, and the y-axis rescales.</p><p>Each chart has an <b>"Export"</b> button. It saves the chart as shown, including zoom, highlighting, key and title. It is automatically resized to be perfect to paste into a word document or slide.</p><p>Press the <b>"Reset axis"</b> button to go back to unzoomed view.</p>`},
-    {t:'Link ratios: actual factors',el:()=>[q('#smooth .chead'),q('#smooth .figbox')],on:()=>{const l=LN();lnOn('yr');l.sch='rain';ch('lr')},b:`<p>On the link ratio chart, <b>"Actual by year of account"</b> shows every year's factors as dots, in "Grey" or, as here, "Rainbow" from oldest to newest.</p><p>This shows how the selection compares with the individual factors, and whether recent years differ from older ones.</p>`},
+    {t:'Link ratios: actual factors',el:()=>[q('#smooth .figbox'),q('#smooth .under')],on:()=>{const l=LN();lnOn('yr');l.sch='rain';ch('lr')},b:`<p>On the link ratio chart, <b>"Actual by year of account"</b> shows every year's factors as dots, in "Grey" or, as here, "Rainbow" from oldest to newest.</p><p>This shows how the selection compares with the individual factors, and whether recent years differ from older ones.</p>`},
     {t:'Link ratios: box and whisker',el:()=>q('#smooth .figbox'),on:()=>{const l=LN();TOUR._sch=l.sch;lnOn('yr');l.sch='box';ch('lr')},off:()=>{const l=LN();l.sch=TOUR._sch||'grey';l.on=l.on.filter(x=>x!=='yr');l.key=l.key.filter(x=>x!=='yr')},b:`<p>The same factors can be shown as "Box and whisker" instead.</p>`},
     {t:'Adjusting on the chart',el:()=>q('#smooth .figbox'),on:()=>{ch('pct');const j=Math.round(24/P)-1,f0=D.fin[j],me=TOUR._i=(TOUR._i||0)+1;if(!(f0>0))return;(async()=>{for(const m of [1.01,1.02,1.03,1.04]){await wait(700);if(TOUR._i!==me)return;setMan([[j,f0*m]])}})()},off:()=>{TOUR._i=(TOUR._i||0)+1},b:`<p>The "Final" line can be dragged on either chart to manually adjust factors. Here the point at 24 months is moved up.</p><p>A dragged point becomes a manual factor in the smoothing table, and can be undone with Ctrl+Z.</p>`},
     {t:'Actual vs expected',el:()=>q('#figC'),on:()=>{ch('ave')},b:`<p>Emergence over the last eight calendar quarters, back-tested against the new pattern, by year of account. This shows whether the pattern would have given reasonable expected claims amounts.</p>`},
@@ -1308,7 +1340,9 @@ const TOUR=(()=>{
     if(st.pos==='bl'){left=16;top=Math.max(12,vh-ch2-16)}
     card.style.left=left+'px';card.style.top=top+'px'}
   async function go(n){if(n<0||n>=S1.length)return;TOUR._dir=n-i;if(i>=0&&S1[i].off)S1[i].off();i=n;const st=S1[i];if(st.on)st.on();await wait(120);
-    const e=st.el&&st.el(),f=Array.isArray(e)?e[0]:e;if(f){const r=f.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-40)f.scrollIntoView({block:r.height>innerHeight*.6?'start':'center'})}
+    const e=st.el&&st.el(),es=(Array.isArray(e)?e:[e]).filter(Boolean),f=es[0];if(f){const rs=es.map(x=>x.getBoundingClientRect()).filter(r=>r.width||r.height),top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom)),h=bot-top;
+      /* bring the whole highlighted area into view, leaving room for the card beneath it where possible */
+      if(top<12||bot>innerHeight-12){if(h+290<=innerHeight)scrollBy(0,top-16);else if(h<=innerHeight-24)scrollBy(0,top-(innerHeight-h)/2);else{const r=f.getBoundingClientRect();f.scrollIntoView({block:r.height>innerHeight*.6?'start':'center'})}}}
     card.innerHTML=`<div class="tc">${i+1} of ${S1.length}</div><h3>${st.t}</h3>${typeof st.b==='function'?st.b():st.b}<div class="tb"><button class="btn" type="button" data-tn="-1" ${i?'':'disabled'}>Back</button><button class="btn pri" type="button" data-tn="${i<S1.length-1?1:'x'}">${i<S1.length-1?'Next':'Finish'}</button><button class="tx" type="button" data-tn="x">Exit tour</button></div>`;
     await wait(250);place();setTimeout(place,350);card.querySelector('.pri').focus()}
   function start(){if(box)return;snap={S:JSON.stringify(S),chart,h:hist.length,ud:$('#undo').disabled};TOUR._f=S.f;S.cls='pdf';S.b='inc';S.v='lr';if(S.f==='q'){S.f='m';setFreq('m')}S.m[skey()]=def(cls(),S.b);mk.clear();famEdit=null;render();build();i=-1;go(0)}
@@ -1318,12 +1352,6 @@ const TOUR=(()=>{
   document.addEventListener('keydown',e=>{if(!box)return;if(e.key==='Escape'){e.stopImmediatePropagation();end()}else if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1)},true);
   return{start,end,steps:S1}})();
 $('#tourBtn').addEventListener('click',()=>TOUR.start());
-/* on opening, offer the showcase tour (unless the visitor asked not to be asked again) */
-(()=>{const NK='uwy-pattern-selection-tour-offer';let off=false;try{off=localStorage.getItem(NK)==='off'}catch(e){}if(off)return;
-  const w=document.createElement('div');w.id='tourAsk';w.innerHTML=`<div class="tcard" role="dialog" aria-modal="true" aria-labelledby="taH"><h3 id="taH">Would you like the showcase tour?</h3><p>A guided walk through the pattern selection tool, about ten minutes. You can leave it at any time, and your selections are put back when it ends.</p><label class="tan"><input type="checkbox" id="taNo"> Don't ask again</label><div class="tb"><button class="btn pri" type="button" id="taGo">Start the tour</button><button class="btn" type="button" id="taSkip">No thanks</button></div></div>`;
-  document.body.appendChild(w);const close=()=>{try{if(w.querySelector('#taNo').checked)localStorage.setItem(NK,'off')}catch(e){}w.remove()};
-  w.querySelector('#taGo').onclick=()=>{close();TOUR.start()};w.querySelector('#taSkip').onclick=close;
-  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});w.querySelector('#taGo').focus()})();
 render();
 }
 </script>
