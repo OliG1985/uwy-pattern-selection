@@ -428,7 +428,8 @@ const PVI=Object.fromEntries(PV.map(v=>[v.id,v]));
 const PC={};let inPV=false;
 function priors(){const key=S.cls+'|'+S.b;if(!PC[key]){const f0=S.f;setFreq('m');const t=TRI[S.cls].m[S.b],prem=S.b==='wp'||S.b==='sp',r=rng([...key].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%2147483646,7)+1),o={};
   inPV=true;for(const v of PV){const tt=t.map((row,i)=>row.slice(0,Math.max(0,Math.min(row.length,v.cm-i*12+1)))).filter(row=>row.length>0);
-    const st0=def(cls(),S.b),Dv=compute(tt.concat(Array.from({length:NY-tt.length},()=>[])),st0,true),F=Dv.fits.ll,cut=prem?24:12,T=240,d=v.dr*Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
+    /* claims: loglogistic fitted from 12 to 96 months, so the volatile first year and the thin oldest ages can't distort it (fitting from 6 months gave Property D&F incurred a curve that was fully developed by 24 months) */
+    const st0=def(cls(),S.b);if(!prem){st0.cfg.ll.from=cv3(12);st0.cfg.ll.to=cv3(96)}const Dv=compute(tt.concat(Array.from({length:NY-tt.length},()=>[])),st0,true),F=Dv.fits.ll,cut=prem?24:12,T=240,d=v.dr*Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r());
     const pf=Array.from({length:K},(_,k)=>{const x=k<cut&&isFinite(Dv.emp[k])?Dv.emp[k]:F.fh(k+1);return 1+(x-1)*Math.exp(d*(1+k/K))});
     o[v.id]={m:pf,tail:1+(F.tail-1)*Math.exp(d),T}}
   inPV=false;
