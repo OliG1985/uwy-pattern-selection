@@ -520,9 +520,11 @@ const pvRaw=(b,id)=>{const b0=S.b;S.b=b;try{priors()}finally{S.b=b0}return PC[S.
 const cdfM=(x,a)=>{let c=x.tail;for(let j=x.m.length-1;j>=a-1;j--)c*=x.m[j];return c};
 const upDef=()=>{const x=pvRaw('sp','pv0'),t=TRI[S.cls].m.sp,cm=PVI.pv0.cm;return t.map((r,i)=>{const a=cm+1-12*i;return a>=1?Math.round(r[a-1]*cdfM(x,a)*10)/10:NaN})};
 const upr=()=>{const d=upDef(),o=trc().up||[];return d.map((v,i)=>o[i]>0?o[i]:v)};
-/* monthly data for the latest diagonal: with an annual pattern the years sit between pattern ages (9, 21, 33 months...), so % developed is read off a straight line between them; exact at monthly and quarterly ages */
+/* monthly data for the latest diagonal: with an annual pattern the years sit between pattern ages (9, 21, 33 months...), so % developed between them comes from the interpolation chosen under Monthly pattern interpolation; exact at pattern ages */
 const TM=()=>TRI[S.cls].m[S.b];
-const cdfAtM=(c,m)=>{const a=m/P,lo=Math.floor(a+1e-9);if(Math.abs(a-lo)<1e-9)return lo>=1?c[lo]:Infinity;const p0=lo>=1?1/c[lo]:0,p1=1/c[Math.min(lo+1,L)];return 1/(p0+(p1-p0)*(a-lo))};
+/* % developed by month for a pattern given at period ages (y[a] at P·a months), with the interpolation chosen for this class and basis; cached per pattern */
+const IPC=new WeakMap();const pmOf=(key,yf)=>{const mt=imeth(S.b),sig=JSON.stringify(mt)+P;let e=IPC.get(key);if(!e||e.sig!==sig){e={sig,pm:interpM(yf(),mt)};IPC.set(key,e)}return e.pm};
+const cdfAtM=(c,m)=>{if(P===1||m%P===0)return m>=P?c[m/P]:Infinity;return 1/pmOf(c,()=>{const y=[0];for(let a=1;a<=L;a++)y.push(1/c[a]);return y})[m]};
 /* ultimate per year of account: claims w x CL + (1 - w) x BF, w the class's transition weight at the age the year had at the previous quarter's exercise (its weights are carried forward); premium CL only */
 const ults=Dx=>{const t=TM(),pr=isPrem(),tc=trc(),up=pr?null:upr();
   return Dx.n.map((ni,i)=>{const am=t[i].length,l=t[i][am-1],cdf=cdfAtM(Dx.cdf,am),cl=l*cdf;if(pr)return{l,cdf,cl,u:cl,w:1};const ep=tc.lr[i]/100*up[i],bf=l+(1-1/cdf)*ep,w=clw(am-(CMN-PV[0].cm),tc);return{l,cdf,cl,bf,ep,w,u:w*cl+(1-w)*bf}})};
@@ -842,8 +844,8 @@ const cqLab=q=>`${Y0+Math.floor(q/4)} Q${q%4+1}`;
 const cdfP=(pt,a)=>{let c=pt.tail;for(let j=K-1;j>=Math.max(a-1,0);j--)c*=pt.f[j];return c};
 const BU=()=>P===12?12:3; /* analysis of change bands: development quarters, or years for an annual pattern */
 const bandOf=a=>Math.floor((a*P-1)/BU()); /* band of the factor ending at age a periods */
-/* cdf at an age in months: exact at pattern ages, straight line in % developed between them */
-const cdfPm=(pt,m)=>{const a=m/P,lo=Math.floor(a+1e-9);if(Math.abs(a-lo)<1e-9)return cdfP(pt,lo);const p0=lo>=1?1/cdfP(pt,lo):0,p1=1/cdfP(pt,lo+1);return 1/(p0+(p1-p0)*(a-lo))};
+/* cdf at an age in months: exact at pattern ages, the chosen monthly interpolation between them */
+const cdfPm=(pt,m)=>{if(P===1||m%P===0)return cdfP(pt,m/P);return 1/pmOf(pt,()=>{const y=[0];for(let a=1;a<=L;a++)y.push(1/cdfP(pt,a));return y})[m]};
 function tornado(Dx=D,pid=tpv()){
   const t=TM(),pr=isPrem(),tc=trc(),up=pr?null:upr(),v=PVI[pid],prev=Dx.pvs[v.id],cur={f:Dx.fin.slice(0,K),tail:Dx.tail};
   const uF=(i,l,c,am,U=up)=>{if(pr)return l*c;const w=clw(am,tc),ep=tc.lr[i]/100*U[i];return w*l*c+(1-w)*(l+(1-1/c)*ep)};
@@ -858,7 +860,7 @@ function tornado(Dx=D,pid=tpv()){
       const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=q>1e-9?ib*(1/cdfPm(cur,a)-(a>=2?1/cdfPm(cur,a-1):0))/q:0;ave[bq]+=ac-ex;aA[bq]+=ac;aE[bq]+=ex;A+=ac;E+=ex}
     /* analysis of change: pattern only. Current data and the comparison exercise's BF/CL weight (the weight at the age the year had then), previous pattern swapped for the final one band by band (development quarters, or years when annual), then the tail */
     const aC=a1m-(CMN-v.cm);
-    /* the previous pattern is read at its stored monthly values at every frequency; the selected one is exact at its own ages and a straight line in % developed between them.
+    /* the previous pattern is read at its stored monthly values at every frequency; the selected one is exact at its own ages and uses the chosen interpolation between them.
        After swapping the bands up to one ending at E months: % developed at the current age = selected % now × previous % at E ÷ selected % at E. Bands ending at or before the current age change nothing */
     const xp=PC[S.cls+'|'+S.b][v.id],pP=m=>m>=1?1/cdfM(xp,m):0,pS=m=>1/cdfPm(cur,m),s1=pS(a1m);
     const pU0=uF(i,l1,1/pP(a1m),aC);let last=pU0;const bands=Array(NB).fill(0);
@@ -909,10 +911,11 @@ function drawTn(){
 $('#tnc').addEventListener('click',e=>{const ts=TNS(),a=e.target.closest('[data-tpv]'),b=e.target.closest('[data-tg]');if(e.target.closest('[data-tall]'))ts.all=!ts.all;else if(e.target.closest('[data-tae]'))ts.ae=!ts.ae;else if(a)ts.cmp[chart==='aoc'?'aoc':'ave']=a.dataset.tpv;else if(b){const id=b.dataset.tg;ts.g=ts.g.includes(id)?ts.g.filter(x=>x!==id):TG.map(g=>g[0]).filter(x=>x===id||ts.g.includes(x))}else return;save();drawTn()});
 const roC=new ResizeObserver(()=>{if(TNC())drawTn()});roC.observe($('#figC'));
 /* quarter-to-month interpolation of % developed for submission: straight line, constant monthly link ratio, monotone cubic (Fritsch–Carlson) */
-const IM={lin:{n:'Straight line',d:'Linear in % developed between quarter-ends.',c:'#8a8f98'},geo:{n:'Constant monthly link ratio',d:'Each quarterly factor split into three equal monthly factors.',c:'var(--acc)'},pc:{n:'Monotone cubic (PCHIP)',d:'Smooth curve through the quarter-ends; never overshoots between them.',c:'var(--pos)'}};
+const PE=()=>P===12?'year-ends':'quarter-ends';
+const IM={lin:{n:'Straight line',get d(){return `Linear in % developed between ${PE()}.`},c:'#8a8f98'},geo:{n:'Constant monthly link ratio',get d(){return P===12?'Each annual factor split into twelve equal monthly factors.':'Each quarterly factor split into three equal monthly factors.'},c:'var(--acc)'},pc:{n:'Monotone cubic (PCHIP)',get d(){return `Smooth curve through the ${PE()}; never overshoots between them. The default.`},c:'var(--pos)'}};
 const ipk=b=>S.cls+'|'+b+(P===12?'|a':''),ipick=b=>{if(!S.ip)S.ip={};return S.ip[ipk(b)]};
-const QNf=()=>LM/P,imeth=b=>{const r=ipick(b),QN=QNf();return Array.isArray(r)&&r.length===QN?r:Array(QN).fill(typeof r==='string'?r:'lin')};
-const imName=m=>m.every(x=>x===m[0])?IM[m[0]].n:'mixed by quarter';
+const QNf=()=>LM/P,imeth=b=>{const r=ipick(b),QN=QNf();return Array.isArray(r)&&r.length===QN?r:Array(QN).fill(typeof r==='string'?r:'pc')};
+const imName=m=>m.every(x=>x===m[0])?IM[m[0]].n:`mixed by ${P===12?'year':'quarter'}`;
 function interpM(y,mth){/* y[a] = % developed at P·a months (P = 3 quarterly, 12 annual), y[0] = 0; returns % developed by month 0..144 */
   const N=y.length-1,o=[0],Q=P;const dl=Array.from({length:N},(_,k)=>(y[k+1]-y[k])/Q);
   const m=Array.from({length:N+1},(_,k)=>k===0?dl[0]:k===N?dl[N-1]:dl[k-1]*dl[k]<=0?0:2*dl[k-1]*dl[k]/(dl[k-1]+dl[k]));
@@ -1339,7 +1342,7 @@ const TOUR=(()=>{
     {t:'Adjusting on the chart',el:()=>q('#smooth .figbox'),on:()=>{ch('pct');const j=Math.round(24/P)-1,f0=D.fin[j],me=TOUR._i=(TOUR._i||0)+1;if(!(f0>0))return;(async()=>{for(const m of [1.01,1.02,1.03,1.04]){await wait(700);if(TOUR._i!==me)return;setMan([[j,f0*m]])}})()},off:()=>{TOUR._i=(TOUR._i||0)+1},b:`<p>The "Final" line can be dragged on either chart to manually adjust factors. Here the point at 24 months is moved up.</p><p>A dragged point becomes a manual factor in the smoothing table, and can be undone with Ctrl+Z.</p>`},
     {t:'Actual vs expected',el:()=>q('#figC'),on:()=>{ch('ave')},b:`<p>Emergence over the last eight calendar quarters, back-tested against the new pattern, by year of account. This shows whether the pattern would have given reasonable expected claims amounts.</p>`},
     {t:'Analysis of change',el:()=>q('#figC'),on:()=>{ch('aoc')},b:`<p>Shows the impact of the change in pattern on ultimate claims, relative to the previous pattern.</p>`},
-    {t:'Monthly pattern interpolation',el:()=>q('#interp'),on:()=>{ch('pct');if(S.f!=='q')q('#fQ').click()},b:`<p>Patterns are submitted monthly. When calibrating quarterly, the interpolation is selected per quarter ("Straight line", "Constant monthly link ratio" or "Monotone cubic (PCHIP)") in the same way as the smoothing table, with its own chart.</p>`},
+    {t:'Monthly pattern interpolation',el:()=>q('#interp'),on:()=>{ch('pct');if(S.f!=='q')q('#fQ').click()},b:`<p>Patterns are submitted monthly. When calibrating quarterly or annually, the interpolation is selected per quarter or year ("Straight line", "Constant monthly link ratio" or "Monotone cubic (PCHIP)", the default) in the same way as the smoothing table, with its own chart.</p>`},
     {t:'Review and submit',el:()=>q('#review'),b:`<p>Each basis is reviewed and submitted separately, with four checks to stop silly errors: paid faster than incurred, signed faster than written, no pattern above 100%, and no patterns decreasing. Each warning is accepted with a comment. The basis is then submitted for review.</p><p>End of tour.</p>`}
   ];
   let i=-1,snap=null,box,spot,card;
