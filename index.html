@@ -519,9 +519,9 @@ const pvRaw=(b,id)=>{const b0=S.b;S.b=b;try{priors()}finally{S.b=b0}return PC[S.
 const cdfM=(x,a)=>{let c=x.tail;for(let j=x.m.length-1;j>=a-1;j--)c*=x.m[j];return c};
 const upDef=()=>{const x=pvRaw('sp','pv0'),t=TRI[S.cls].m.sp,cm=PVI.pv0.cm;return t.map((r,i)=>{const a=cm+1-12*i;return a>=1?Math.round(r[a-1]*cdfM(x,a)*10)/10:NaN})};
 const upr=()=>{const d=upDef(),o=trc().up||[];return d.map((v,i)=>o[i]>0?o[i]:v)};
-/* ultimate per year of account: claims w x CL + (1 - w) x BF, w the class's transition weight at the year's age; premium CL only */
+/* ultimate per year of account: claims w x CL + (1 - w) x BF, w the class's transition weight at the age the year had at the previous quarter's exercise (its weights are carried forward); premium CL only */
 const ults=Dx=>{const t=tri(),pr=isPrem(),tc=trc(),up=pr?null:upr();
-  return Dx.n.map((ni,i)=>{const l=t[i][ni-1],cdf=Dx.cdf[ni],cl=l*cdf;if(pr)return{l,cdf,cl,u:cl,w:1};const ep=tc.lr[i]/100*up[i],bf=l+(1-1/cdf)*ep,w=clw(ni*P,tc);return{l,cdf,cl,bf,ep,w,u:w*cl+(1-w)*bf}})};
+  return Dx.n.map((ni,i)=>{const l=t[i][ni-1],cdf=Dx.cdf[ni],cl=l*cdf;if(pr)return{l,cdf,cl,u:cl,w:1};const ep=tc.lr[i]/100*up[i],bf=l+(1-1/cdf)*ep,w=clw(ni*P-(CMN-PV[0].cm),tc);return{l,cdf,cl,bf,ep,w,u:w*cl+(1-w)*bf}})};
 /* years of account to RITC (2018 and prior) are reinsured to close: their data still feeds the patterns, but they are left out of every total */
 const RITC=2018,FO=RITC-Y0+1;
 const bucket=us=>{const b=[0,0,0];us.forEach((x,i)=>{if(i>=FO)b[i===NY-1?0:i===NY-2?1:2]+=x.u});return[...b,b[0]+b[1]+b[2]]};
