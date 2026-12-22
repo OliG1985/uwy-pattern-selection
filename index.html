@@ -522,12 +522,14 @@ const upr=()=>{const d=upDef(),o=trc().up||[];return d.map((v,i)=>o[i]>0?o[i]:v)
 /* ultimate per year of account: claims w x CL + (1 - w) x BF, w the class's transition weight at the year's age; premium CL only */
 const ults=Dx=>{const t=tri(),pr=isPrem(),tc=trc(),up=pr?null:upr();
   return Dx.n.map((ni,i)=>{const l=t[i][ni-1],cdf=Dx.cdf[ni],cl=l*cdf;if(pr)return{l,cdf,cl,u:cl,w:1};const ep=tc.lr[i]/100*up[i],bf=l+(1-1/cdf)*ep,w=clw(ni*P,tc);return{l,cdf,cl,bf,ep,w,u:w*cl+(1-w)*bf}})};
-const bucket=us=>{const b=[0,0,0];us.forEach((x,i)=>b[i===NY-1?0:i===NY-2?1:2]+=x.u);return[...b,b[0]+b[1]+b[2]]};
-const YN=()=>`${Y0+NY-1}`,YN1=()=>`${Y0+NY-2}`,YP=()=>`${Y0+NY-3} and prior`;
+/* years of account to RITC (2018 and prior) are reinsured to close: their data still feeds the patterns, but they are left out of every total */
+const RITC=2018,FO=RITC-Y0+1;
+const bucket=us=>{const b=[0,0,0];us.forEach((x,i)=>{if(i>=FO)b[i===NY-1?0:i===NY-2?1:2]+=x.u});return[...b,b[0]+b[1]+b[2]]};
+const YN=()=>`${Y0+NY-1}`,YN1=()=>`${Y0+NY-2}`,YP=()=>`${Y0+FO} to ${Y0+NY-3}`;
 const BK=()=>[YN(),YN1(),YP(),'Total'];
 const sg=v=>(v>=0?'+':'−')+fm(Math.abs(v));
 function impHtml(s2,verb){const a=bucket(ults(D)),b=bucket(ults(compute(tri(),s2,false,true)));
-  return `<h4>Impact on ${isPrem()?'ultimate premium':'the ultimate'} if ${verb}, £m</h4><table class="imp"><thead><tr><th>Years of account</th><th>Ultimate now</th><th>Change</th><th>%</th></tr></thead><tbody>${BK().map((n,j)=>{const d=b[j]-a[j];return `<tr${j===3?' class="tot"':''}><td>${n}</td><td>${fm(a[j])}</td><td class="${d>.05?'up':''}">${sg(d)}</td><td>${a[j]?(d>=0?'+':'−')+Math.abs(d/a[j]*100).toFixed(2)+'%':'–'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin:0">${isPrem()?'Chain ladder on the premium pattern.':'Standard method transitions and comparison period ult. prem and ELR.'}</p>`}
+  return `<h4>Impact on ${isPrem()?'ultimate premium':'the ultimate'} if ${verb}, £m</h4><table class="imp"><thead><tr><th>Years of account</th><th>Ultimate now</th><th>Change</th><th>%</th></tr></thead><tbody>${BK().map((n,j)=>{const d=b[j]-a[j];return `<tr${j===3?' class="tot"':''}><td>${n}</td><td>${fm(a[j])}</td><td class="${d>.05?'up':''}">${sg(d)}</td><td>${a[j]?(d>=0?'+':'−')+Math.abs(d/a[j]*100).toFixed(2)+'%':'–'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin:0">${isPrem()?'Chain ladder on the premium pattern.':'Standard method transitions and comparison period ult. prem and ELR.'} ${RITC} and prior are reinsured to close, so they are left out of the totals.</p>`}
 let impT=null,impF=null;
 const schedImp=f=>{if(f!==undefined)impF=f;clearTimeout(impT);impT=setTimeout(()=>{const el=$('#impx');if(!el||!impF)return;const r=impF();if(!r){el.hidden=true;return}el.hidden=false;el.innerHTML=impHtml(r[0],r[1])},40)};
 const withLog=lg=>({...st(),log:lg});
@@ -828,7 +830,7 @@ function drawB(){
 }
 /* actual vs expected and analysis of change tornados, by development quarter, against a previous exercise */
 const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
-const TG=[['N',()=>[NY-1],YN()],['N1',()=>[NY-2],YN1()],['P',()=>Array.from({length:NY-2},(_,i)=>i),YP()],['T',()=>Array.from({length:NY},(_,i)=>i),'Total'],...Array.from({length:NY-2},(_,i)=>['y'+i,()=>[i],`${Y0+i}`])];
+const TG=[['N',()=>[NY-1],YN()],['N1',()=>[NY-2],YN1()],['P',()=>Array.from({length:NY-2-FO},(_,i)=>i+FO),YP()],['T',()=>Array.from({length:NY-FO},(_,i)=>i+FO),'Total'],...Array.from({length:NY-2-FO},(_,i)=>['y'+(i+FO),()=>[i+FO],`${Y0+i+FO}`])];
 const TGI=Object.fromEntries(TG.map(g=>[g[0],g]));
 const TNS=()=>{if(!S.tn||!Array.isArray(S.tn.g))S.tn={g:['N','N1','P','T']};if(!S.tn.cmp)S.tn.cmp={ave:'pv3',aoc:'pv0'};for(const [k,d] of [['ave','pv3'],['aoc','pv0']])if(!PVI[S.tn.cmp[k]])S.tn.cmp[k]=d;return S.tn};
 /* comparison exercise per chart: AvE defaults to 8 quarters back, AoC to the previous quarter */
