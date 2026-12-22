@@ -849,10 +849,11 @@ function tornado(Dx=D,pid=tpv()){
     for(let a=a0+1;a<=n1;a++){const bq=Math.floor((12*i+a*P-1)/3);
       if(bq!==bq0){const s0=a-1;bq0=bq;ib=Ul-(s0>=1?t[i][s0-1]:0);q=s0>=1?1-1/cdfP(cur,s0):1}
       const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=q>1e-9?ib*(1/cdfP(cur,a)-(a>=2?1/cdfP(cur,a-1):0))/q:0;ave[bq]+=ac-ex;aA[bq]+=ac;aE[bq]+=ex;A+=ac;E+=ex}
-    /* analysis of change: pattern only. Current data and current BF/CL weight, previous pattern swapped for the final one quarter by quarter, then the tail */
-    const pU0=uF(i,l1,cdfP(prev,n1),a1m);let last=pU0;const bands=Array(NB).fill(0),mix={f:prev.f.slice(),tail:prev.tail};
-    for(let b=0;b<NB;b++){let ch=false;for(let j=0;j<K;j++)if(bandOf(j+2)===b){mix.f[j]=cur.f[j];ch=true}if(!ch)continue;const u=uF(i,l1,cdfP(mix,n1),a1m);bands[b]=u-last;last=u}
-    const u=uF(i,l1,cdfP(cur,n1),a1m),tl=u-last;
+    /* analysis of change: pattern only. Current data and the comparison exercise's BF/CL weight (the weight at the age the year had then), previous pattern swapped for the final one quarter by quarter, then the tail */
+    const aC=a1m-(CMN-v.cm);
+    const pU0=uF(i,l1,cdfP(prev,n1),aC);let last=pU0;const bands=Array(NB).fill(0),mix={f:prev.f.slice(),tail:prev.tail};
+    for(let b=0;b<NB;b++){let ch=false;for(let j=0;j<K;j++)if(bandOf(j+2)===b){mix.f[j]=cur.f[j];ch=true}if(!ch)continue;const u=uF(i,l1,cdfP(mix,n1),aC);bands[b]=u-last;last=u}
+    const u=uF(i,l1,cdfP(cur,n1),aC),tl=u-last;
     return{ave,aA,aE,A,E,bands,tail:tl,U0,pU0,U1:u,minB:bandOf(n1+1)}})}
 function drawTn(){
   const box=$('#tnc');box.hidden=!TNC();if(!TNC())return;const ts=TNS(),ave=chart==='ave',pr=isPrem();
@@ -867,7 +868,7 @@ function drawTn(){
     if(!ave){rows.push({k:'tail',l:'Tail'});rows.push({k:'tot',l:'Total change'})}return rows};
   G.forEach(x=>x.rows=mkRows(x.r));const cutAny=G.some(x=>x.rows.some(r=>r.k==='later'));
   const v=PVI[tpv()],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected, by calendar quarter of emergence. Each quarter’s expected is the IBNR at the start of that quarter × change in % developed over the quarter ÷ % remaining at its start, on the current final pattern. That IBNR is one ultimate per year of account, from the latest data on the current final pattern${pr?'':` with the ${PV[0].name.replace(' selection','')} exercise’s BF/CL weights, ELRs and premium`}, less the ${pr?'premium':(S.b==='paid'?'paid':'incurred')} at the start of the quarter. A back-test of the pattern you are selecting; the ultimate already includes the claims being tested, so it is a little flattering. £m${ts.ae?'':'; red is adverse'}.`:`Change in ${what} from the pattern alone: today’s data and BF/CL weights on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
+  $('#tnote').textContent=ave?`Actual emergence since the ${v.name.replace(' selection','')} exercise less expected, by calendar quarter of emergence. Each quarter’s expected is the IBNR at the start of that quarter × change in % developed over the quarter ÷ % remaining at its start, on the current final pattern. That IBNR is one ultimate per year of account, from the latest data on the current final pattern${pr?'':` with the ${PV[0].name.replace(' selection','')} exercise’s BF/CL weights, ELRs and premium`}, less the ${pr?'premium':(S.b==='paid'?'paid':'incurred')} at the start of the quarter. A back-test of the pattern you are selecting; the ultimate already includes the claims being tested, so it is a little flattering. £m${ts.ae?'':'; red is adverse'}.`:`Change in ${what} from the pattern alone: today’s data, with the comparison exercise’s BF/CL weights, on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?' Quarters after the first 8 are summed in Later: use All quarters to see them.':''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   /* one panel per tornado, wrapped into as many columns as fit (one on a phone) */
   const rh=Math.max(...G.map(x=>x.rows.length))>20?(ave&&ts.ae?20:14):(ave&&ts.ae?28:20),top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
