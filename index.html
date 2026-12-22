@@ -856,10 +856,13 @@ function tornado(Dx=D,pid=tpv()){
     for(let a=a0m+1;a<=a1m;a++){const bq=Math.floor((12*i+a-1)/3);
       if(bq!==bq0){const s0=a-1;bq0=bq;ib=Ul-(s0>=1?t[i][s0-1]:0);q=s0>=1?1-1/cdfPm(cur,s0):1}
       const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=q>1e-9?ib*(1/cdfPm(cur,a)-(a>=2?1/cdfPm(cur,a-1):0))/q:0;ave[bq]+=ac-ex;aA[bq]+=ac;aE[bq]+=ex;A+=ac;E+=ex}
-    /* analysis of change: pattern only. Current data and the comparison exercise's BF/CL weight (the weight at the age the year had then), previous pattern swapped for the final one quarter by quarter, then the tail */
+    /* analysis of change: pattern only. Current data and the comparison exercise's BF/CL weight (the weight at the age the year had then), previous pattern swapped for the final one band by band (development quarters, or years when annual), then the tail */
     const aC=a1m-(CMN-v.cm);
-    const pU0=uF(i,l1,cdfPm(prev,a1m),aC);let last=pU0;const bands=Array(NB).fill(0),mix={f:prev.f.slice(),tail:prev.tail};
-    for(let b=0;b<NB;b++){let ch=false;for(let j=0;j<K;j++)if(bandOf(j+2)===b){mix.f[j]=cur.f[j];ch=true}if(!ch)continue;const u=uF(i,l1,cdfPm(mix,a1m),aC);bands[b]=u-last;last=u}
+    /* the previous pattern is read at its stored monthly values at every frequency; the selected one is exact at its own ages and a straight line in % developed between them.
+       After swapping the bands up to one ending at E months: % developed at the current age = selected % now × previous % at E ÷ selected % at E. Bands ending at or before the current age change nothing */
+    const xp=PC[S.cls+'|'+S.b][v.id],pP=m=>m>=1?1/cdfM(xp,m):0,pS=m=>1/cdfPm(cur,m),s1=pS(a1m);
+    const pU0=uF(i,l1,1/pP(a1m),aC);let last=pU0;const bands=Array(NB).fill(0);
+    for(let b=0;b<NB;b++){const E=BU()*(b+1);if(E>LM)break;if(E<=a1m)continue;const u=uF(i,l1,pS(E)/(s1*pP(E)),aC);bands[b]=u-last;last=u}
     const u=uF(i,l1,cdfPm(cur,a1m),aC),tl=u-last;
     return{ave,aA,aE,A,E,bands,tail:tl,U0,pU0,U1:u,minB:Math.floor(a1m/BU())}})}
 function drawTn(){
