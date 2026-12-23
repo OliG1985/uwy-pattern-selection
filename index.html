@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UWY pattern selection</title>
+<title>Oli's Underwriting Year Pattern Selection</title>
 <meta name="claude:search" content="An interactive development pattern selection workbook for underwriting year reserving at Lloyd's. A numeric triangle switches between link ratios, cumulative and incremental values; under it a choice of methods (volume-weighted and simple averages over all, 7, 5 or 3 years, and manual factors) builds an unsmoothed selection, then fitted parametric curves, a local smoother or manual points are chosen period by period to smooth it into the final pattern. Exclusions need a logged data-anomaly cause. Charts, implied ultimates and a basis of selection follow, like a chain ladder LDF selection spreadsheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
@@ -57,7 +57,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .src{font-size:14px;margin:0;opacity:.85}
 </style>
 <header class="band top"><div class="wrap">
-  <div class="tline"><h1>UWY pattern selection</h1><p class="src">Sample data standing in for Reserving.dbo: years of account 2015 to 2026, monthly development to 31 July 2026 (switchable to quarterly or annual), GBP (£m).</p></div>
+  <div class="tline"><h1>Oli's Underwriting Year Pattern Selection</h1><p class="src">Sample data standing in for Reserving.dbo: years of account 2015 to 2026, monthly development to 31 July 2026 (switchable to quarterly or annual), GBP (£m).</p></div>
   <p class="find" id="find">Fitting the development pattern…</p>
   <p class="pnote" id="lockb" hidden></p>
   <p class="pnote" id="pnote" hidden>Premium triangles exclude reinstatement premiums (RIPs) and profit commissions.</p>
