@@ -201,7 +201,7 @@ table.tri{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-
 <section class="band alt" id="smooth"><div class="wrap" style="max-width:none">
   <h2>Smoothing and tail factor</h2>
   <div class="chead">
-    <div class="seg2" role="group" aria-label="Chart"><button data-ch="pct" aria-pressed="true">Percent developed</button><button data-ch="lr" aria-pressed="false">Link ratios</button><button data-ch="ave" aria-pressed="false">Actual vs expected</button><button data-ch="aoc" aria-pressed="false">Analysis of change</button></div>
+    <div class="seg2" role="group" aria-label="Chart"><button data-ch="pct" aria-pressed="true">Percent developed</button><button data-ch="lr" aria-pressed="false">Link ratios</button><button data-ch="ave" aria-pressed="false">AvE back test</button><button data-ch="aoc" aria-pressed="false">Analysis of change</button></div>
   </div>
   <div class="yrs" id="tnc" role="group" aria-label="Tornado options" hidden></div>
   <div class="figbox"><div class="xpw"><button class="xpb" type="button" data-xp="s" aria-haspopup="true" title="Export this chart">Export ▾</button></div><div class="fig" id="figB" style="min-height:380px"><svg id="cB" role="img" aria-label="Percent developed chart"></svg></div><div class="fig" id="figA" style="min-height:380px" hidden><svg id="cA" role="img" aria-label="Link ratio chart"></svg></div><div class="fig" id="figC" hidden><p class="note" id="tnote" style="margin:0 0 6px"></p><svg id="cC" role="img" aria-label="Tornado charts by year of account"></svg></div></div>
@@ -838,8 +838,7 @@ const TNC=()=>chart==='ave'||chart==='aoc',NB=48;
 const TG=[['N',()=>[NY-1],YN()],['N1',()=>[NY-2],YN1()],['P',()=>Array.from({length:NY-2-FO},(_,i)=>i+FO),YP()],['T',()=>Array.from({length:NY-FO},(_,i)=>i+FO),'Total'],...Array.from({length:NY-2-FO},(_,i)=>['y'+(i+FO),()=>[i+FO],`${Y0+i+FO}`])];
 const TGI=Object.fromEntries(TG.map(g=>[g[0],g]));
 const TNS=()=>{if(!S.tn||!Array.isArray(S.tn.g))S.tn={g:['N','N1','P','T']};if(!S.tn.cmp)S.tn.cmp={ave:'pv0',aoc:'pv0'};if(!S.tn.v2){S.tn.cmp.ave='pv0';S.tn.v2=1}for(const [k,d] of [['ave','pv0'],['aoc','pv0']])if(!PVI[S.tn.cmp[k]])S.tn.cmp[k]=d;return S.tn};
-/* comparison exercise per chart, both default to the previous quarter. AvE covers the eight calendar quarters up to and including the comparison exercise's quarter */
-const AQ=8,aveQ=v=>{const e=Math.floor(v.cm/3);return[Math.max(0,e-AQ+1),e]};
+/* comparison exercise per chart, both default to the previous quarter. AvE runs by development quarter of each year of account, from its start up to its age at the comparison exercise */
 const tpv=()=>TNS().cmp[chart==='aoc'?'aoc':'ave'];
 const cqLab=q=>`${Y0+Math.floor(q/4)} Q${q%4+1}`;
 const cdfP=(pt,a)=>{let c=pt.tail;for(let j=K-1;j>=Math.max(a-1,0);j--)c*=pt.f[j];return c};
@@ -852,11 +851,11 @@ function tornado(Dx=D,pid=tpv()){
   const uF=(i,l,c,am,U=up)=>{if(pr)return l*c;const w=clw(am,tc),ep=tc.lr[i]/100*U[i];return w*l*c+(1-w)*(l+(1-1/c)*ep)};
   return Dx.n.map((n1,i)=>{
     /* worked month by month on the monthly data, whatever the pattern's frequency */
-    const a1m=t[i].length,l1=t[i][a1m-1],[qA,qB]=aveQ(v),a0m=Math.max(0,3*qA-12*i),aEm=Math.min(a1m,3*qB+3-12*i);
+    const a1m=t[i].length,l1=t[i][a1m-1],aEm=Math.max(0,Math.min(a1m,v.cm+1-12*i)),hiQ=aEm>0?Math.floor((aEm-1)/3):-1;
     /* back-test of the NEW pattern: one ultimate per year of account, from the latest data on the current final pattern (with the previous quarter's exercise's BF/CL weight, i.e. the weight at the age the year had then, plus its ELR and a priori premium). At the start of each calendar quarter the IBNR is that ultimate less the amount then */
     const Ul=uF(i,l1,cdfPm(cur,a1m),a1m-(CMN-PV[0].cm));
     const U0=Ul,ave=Array(NB).fill(0),aA=Array(NB).fill(0),aE=Array(NB).fill(0);let A=0,E=0,bq0=-1,ib=0,q=1;
-    for(let a=a0m+1;a<=aEm;a++){const bq=Math.floor((12*i+a-1)/3);
+    for(let a=1;a<=aEm;a++){const bq=Math.floor((a-1)/3);
       if(bq!==bq0){const s0=a-1;bq0=bq;ib=Ul-(s0>=1?t[i][s0-1]:0);q=s0>=1?1-1/cdfPm(cur,s0):1}
       const ac=t[i][a-1]-(a>=2?t[i][a-2]:0),ex=q>1e-9?ib*(1/cdfPm(cur,a)-(a>=2?1/cdfPm(cur,a-1):0))/q:0;ave[bq]+=ac-ex;aA[bq]+=ac;aE[bq]+=ex;A+=ac;E+=ex}
     /* analysis of change: pattern only. Current data and the comparison exercise's BF/CL weight (the weight at the age the year had then), previous pattern swapped for the final one band by band (development quarters, or years when annual), then the tail */
@@ -867,28 +866,28 @@ function tornado(Dx=D,pid=tpv()){
     const pU0=uF(i,l1,1/pP(a1m),aC);let last=pU0;const bands=Array(NB).fill(0);
     for(let b=0;b<NB;b++){const E=BU()*(b+1);if(E>LM)break;if(E<=a1m)continue;const u=uF(i,l1,pS(E)/(s1*pP(E)),aC);bands[b]=u-last;last=u}
     const u=uF(i,l1,cdfPm(cur,a1m),aC),tl=u-last;
-    return{ave,aA,aE,A,E,bands,tail:tl,U0,pU0,U1:u,minB:Math.floor(a1m/BU())}})}
+    return{ave,aA,aE,A,E,bands,tail:tl,U0,pU0,U1:u,minB:Math.floor(a1m/BU()),hiQ}})}
 function drawTn(){
   const box=$('#tnc');box.hidden=!TNC();if(!TNC())return;const ts=TNS(),ave=chart==='ave',pr=isPrem();
-  box.innerHTML=`<span>Compare with</span>${PV.map(v=>`<button type="button" class="y" data-tpv="${v.id}" aria-pressed="${tpv()===v.id}">${v.name.replace(' selection','')}</button>`).join('')}${ave?`<span class="sep"></span><button type="button" class="y" data-tae="1" aria-pressed="${!!ts.ae}">Actual and expected</button>${ts.ae?'<span class="aek"><i style="background:var(--ink);opacity:.8"></i>Actual <i style="background:var(--mute);opacity:.5"></i>Expected</span>':''}`:`<span class="sep"></span><button type="button" class="y" data-tall="1" aria-pressed="${!!ts.all}">All quarters</button>`}<span class="sep"></span><span>Show</span>${TG.map(g=>`<button type="button" class="y" data-tg="${g[0]}" aria-pressed="${ts.g.includes(g[0])}">${g[2]}</button>`).join('')}`;
+  box.innerHTML=`<span>Compare with</span>${PV.map(v=>`<button type="button" class="y" data-tpv="${v.id}" aria-pressed="${tpv()===v.id}">${v.name.replace(' selection','')}</button>`).join('')}${ave?`<span class="sep"></span><button type="button" class="y" data-tae="1" aria-pressed="${!!ts.ae}">Actual and expected</button>${ts.ae?'<span class="aek"><i style="background:var(--ink);opacity:.8"></i>Actual <i style="background:var(--mute);opacity:.5"></i>Expected</span>':''}`:''}<span class="sep"></span><button type="button" class="y" data-tall="1" aria-pressed="${!!ts.all}">All quarters</button><span class="sep"></span><span>Show</span>${TG.map(g=>`<button type="button" class="y" data-tg="${g[0]}" aria-pressed="${ts.g.includes(g[0])}">${g[2]}</button>`).join('')}`;
   const R=tornado(),gs=TG.filter(g=>ts.g.includes(g[0])),sv=$('#cC'),W=Math.max(320,sv.clientWidth||900);
-  const agg=g=>{const ix=g[1](),o={ave:Array(NB).fill(0),aA:Array(NB).fill(0),aE:Array(NB).fill(0),bands:Array(NB).fill(0),A:0,E:0,tail:0,U0:0,pU0:0,U1:0,minB:Math.min(...ix.map(i=>R[i].minB))};for(const i of ix){const r=R[i];for(let b=0;b<NB;b++){o.ave[b]+=r.ave[b];o.aA[b]+=r.aA[b];o.aE[b]+=r.aE[b];o.bands[b]+=r.bands[b]}for(const k of ['A','E','tail','U0','pU0','U1'])o[k]+=r[k]}return o};
+  const agg=g=>{const ix=g[1](),o={ave:Array(NB).fill(0),aA:Array(NB).fill(0),aE:Array(NB).fill(0),bands:Array(NB).fill(0),A:0,E:0,tail:0,U0:0,pU0:0,U1:0,minB:Math.min(...ix.map(i=>R[i].minB)),hiQ:Math.max(...ix.map(i=>R[i].hiQ))};for(const i of ix){const r=R[i];for(let b=0;b<NB;b++){o.ave[b]+=r.ave[b];o.aA[b]+=r.aA[b];o.aE[b]+=r.aE[b];o.bands[b]+=r.bands[b]}for(const k of ['A','E','tail','U0','pU0','U1'])o[k]+=r[k]}return o};
   const G=gs.map(g=>({g,r:agg(g)}));
-  /* AvE rows: calendar quarters since the comparison point. AoC rows: per tornado, from the youngest age in it, first 8 quarters then Later */
-  const mkRows=r=>{const lo=ave?aveQ(PVI[tpv()])[0]:Math.min(r.minB,NB-1),hi=ave?aveQ(PVI[tpv()])[1]:NB-1,cut=!ave&&!ts.all&&hi-lo+1>8?lo+7:hi,rows=[];
+  /* AvE rows: development quarters Q1, Q2... up to the oldest year's age at the comparison exercise, first 8 then Later. AoC rows: per tornado, from the youngest age in it, first 8 quarters then Later */
+  const mkRows=r=>{const lo=ave?0:Math.min(r.minB,NB-1),hi=ave?Math.max(0,r.hiQ):NB-1,cut=!ts.all&&hi-lo+1>8?lo+7:hi,rows=[];
     if(ave)rows.push({k:'tot',l:'A − E total'});
-    for(let b=lo;b<=cut;b++)rows.push({k:'b',b,l:ave?cqLab(b):`${BU()*b}–${BU()*b+BU()}m`});if(cut<hi)rows.push({k:'later',l:`Later (${BU()*cut+BU()}m+)`,from:cut+1});
+    for(let b=lo;b<=cut;b++)rows.push({k:'b',b,l:ave?`Q${b+1}`:`${BU()*b}–${BU()*b+BU()}m`});if(cut<hi)rows.push({k:'later',l:ave?`Later (Q${cut+2}+)`:`Later (${BU()*cut+BU()}m+)`,from:cut+1});
     if(!ave){rows.push({k:'tail',l:'Tail'});rows.push({k:'tot',l:'Total change'})}return rows};
   G.forEach(x=>x.rows=mkRows(x.r));const cutAny=G.some(x=>x.rows.some(r=>r.k==='later'));
   const v=PVI[tpv()],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence in the eight calendar quarters up to the ${v.name.replace(' selection','')} exercise (${cqLab(aveQ(v)[0])} to ${cqLab(aveQ(v)[1])}) less expected; choose an earlier exercise to move the window back. Ultimates are from the latest data. Shown by calendar quarter of emergence. Each quarter’s expected is the IBNR at the start of that quarter × change in % developed over the quarter ÷ % remaining at its start, on the current final pattern. That IBNR is one ultimate per year of account, from the latest data on the current final pattern${pr?'':` with the ${PV[0].name.replace(' selection','')} exercise’s BF/CL weights, ELRs and premium`}, less the ${pr?'premium':(S.b==='paid'?'paid':'incurred')} at the start of the quarter. A back-test of the pattern you are selecting; the ultimate already includes the claims being tested, so it is a little flattering. £m${ts.ae?'':'; red is adverse'}.`:`Change in ${what} from the pattern alone: today’s data, with the comparison exercise’s BF/CL weights, on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?` ${P===12?'Years':'Quarters'} after the first 8 are summed in Later: use All quarters to see them.`:''}`;
+  $('#tnote').textContent=ave?`Actual emergence less expected by development quarter (Q1 is the first three months of each year of account), from the start of each year up to its age at the ${v.name.replace(' selection','')} exercise; choose an earlier exercise to stop sooner. Ultimates are from the latest data.${cutAny?' Quarters after Q8 are summed in Later: use All quarters to see them.':''} Each quarter’s expected is the IBNR at the start of that quarter × change in % developed over the quarter ÷ % remaining at its start, on the current final pattern. That IBNR is one ultimate per year of account, from the latest data on the current final pattern${pr?'':` with the ${PV[0].name.replace(' selection','')} exercise’s BF/CL weights, ELRs and premium`}, less the ${pr?'premium':(S.b==='paid'?'paid':'incurred')} at the start of the quarter. A back-test of the pattern you are selecting; the ultimate already includes the claims being tested, so it is a little flattering. £m${ts.ae?'':'; red is adverse'}.`:`Change in ${what} from the pattern alone: today’s data, with the comparison exercise’s BF/CL weights, on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?` ${P===12?'Years':'Quarters'} after the first 8 are summed in Later: use All quarters to see them.`:''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   /* one panel per tornado, wrapped into as many columns as fit (one on a phone) */
   const rh=Math.max(...G.map(x=>x.rows.length))>20?(ave&&ts.ae?20:14):(ave&&ts.ae?28:20),top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
   sv.style.height=H+'px';sv.setAttribute('viewBox',`0 0 ${W} ${H}`);let g='';
   G.forEach(({g:gg,r,rows},c)=>{const px=(c%cols)*pw,py=Math.floor(c/cols)*ph,x0=px+lw,bw=pw-lw-12,cx=x0+bw/2,y1=py+top+rows.length*rh;
-    const val=row=>row.k==='later'?r.bands.slice(row.from).reduce((a,b)=>a+b,0):row.k==='b'?(ave?r.ave[row.b]:r.bands[row.b]):row.k==='tail'?r.tail:ave?r.A-r.E:r.U1-r.pU0;
-    const AE=ave&&ts.ae,pair=row=>row.k==='tot'?[r.A,r.E]:[r.aA[row.b],r.aE[row.b]];
+    const sl=(x,f)=>x.slice(f).reduce((a,b)=>a+b,0),val=row=>row.k==='later'?sl(ave?r.ave:r.bands,row.from):row.k==='b'?(ave?r.ave[row.b]:r.bands[row.b]):row.k==='tail'?r.tail:ave?r.A-r.E:r.U1-r.pU0;
+    const AE=ave&&ts.ae,pair=row=>row.k==='tot'?[r.A,r.E]:row.k==='later'?[sl(r.aA,row.from),sl(r.aE,row.from)]:[r.aA[row.b],r.aE[row.b]];
     if(AE){const vs=rows.flatMap(pair),neg=vs.some(x=>x<-1e-6),z=neg?x0+bw/2:x0+4,mx=Math.max(1e-9,...vs.map(Math.abs)),sc=Math.max(10,(neg?bw/2:bw-4)-46)/mx;
       g+=`<text x="${px+8}" y="${py+18}" class="h">${esc(gg[2])}</text><text x="${px+8}" y="${py+36}" class="m">Actual ${fm(r.A)}   Expected ${fm(r.E)}</text>`;
       rows.forEach((row,j)=>{const y=py+top+j*rh,sum=row.k==='tot',[a,e]=pair(row),hh=(rh-6)/2;
@@ -1212,7 +1211,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const k o
 const XW=800,XS=2;
 function xpSnap(k){const root=document.documentElement,oldT=root.getAttribute('data-theme');root.setAttribute('data-theme','light');
   let sv,redraw,title,chips=[];const nm=cls().name+', '+bn().toLowerCase();
-  if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'actual vs expected':'analysis of change'} against the ${PVI[tpv()].name}`}
+  if(k==='s'){if(TNC()){sv=$('#cC');redraw=drawTn;title=`${nm}: ${chart==='ave'?'AvE back test':'analysis of change'} against the ${PVI[tpv()].name}`}
     else{sv=chart==='lr'?cA:cB;redraw=chart==='lr'?drawA:drawB;title=`${nm}: ${chart==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#leg button[data-ln][aria-pressed=true],#selr button[data-ln][aria-pressed=true]')];if(lon('yr')&&!(chart==='lr'&&LN().sch==='box'))chips=chips.concat([...document.querySelectorAll('#yrs button.y[aria-pressed=true]')])}}
   else{sv=$('#cI');redraw=drawIC;title=`${nm}: monthly pattern interpolation, ${IPV().ch==='lr'?'link ratios':'percent developed'}`;chips=[...document.querySelectorAll('#ibody [data-il][aria-pressed=true]')]}
   const ow=sv.style.width;sv.style.width=XW+'px';XPING=true;try{redraw()}finally{XPING=false}
@@ -1341,7 +1340,7 @@ const TOUR=(()=>{
     {t:'Link ratios: actual factors',el:()=>[q('#smooth .figbox'),q('#smooth .under')],on:()=>{const l=LN();lnOn('yr');l.sch='rain';ch('lr')},b:`<p>On the link ratio chart, <b>"Actual by year of account"</b> shows every year's factors as dots, in "Grey" or, as here, "Rainbow" from oldest to newest.</p><p>This shows how the selection compares with the individual factors, and whether recent years differ from older ones.</p>`},
     {t:'Link ratios: box and whisker',el:()=>q('#smooth .figbox'),on:()=>{const l=LN();TOUR._sch=l.sch;lnOn('yr');l.sch='box';ch('lr')},off:()=>{const l=LN();l.sch=TOUR._sch||'grey';l.on=l.on.filter(x=>x!=='yr');l.key=l.key.filter(x=>x!=='yr')},b:`<p>The same factors can be shown as "Box and whisker" instead.</p>`},
     {t:'Adjusting on the chart',el:()=>q('#smooth .figbox'),on:()=>{ch('pct');const j=Math.round(24/P)-1,f0=D.fin[j],me=TOUR._i=(TOUR._i||0)+1;if(!(f0>0))return;(async()=>{for(const m of [1.01,1.02,1.03,1.04]){await wait(700);if(TOUR._i!==me)return;setMan([[j,f0*m]])}})()},off:()=>{TOUR._i=(TOUR._i||0)+1},b:`<p>The "Final" line can be dragged on either chart to manually adjust factors. Here the point at 24 months is moved up.</p><p>A dragged point becomes a manual factor in the smoothing table, and can be undone with Ctrl+Z.</p>`},
-    {t:'Actual vs expected',el:()=>q('#figC'),on:()=>{ch('ave')},b:`<p>Emergence over the eight calendar quarters up to the comparison exercise ("Q2 2026" unless you choose another), back-tested against the new pattern, by year of account. This shows whether the pattern would have given reasonable expected claims amounts.</p>`},
+    {t:'AvE back test',el:()=>q('#figC'),on:()=>{ch('ave')},b:`<p>Emergence over the eight calendar quarters up to the comparison exercise ("Q2 2026" unless you choose another), back-tested against the new pattern, by year of account. This shows whether the pattern would have given reasonable expected claims amounts.</p>`},
     {t:'Analysis of change',el:()=>q('#figC'),on:()=>{ch('aoc')},b:`<p>Shows the impact of the change in pattern on ultimate claims, relative to the previous pattern.</p>`},
     {t:'Monthly pattern interpolation',el:()=>q('#interp'),on:()=>{ch('pct');if(S.f!=='q')q('#fQ').click()},b:`<p>Patterns are submitted monthly. When calibrating quarterly or annually, the interpolation is selected per quarter or year ("Straight line", "Constant monthly link ratio" or "Monotone cubic (PCHIP)", the default) in the same way as the smoothing table, with its own chart.</p>`},
     {t:'Review and submit',el:()=>q('#review'),b:`<p>Each basis is reviewed and submitted separately, with four checks to stop silly errors: paid faster than incurred, signed faster than written, no pattern above 100%, and no patterns decreasing. Each warning is accepted with a comment. The basis is then submitted for review.</p><p>End of tour.</p>`}
