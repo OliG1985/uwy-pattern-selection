@@ -14,7 +14,7 @@
    COLOUR white ground, ink, ultramarine for selections; carmine for anomalies and upward residuals
    TYPE Spectral 600 display + Inter text, tabular figures
    LAYOUT slim ultramarine band, then the full-width workbook table; charts, ultimates and log below */
-:root{color-scheme:light dark;--cpc:light-dark(#c25a00,#ffa64d);--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#e1e3ea,#272a3d);--acc:light-dark(#1d2bd8,#6f7aff);--pos:light-dark(#c1121f,#ff6f76);--panel:light-dark(#f4f5f9,#151727);--cell:light-dark(#eceef3,#1d2032);--band:light-dark(#1d2bd8,#141a63)}
+:root{color-scheme:light dark;--cpc:light-dark(#b35300,#ffa64d);--bg:light-dark(#fff,#0b1220);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5b5f6d,#a0a3b5);--line:light-dark(#dfe5ee,#24304a);--acc:light-dark(#1659b8,#6fa8ff);--pos:light-dark(#e0620d,#ff9a4d);--panel:light-dark(#f3f6fa,#111a2c);--cell:light-dark(#e9eef5,#18233a);--band:light-dark(#0e3a78,#0c2550)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -50,7 +50,7 @@ svg text{font:13px Inter,system-ui,sans-serif;fill:var(--mute);paint-order:strok
 .bar label{display:flex;gap:8px;align-items:center}
 .seg{display:inline-flex;border:1px solid rgba(255,255,255,.55);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;color:#fff;padding:0 16px;min-height:44px;cursor:pointer}
-.seg button[aria-pressed=true]{background:#fff;color:#1d2bd8;font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:#0e3a78;font-weight:600}
 .top select{background:#fff;color:#14110f;border:0;border-radius:8px;min-height:44px;padding:0 12px}
 .ghost{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
 .ghost:disabled{opacity:.4;cursor:default}
@@ -687,7 +687,7 @@ function drawDrawer(){
 
 const cA=$('#cA'),cB=$('#cB');
 /* chart lines: Final always on; the rest toggled from the legend, saved with the page state */
-const CC={pv0:'light-dark(#9a6b00,#e3b341)',pv1:'light-dark(#2b6f8f,#7cc4e4)',pv2:'light-dark(#7a4f8a,#c9a3d8)',pv3:'light-dark(#55703a,#a8c98a)',ll:'light-dark(#0f7d72,#4fd1c1)',wb:'light-dark(#b45f06,#f6ad55)',ip:'light-dark(#8a3ffc,#be95ff)',ex:'light-dark(#6b4f2a,#c8a97e)'};
+const CC={pv0:'light-dark(#c26a00,#f5a54a)',pv1:'light-dark(#2a78c2,#7cb8f0)',pv2:'light-dark(#8a4510,#e0a070)',pv3:'light-dark(#0b3d7a,#9ab8e8)',ll:'light-dark(#0a7fa8,#5fc8ef)',wb:'light-dark(#e07b00,#ffb45c)',ip:'light-dark(#1d3f9e,#8fa8ff)',ex:'light-dark(#a8521a,#eaa57a)'};
 const LINES=[{id:'fin',name:'Final',sw:'<i style="color:var(--acc)"></i>'},{id:'cp',get name(){return `Final ${({inc:'paid',paid:'incurred',wp:'signed',sp:'written'})[S.b]} pattern`},sw:'<i style="color:var(--cpc);border-top-style:dashed"></i>'},{id:'emp',name:'Unsmoothed, with exclusions',sw:'<i class="ud" style="color:var(--ink)"></i>',lr:'<i class="dot" style="background:var(--ink)"></i>'},{id:'noex',name:'Unsmoothed, no exclusions',sw:'<i class="ud h" style="color:var(--pos)"></i>',lr:'<i class="dot" style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--pos)"></i>'},
   ...Object.keys(FAM).map(id=>({id,name:FAM[id].name,sw:`<i class="d" style="color:${CC[id]}"></i>`})),{id:'sm',name:'Local smoother',sw:'<i class="d" style="color:var(--ink);border-top-style:dotted"></i>'},...PV.map(v=>({id:v.id,name:v.name,pv:1,sw:`<i style="color:${CC[v.id]};border-top-width:2px"></i>`})),
   {id:'yr',name:'Actual by year of account',sw:'<i style="color:var(--mute)"></i>',lr:'<i class="dot" style="background:var(--mute)"></i>'},{id:'exd',name:'Excluded factors',sw:'<i class="dot" style="background:var(--pos)"></i>'}];
@@ -697,7 +697,7 @@ const inKey=id=>LDEF.includes(id)||LN().key.includes(id);
 const lon=id=>id==='fin0'?false:id==='fin'?!LN().finOff:LN().on.includes(id);
 const LDEF=['fin','emp'],LGRP=[['Unsmoothed',['emp','noex']],['Curves',['ll','wb','ip','ex','sm']],['Previous patterns',['pv0','pv1','pv2','pv3']],['Other',['cp']],['Data',['yr','exd']]];let lmOpen=false;
 /* every averaging method shown under the triangle can be plotted, with and without exclusions */
-const MCOL=['light-dark(#c2185b,#f48fb1)','light-dark(#1565c0,#90caf9)','light-dark(#2e7d32,#a5d6a7)','light-dark(#e65100,#ffb74d)','light-dark(#6a1b9a,#ce93d8)','light-dark(#00838f,#80deea)','light-dark(#5d4037,#bcaaa4)','light-dark(#827717,#dce775)'];
+const MCOL=['light-dark(#e8590c,#ff9a5a)','light-dark(#1864ab,#74b3f5)','light-dark(#b35c00,#f5b041)','light-dark(#0b7bb5,#6fd0f5)','light-dark(#8f3b0a,#e8a27a)','light-dark(#0d3b80,#a3bdf0)','light-dark(#cc7a00,#ffc66b)','light-dark(#3d6fa8,#b7cde8)'];
 const mLines=()=>ordRows(st().show).filter(r=>!isMan(r.id)||MV(st(),r.id).some(x=>x>0)).flatMap((r,i)=>{const c=MCOL[i%MCOL.length];return [{id:`m_${r.id}_x`,row:r.id,ex:1,c,name:`${r.name}, with exclusions`,sw:`<i class="ud" style="color:${c}"></i>`},{id:`m_${r.id}_n`,row:r.id,ex:0,c,name:`${r.name}, no exclusions`,sw:`<i class="ud h" style="color:${c}"></i>`}]});
 /* key in the order of the methods table: data, parametric curves, other smoothing, prior patterns, Final, then the per-year data */
 const FORD=['ex','wb','ll','ip']; /* curves from lightest to heaviest tail */
@@ -707,7 +707,7 @@ const allL=()=>LINES.concat(mLines()).map((l,i)=>[l,i]).sort((a,b)=>lOrd(a[0].id
 const mOn=()=>mLines().filter(l=>lon(l.id)).map(l=>({...l,Dx:l.ex?D:D0}));
 const yrOn=i=>{const y=LN().yrs;return !y||y.includes(i)};
 const ycs=()=>LN().sch==='box'?(LN().col||'grey'):LN().sch;
-const yrCol=i=>ycs()==='rain'?`light-dark(hsl(${Math.round(i/(NY-1)*275)} 80% 42%),hsl(${Math.round(i/(NY-1)*275)} 85% 66%))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
+const yrCol=i=>ycs()==='rain'?`light-dark(color-mix(in oklab,#e0620d ${Math.round(100*i/(NY-1))}%,#1659b8),color-mix(in oklab,#ff9a4d ${Math.round(100*i/(NY-1))}%,#6fa8ff))`:`color-mix(in srgb,var(--ink) ${Math.round(18+82*i/(NY-1))}%,var(--bg))`;
 function drawLeg(){
   $('#leg').hidden=TNC();$('#selr').hidden=TNC();if(TNC()){$('#yrs').hidden=true;$('#lmore').hidden=true;return}
   $('#lmore').hidden=TNC()||!lmOpen;
@@ -880,7 +880,7 @@ function drawTn(){
     if(!ave){rows.push({k:'tail',l:'Tail'});rows.push({k:'tot',l:'Total change'})}return rows};
   G.forEach(x=>x.rows=mkRows(x.r));const cutAny=G.some(x=>x.rows.some(r=>r.k==='later'));
   const v=PVI[tpv()],what=pr?'ultimate premium':'ultimate';
-  $('#tnote').textContent=ave?`Actual emergence less expected by development quarter (Q1 is the first three months of each year of account), from the start of each year up to its age at the ${v.name.replace(' selection','')} exercise; choose an earlier exercise to stop sooner. Ultimates are from the latest data.${cutAny?' Quarters after Q8 are summed in Later: use All quarters to see them.':''} Each quarter’s expected is the year’s ultimate × the change in % developed over the quarter, on the current final pattern. The ultimate is one per year of account, from the latest data on the current final pattern${pr?'':` with the ${PV[0].name.replace(' selection','')} exercise’s BF/CL weights, ELRs and premium`}. A back-test of the pattern you are selecting; the ultimate already includes the claims being tested, so it is a little flattering. £m${ts.ae?'':'; red is adverse'}.`:`Change in ${what} from the pattern alone: today’s data, with the comparison exercise’s BF/CL weights, on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; red is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?` ${P===12?'Years':'Quarters'} after the first 8 are summed in Later: use All quarters to see them.`:''}`;
+  $('#tnote').textContent=ave?`Actual emergence less expected by development quarter (Q1 is the first three months of each year of account), from the start of each year up to its age at the ${v.name.replace(' selection','')} exercise; choose an earlier exercise to stop sooner. Ultimates are from the latest data.${cutAny?' Quarters after Q8 are summed in Later: use All quarters to see them.':''} Each quarter’s expected is the year’s ultimate × the change in % developed over the quarter, on the current final pattern. The ultimate is one per year of account, from the latest data on the current final pattern${pr?'':` with the ${PV[0].name.replace(' selection','')} exercise’s BF/CL weights, ELRs and premium`}. A back-test of the pattern you are selecting; the ultimate already includes the claims being tested, so it is a little flattering. £m${ts.ae?'':'; orange is adverse'}.`:`Change in ${what} from the pattern alone: today’s data, with the comparison exercise’s BF/CL weights, on the ${v.name.replace(' selection','')} pattern, then each quarter’s factors moved to the current final pattern, then the tail. £m; orange is an increase. Each tornado starts at the age of its youngest year of account.${cutAny?` ${P===12?'Years':'Quarters'} after the first 8 are summed in Later: use All quarters to see them.`:''}`;
   if(!G.length){sv.style.height='40px';sv.removeAttribute('viewBox');sv.innerHTML='<text x="0" y="24" class="m">Choose at least one year of account above.</text>';return}
   /* one panel per tornado, wrapped into as many columns as fit (one on a phone) */
   const rh=Math.max(...G.map(x=>x.rows.length))>20?(ave&&ts.ae?20:14):(ave&&ts.ae?28:20),top=50,lw=ave?84:112,cols=Math.max(1,Math.min(G.length,Math.floor(W/290))),pw=W/cols,ph=top+Math.max(...G.map(x=>x.rows.length))*rh+18,H=Math.ceil(G.length/cols)*ph;
